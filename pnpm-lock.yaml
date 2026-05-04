@@ -7,6 +7,7 @@ settings:
 catalogs:
   default:
     '@edifice.io/bootstrap':
+<<<<<<< HEAD
       specifier: develop
       version: 2.6.20-develop.20261217100908
     '@edifice.io/client':
@@ -24,6 +25,25 @@ catalogs:
     entcore:
       specifier: dev
       version: 4.8.23-dev.202612151033
+=======
+      specifier: develop-b2school
+      version: 2.6.19-develop-b2school.20261216111023
+    '@edifice.io/client':
+      specifier: develop-b2school
+      version: 2.6.19-develop-b2school.20261216111023
+    '@edifice.io/react':
+      specifier: develop-b2school
+      version: 2.6.19-develop-b2school.20261216111023
+    '@edifice.io/tiptap-extensions':
+      specifier: develop-b2school
+      version: 2.6.19-develop-b2school.20261216111023
+    '@edifice.io/utilities':
+      specifier: develop-b2school
+      version: 2.6.19-develop-b2school.20261216111023
+    entcore:
+      specifier: develop-b2school
+      version: 4.8.23-develop-b2school.202612071631
+>>>>>>> acc5990fe (chore: prepare develop-b2school branch)
     entcore-generic-icons:
       specifier: https://github.com/edificeio/generic-icons.git
       version: 1.5.1
@@ -32,6 +52,7 @@ catalogs:
       version: 2.0.0-dev.7
     ngx-ode-core:
       specifier: dev
+<<<<<<< HEAD
       version: 4.9.0-dev.1
     ngx-ode-sijil:
       specifier: dev
@@ -39,12 +60,26 @@ catalogs:
     ngx-ode-ui:
       specifier: dev
       version: 4.9.0-dev.1
+=======
+      version: 4.9.0-dev.0
+    ngx-ode-sijil:
+      specifier: dev
+      version: 4.9.0-dev.0
+    ngx-ode-ui:
+      specifier: dev
+      version: 4.9.0-dev.0
+>>>>>>> acc5990fe (chore: prepare develop-b2school branch)
     ode-ngjs-front:
       specifier: dev
       version: 1.4.32-dev.202612151034
     ode-ts-client:
+<<<<<<< HEAD
       specifier: dev
       version: 1.2.8-dev.202612141519
+=======
+      specifier: develop-b2school
+      version: 1.2.8-develop-b2school.202612071633
+>>>>>>> acc5990fe (chore: prepare develop-b2school branch)
   react-fronts:
     '@types/react':
       specifier: 18.3.27
@@ -91,7 +126,11 @@ importers:
         version: 2.6.12
       entcore:
         specifier: 'catalog:'
+<<<<<<< HEAD
         version: 4.8.23-dev.202612151033
+=======
+        version: 4.8.23-develop-b2school.202612071631
+>>>>>>> acc5990fe (chore: prepare develop-b2school branch)
       jquery:
         specifier: ^3.2.1
         version: 3.7.1
@@ -158,7 +197,11 @@ importers:
         version: 1.4.32-dev.202612151034
       ode-ts-client:
         specifier: 'catalog:'
+<<<<<<< HEAD
         version: 1.2.8-dev.202612141519
+=======
+        version: 1.2.8-develop-b2school.202612071633
+>>>>>>> acc5990fe (chore: prepare develop-b2school branch)
       rxjs:
         specifier: 5.4.2
         version: 5.4.2
@@ -239,6 +282,7 @@ importers:
         version: 14.0.1(@angular/common@14.3.0(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))(rxjs@6.5.5))(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))(rxjs@6.5.5)
       ngx-ode-core:
         specifier: 'catalog:'
+<<<<<<< HEAD
         version: 4.9.0-dev.1(@angular/common@14.3.0(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))(rxjs@6.5.5))(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))(rxjs@6.5.5)
       ngx-ode-sijil:
         specifier: 'catalog:'
@@ -246,6 +290,15 @@ importers:
       ngx-ode-ui:
         specifier: 'catalog:'
         version: 4.9.0-dev.1(@angular/common@14.3.0(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))(rxjs@6.5.5))(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))(ngx-ode-core@4.9.0-dev.1(@angular/common@14.3.0(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))(rxjs@6.5.5))(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))(rxjs@6.5.5))(ngx-ode-sijil@4.9.0-dev.1(@angular/common@14.3.0(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))(rxjs@6.5.5))(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8)))(rxjs@6.5.5)
+=======
+        version: 4.9.0-dev.0(@angular/common@14.3.0(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))(rxjs@6.5.5))(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))(rxjs@6.5.5)
+      ngx-ode-sijil:
+        specifier: 'catalog:'
+        version: 4.9.0-dev.0(@angular/common@14.3.0(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))(rxjs@6.5.5))(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))
+      ngx-ode-ui:
+        specifier: 'catalog:'
+        version: 4.9.0-dev.0(@angular/common@14.3.0(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))(rxjs@6.5.5))(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))(ngx-ode-core@4.9.0-dev.0(@angular/common@14.3.0(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))(rxjs@6.5.5))(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))(rxjs@6.5.5))(ngx-ode-sijil@4.9.0-dev.0(@angular/common@14.3.0(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))(rxjs@6.5.5))(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8)))(rxjs@6.5.5)
+>>>>>>> acc5990fe (chore: prepare develop-b2school branch)
       ngx-trumbowyg:
         specifier: ^6.0.7
         version: 6.0.7(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))(@angular/forms@14.3.0(@angular/common@14.3.0(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))(rxjs@6.5.5))(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))(@angular/platform-browser@14.3.0(@angular/animations@14.3.0(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8)))(@angular/common@14.3.0(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))(rxjs@6.5.5))(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8)))(rxjs@6.5.5))(jquery@3.7.1)(trumbowyg@2.31.0(jquery@3.7.1))
@@ -357,6 +410,7 @@ importers:
     dependencies:
       '@edifice.io/bootstrap':
         specifier: 'catalog:'
+<<<<<<< HEAD
         version: 2.6.20-develop.20261217100908
       '@edifice.io/client':
         specifier: 'catalog:'
@@ -364,6 +418,15 @@ importers:
       '@edifice.io/react':
         specifier: 'catalog:'
         version: 2.6.20-develop.20261217100908(@react-spring/web@9.7.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@tanstack/react-query@5.90.21(react@18.3.1))(@tiptap/extension-bold@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/extension-document@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/extension-paragraph@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/extension-text@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/html@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0))(@tiptap/pm@3.32.0)(happy-dom@20.14.6))(@types/react-dom@18.3.7(@types/react@18.3.27))(@types/react@18.3.27)(katex@0.18.10)(moment@2.30.1)(react-dom@18.3.1(react@18.3.1))(react-hook-form@7.71.2(react@18.3.1))(react-i18next@14.1.0(i18next@23.8.1)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)
+=======
+        version: 2.6.19-develop-b2school.20261216111023
+      '@edifice.io/client':
+        specifier: 'catalog:'
+        version: 2.6.19-develop-b2school.20261216111023
+      '@edifice.io/react':
+        specifier: 'catalog:'
+        version: 2.6.19-develop-b2school.20261216111023(@react-spring/web@9.7.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@tanstack/react-query@5.90.21(react@18.3.1))(@tiptap/extension-bold@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/extension-document@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/extension-paragraph@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/extension-text@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/html@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0))(@tiptap/pm@3.32.0)(happy-dom@20.14.6))(@types/react-dom@18.3.7(@types/react@18.3.27))(@types/react@18.3.27)(katex@0.18.10)(moment@2.30.1)(react-dom@18.3.1(react@18.3.1))(react-hook-form@7.71.2(react@18.3.1))(react-i18next@14.1.0(i18next@23.8.1)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)
+>>>>>>> acc5990fe (chore: prepare develop-b2school branch)
       '@react-spring/web':
         specifier: 9.7.5
         version: 9.7.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -499,6 +562,7 @@ importers:
         version: 6.3.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@edifice.io/bootstrap':
         specifier: 'catalog:'
+<<<<<<< HEAD
         version: 2.6.20-develop.20261217100908
       '@edifice.io/client':
         specifier: 'catalog:'
@@ -512,6 +576,21 @@ importers:
       '@edifice.io/utilities':
         specifier: 'catalog:'
         version: 2.6.20-develop.20261217100908
+=======
+        version: 2.6.19-develop-b2school.20261216111023
+      '@edifice.io/client':
+        specifier: 'catalog:'
+        version: 2.6.19-develop-b2school.20261216111023
+      '@edifice.io/react':
+        specifier: 'catalog:'
+        version: 2.6.19-develop-b2school.20261216111023(@react-spring/web@9.7.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@tanstack/react-query@5.90.19(react@18.3.1))(@tiptap/extension-bold@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/extension-document@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/extension-paragraph@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/extension-text@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/html@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0))(@tiptap/pm@3.32.0)(happy-dom@20.14.6))(@types/react-dom@18.3.7(@types/react@18.3.27))(@types/react@18.3.27)(katex@0.18.10)(moment@2.30.1)(react-dom@18.3.1(react@18.3.1))(react-hook-form@7.71.1(react@18.3.1))(react-i18next@14.1.0(i18next@23.8.1)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)
+      '@edifice.io/tiptap-extensions':
+        specifier: 'catalog:'
+        version: 2.6.19-develop-b2school.20261216111023(c066430d374c2f0bdc3c9928ba4bfdd7)
+      '@edifice.io/utilities':
+        specifier: 'catalog:'
+        version: 2.6.19-develop-b2school.20261216111023
+>>>>>>> acc5990fe (chore: prepare develop-b2school branch)
       '@react-spring/web':
         specifier: 9.7.5
         version: 9.7.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -653,6 +732,7 @@ importers:
         version: 3.2.2(react@18.3.1)
       '@edifice.io/bootstrap':
         specifier: 'catalog:'
+<<<<<<< HEAD
         version: 2.6.20-develop.20261217100908
       '@edifice.io/client':
         specifier: 'catalog:'
@@ -660,6 +740,15 @@ importers:
       '@edifice.io/react':
         specifier: 'catalog:'
         version: 2.6.20-develop.20261217100908(@react-spring/web@9.7.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@tanstack/react-query@5.62.7(react@18.3.1))(@tiptap/extension-bold@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/extension-document@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/extension-paragraph@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/extension-text@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/html@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0))(@tiptap/pm@3.32.0)(happy-dom@20.14.6))(@types/react-dom@18.3.7(@types/react@18.3.27))(@types/react@18.3.27)(katex@0.18.10)(moment@2.30.1)(react-dom@18.3.1(react@18.3.1))(react-hook-form@7.71.1(react@18.3.1))(react-i18next@14.1.0(i18next@23.8.1)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)
+=======
+        version: 2.6.19-develop-b2school.20261216111023
+      '@edifice.io/client':
+        specifier: 'catalog:'
+        version: 2.6.19-develop-b2school.20261216111023
+      '@edifice.io/react':
+        specifier: 'catalog:'
+        version: 2.6.19-develop-b2school.20261216111023(@react-spring/web@9.7.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@tanstack/react-query@5.62.7(react@18.3.1))(@tiptap/extension-bold@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/extension-document@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/extension-paragraph@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/extension-text@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/html@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0))(@tiptap/pm@3.32.0)(happy-dom@20.14.6))(@types/react-dom@18.3.7(@types/react@18.3.27))(@types/react@18.3.27)(katex@0.18.10)(moment@2.30.1)(react-dom@18.3.1(react@18.3.1))(react-hook-form@7.71.1(react@18.3.1))(react-i18next@14.1.0(i18next@23.8.1)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)
+>>>>>>> acc5990fe (chore: prepare develop-b2school branch)
       '@react-spring/web':
         specifier: ^9.7.5
         version: 9.7.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -789,6 +878,7 @@ importers:
     dependencies:
       '@edifice.io/bootstrap':
         specifier: 'catalog:'
+<<<<<<< HEAD
         version: 2.6.20-develop.20261217100908
       '@edifice.io/client':
         specifier: 'catalog:'
@@ -796,6 +886,15 @@ importers:
       '@edifice.io/react':
         specifier: 'catalog:'
         version: 2.6.20-develop.20261217100908(@react-spring/web@9.7.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@tanstack/react-query@5.90.21(react@18.3.1))(@tiptap/extension-bold@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/extension-document@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/extension-paragraph@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/extension-text@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/html@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0))(@tiptap/pm@3.32.0)(happy-dom@20.14.6))(@types/react-dom@18.3.7(@types/react@18.3.27))(@types/react@18.3.27)(katex@0.18.10)(moment@2.30.1)(react-dom@18.3.1(react@18.3.1))(react-hook-form@7.71.2(react@18.3.1))(react-i18next@14.1.0(i18next@23.8.1)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)
+=======
+        version: 2.6.19-develop-b2school.20261216111023
+      '@edifice.io/client':
+        specifier: 'catalog:'
+        version: 2.6.19-develop-b2school.20261216111023
+      '@edifice.io/react':
+        specifier: 'catalog:'
+        version: 2.6.19-develop-b2school.20261216111023(@react-spring/web@9.7.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@tanstack/react-query@5.90.21(react@18.3.1))(@tiptap/extension-bold@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/extension-document@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/extension-paragraph@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/extension-text@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/html@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0))(@tiptap/pm@3.32.0)(happy-dom@20.14.6))(@types/react-dom@18.3.7(@types/react@18.3.27))(@types/react@18.3.27)(katex@0.18.10)(moment@2.30.1)(react-dom@18.3.1(react@18.3.1))(react-hook-form@7.71.2(react@18.3.1))(react-i18next@14.1.0(i18next@23.8.1)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)
+>>>>>>> acc5990fe (chore: prepare develop-b2school branch)
       '@react-spring/web':
         specifier: 9.7.5
         version: 9.7.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -922,6 +1021,7 @@ importers:
     dependencies:
       '@edifice.io/bootstrap':
         specifier: 'catalog:'
+<<<<<<< HEAD
         version: 2.6.20-develop.20261217100908
       '@edifice.io/client':
         specifier: 'catalog:'
@@ -929,6 +1029,15 @@ importers:
       '@edifice.io/react':
         specifier: 'catalog:'
         version: 2.6.20-develop.20261217100908(@react-spring/web@9.7.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@tanstack/react-query@5.90.21(react@18.3.1))(@tiptap/extension-bold@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/extension-document@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/extension-paragraph@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/extension-text@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/html@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0))(@tiptap/pm@3.32.0)(happy-dom@20.14.6))(@types/react-dom@18.3.7(@types/react@18.3.27))(@types/react@18.3.27)(katex@0.18.10)(moment@2.30.1)(react-dom@18.3.1(react@18.3.1))(react-hook-form@7.71.2(react@18.3.1))(react-i18next@14.1.0(i18next@23.8.1)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)
+=======
+        version: 2.6.19-develop-b2school.20261216111023
+      '@edifice.io/client':
+        specifier: 'catalog:'
+        version: 2.6.19-develop-b2school.20261216111023
+      '@edifice.io/react':
+        specifier: 'catalog:'
+        version: 2.6.19-develop-b2school.20261216111023(@react-spring/web@9.7.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@tanstack/react-query@5.90.21(react@18.3.1))(@tiptap/extension-bold@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/extension-document@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/extension-paragraph@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/extension-text@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/html@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0))(@tiptap/pm@3.32.0)(happy-dom@20.14.6))(@types/react-dom@18.3.7(@types/react@18.3.27))(@types/react@18.3.27)(katex@0.18.10)(moment@2.30.1)(react-dom@18.3.1(react@18.3.1))(react-hook-form@7.71.2(react@18.3.1))(react-i18next@14.1.0(i18next@23.8.1)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)
+>>>>>>> acc5990fe (chore: prepare develop-b2school branch)
       '@react-spring/web':
         specifier: 9.7.5
         version: 9.7.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -2051,6 +2160,7 @@ packages:
     peerDependencies:
       react: '>=16.8.0'
 
+<<<<<<< HEAD
   '@edifice.io/bootstrap@2.6.20-develop.20261217100908':
     resolution: {integrity: sha512-MKTCmA7jIk/FOddu3RLknkQcToWCZtsh4iYG6StT+WlI7ijeVi5eovrFS9aC6G7wS2dE6LoWQcWHDdr1U36Puw==}
 
@@ -2059,6 +2169,16 @@ packages:
 
   '@edifice.io/react@2.6.20-develop.20261217100908':
     resolution: {integrity: sha512-15DtJ4SSSlSpHmnS4SrsnzUpIJCjj32HWehHLTX7WuWc107kNM/77EuFJSRhYbcRBBNzc/zKq71mQ7K8k4rp3Q==}
+=======
+  '@edifice.io/bootstrap@2.6.19-develop-b2school.20261216111023':
+    resolution: {integrity: sha512-QUUfIyrpvkXxH0vjEPqQFxKjan2WO2fOM1UomsSnDYLrPR+MAtnkRcUFvzr21RaBvdhYmHPgeubEzgJaz73nhA==}
+
+  '@edifice.io/client@2.6.19-develop-b2school.20261216111023':
+    resolution: {integrity: sha512-9HwhRDTJVs8klpHKMUdgftXu6b+Xd/z7CpNjlTVD23DznNZyQ0k8OFqfFZW/oNLNP9u4l/Hr80XzVQeQNJ4VcQ==}
+
+  '@edifice.io/react@2.6.19-develop-b2school.20261216111023':
+    resolution: {integrity: sha512-G+zMynwfw7VyIv0npTI481oKMxbRIG1V5Ol5av4LhVSi08D8DbwRMdrQWWuE1T/EHOIcQDykCvqZsjofoxhUYw==}
+>>>>>>> acc5990fe (chore: prepare develop-b2school branch)
     peerDependencies:
       '@react-spring/web': 9.7.5
       '@tanstack/react-query': 5.62.7
@@ -2067,10 +2187,17 @@ packages:
       react-hook-form: 7.71.1
       react-i18next: 14.1.3
 
+<<<<<<< HEAD
   '@edifice.io/tiptap-extensions@2.6.20-develop.20261217100908':
     resolution: {integrity: sha512-dwz8WljzrTsFl8uiWNQk93fL9FZ97xko3LydLgxl9q52MXRRF6UaXDK3zOzsCVloPiPTVOoUgxOJLrIJVc+VqA==}
     peerDependencies:
       '@edifice.io/utilities': 2.6.20-develop.20261217100908
+=======
+  '@edifice.io/tiptap-extensions@2.6.19-develop-b2school.20261216111023':
+    resolution: {integrity: sha512-X3O1nk48JwaZIq/k1C/8uZmk3aRTqD7fy48xcDTNxnsK/7plUvuVMXYRBumeKQc7EcTvdoBRCzG7+UCcUm+vBQ==}
+    peerDependencies:
+      '@edifice.io/utilities': 2.6.19-develop-b2school.20261216111023
+>>>>>>> acc5990fe (chore: prepare develop-b2school branch)
       '@tiptap/core': 3.32.0
       '@tiptap/extension-blockquote': 3.32.0
       '@tiptap/extension-bold': 3.32.0
@@ -2095,8 +2222,13 @@ packages:
       '@tiptap/pm': 3.32.0
       '@tiptap/starter-kit': 3.32.0
 
+<<<<<<< HEAD
   '@edifice.io/utilities@2.6.20-develop.20261217100908':
     resolution: {integrity: sha512-o0ed3EhxjvVA41KKoYrWpN2lG5IHays9w/2/eJEdyFD/npi62JrmKofzwocnlmL6IzZoTUmypl0nAQ+YKmD7DQ==}
+=======
+  '@edifice.io/utilities@2.6.19-develop-b2school.20261216111023':
+    resolution: {integrity: sha512-oSxLYt7DOGvlVJWge8+D57ar+G26h6G5uNKvZCfgNd/nABsZKImrbLCl547INDcb3RhTQJBbiaBxM/xTtuhpqQ==}
+>>>>>>> acc5990fe (chore: prepare develop-b2school branch)
 
   '@emnapi/core@1.11.3':
     resolution: {integrity: sha512-zLpS5asjEb7lq8jYLq37N6XKaE41DIexlY1rF/z4/tIl3wo13Sqm28fRyfIsKZD+NZ8mM5RoKkpW/rBcuoSZSg==}
@@ -5764,8 +5896,13 @@ packages:
     peerDependencies:
       typescript: '>=2.0.0'
 
+<<<<<<< HEAD
   entcore@4.8.23-dev.202612151033:
     resolution: {integrity: sha512-xgxlcnsnvk/T4v7PKQom1iKIYujWeHADoqegegUtIF+NWOW4b6g+65Wv9htxck+KXFkcCA04XhETWv6izUPlyw==}
+=======
+  entcore@4.8.23-develop-b2school.202612071631:
+    resolution: {integrity: sha512-gyTkyh/sC+F3sK3tcogm2caSb5rDIuhoWSunfe/ED3FyD8F8zu7eMJtHQQXuHhWMIYAs5s+NvPzaBgSzwdd/OQ==}
+>>>>>>> acc5990fe (chore: prepare develop-b2school branch)
 
   entities@2.2.0:
     resolution: {integrity: sha512-p92if5Nz619I0w+akJrLZH0MX0Pb5DX39XOwQTtXSdQQOaYH03S1uIQp4mhOZtAXrxq4ViO67YTiLBo2638o9A==}
@@ -8378,19 +8515,30 @@ packages:
       '@angular/core': '>=14.0.0 <15.0.0'
       rxjs: ^6.0.0
 
+<<<<<<< HEAD
   ngx-ode-core@4.9.0-dev.1:
     resolution: {integrity: sha512-t70DK8PGWt6CDeMfYQF6us26EYpnegONQbvt7EfRLTInmGgZd3Glqnx8TkzhXwJreah59ZKA9sPotpY1Y1Yzqg==}
+=======
+  ngx-ode-core@4.9.0-dev.0:
+    resolution: {integrity: sha512-m1p+VJBQrRfEaHZ0lq8a5t7MDwcnMfN4Col+7RMiVQxkc5KTQ0T/h5qIHXZMgJVAE4b6r7aKdWe+I9ouNcHY5Q==}
+>>>>>>> acc5990fe (chore: prepare develop-b2school branch)
     peerDependencies:
       '@angular/common': ^14.1.1
       '@angular/core': ^14.1.1
       rxjs: ^6.0.0
 
+<<<<<<< HEAD
   ngx-ode-sijil@4.9.0-dev.1:
     resolution: {integrity: sha512-zfLC18omaZhwcU2/nnh53w53496K2zOz9YfjC7g5ByUnX9b4rff4QdhWsJjGuOWguZc0RLa+xCosnLqTHcDvQA==}
+=======
+  ngx-ode-sijil@4.9.0-dev.0:
+    resolution: {integrity: sha512-gc5sayrTZBMdmfVxSZfzDyTKd3fB0s4PYDCjALYx/7pEWtowiNHowRTzB9Ay4ENSVwVEM+ZkTu+cMdQHqNbPsw==}
+>>>>>>> acc5990fe (chore: prepare develop-b2school branch)
     peerDependencies:
       '@angular/common': ^14.1.1
       '@angular/core': ^14.1.1
 
+<<<<<<< HEAD
   ngx-ode-ui@4.9.0-dev.1:
     resolution: {integrity: sha512-cal9QjWrL9cAjtxr3LCunkMhTshCCKVS9Ztq6AfIt9RUr3tseQgFXI+rWWLn6VVdE+NPO4lu/XNJWGwi6Pfy1g==}
     peerDependencies:
@@ -8398,6 +8546,15 @@ packages:
       '@angular/core': ^14.1.1
       ngx-ode-core: 4.9.0-dev.1
       ngx-ode-sijil: 4.9.0-dev.1
+=======
+  ngx-ode-ui@4.9.0-dev.0:
+    resolution: {integrity: sha512-QtPV6hVdcNSx08J9UEJz+Rc0wrUWB6gV3BW3MW1wi2NJ1yWNX7uic1uVe3dZXl2WMceTwY52scu7gnlxlc/L4w==}
+    peerDependencies:
+      '@angular/common': ^14.1.1
+      '@angular/core': ^14.1.1
+      ngx-ode-core: 4.9.0-dev.0
+      ngx-ode-sijil: 4.9.0-dev.0
+>>>>>>> acc5990fe (chore: prepare develop-b2school branch)
       rxjs: ^6.0.0
 
   ngx-trumbowyg@6.0.7:
@@ -8622,8 +8779,13 @@ packages:
     resolution: {integrity: sha512-7Y/XyYed/cqugOzWom68/6iBYBA5scgUqQLkPEUJSvu3aBoeArgzGqLLm5ZuVNURSibnMq5kyT6m0C4/svs60A==}
     engines: {node: 16 || 18}
 
+<<<<<<< HEAD
   ode-ts-client@1.2.8-dev.202612141519:
     resolution: {integrity: sha512-3no5BTu1gfp/rN4phl5edvclX0X0OBWq/YqMEyoQLJ3YmaolmxKdTzt8wf6d8C+1ny7kZEZ4Rk/QWxHKcXcwnw==}
+=======
+  ode-ts-client@1.2.8-develop-b2school.202612071633:
+    resolution: {integrity: sha512-qGUKFE8dblo4OkQxA7pablJC/IZqQ1x9fPyI0OOwBtGF9b06ZcFIgzc6lNFzrB5zC0Be2ZD0j6a+Pf6kFwidpA==}
+>>>>>>> acc5990fe (chore: prepare develop-b2school branch)
     engines: {node: 16 || 18}
 
   ohash@1.1.3:
@@ -11758,8 +11920,13 @@ packages:
       utf-8-validate:
         optional: true
 
+<<<<<<< HEAD
   ws@8.23.3:
     resolution: {integrity: sha512-ezVYJPCegmCKBHT601xMRCmEkPIfkpOPwDjbAtrqG2JTYl5BlJgC5EUDoHRCq81oSMoqA0Tr0S4pns1xtL+PSg==}
+=======
+  ws@8.23.2:
+    resolution: {integrity: sha512-k8Zc7HsqpROHbKpQHKLrwhmxCjtQjinQaM0+9KTmMvwl+kKvLKS3DZWvJYcBVcc1bRX0lo9T0zgVwmmclQ9V7g==}
+>>>>>>> acc5990fe (chore: prepare develop-b2school branch)
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -13193,29 +13360,49 @@ snapshots:
       react: 18.3.1
       tslib: 2.8.1
 
+<<<<<<< HEAD
   '@edifice.io/bootstrap@2.6.20-develop.20261217100908':
+=======
+  '@edifice.io/bootstrap@2.6.19-develop-b2school.20261216111023':
+>>>>>>> acc5990fe (chore: prepare develop-b2school branch)
     dependencies:
       '@popperjs/core': 2.11.8
       bootstrap: 5.3.8(@popperjs/core@2.11.8)
 
+<<<<<<< HEAD
   '@edifice.io/client@2.6.20-develop.20261217100908':
     dependencies:
       '@edifice.io/utilities': 2.6.20-develop.20261217100908
+=======
+  '@edifice.io/client@2.6.19-develop-b2school.20261216111023':
+    dependencies:
+      '@edifice.io/utilities': 2.6.19-develop-b2school.20261216111023
+>>>>>>> acc5990fe (chore: prepare develop-b2school branch)
       axios: 1.13.4
       core-js: 3.48.0
       ua-parser-js: 2.0.9
     transitivePeerDependencies:
       - debug
 
+<<<<<<< HEAD
   '@edifice.io/react@2.6.20-develop.20261217100908(@react-spring/web@9.7.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@tanstack/react-query@5.62.7(react@18.3.1))(@tiptap/extension-bold@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/extension-document@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/extension-paragraph@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/extension-text@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/html@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0))(@tiptap/pm@3.32.0)(happy-dom@20.14.6))(@types/react-dom@18.3.7(@types/react@18.3.27))(@types/react@18.3.27)(katex@0.18.10)(moment@2.30.1)(react-dom@18.3.1(react@18.3.1))(react-hook-form@7.71.1(react@18.3.1))(react-i18next@14.1.0(i18next@23.8.1)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)':
+=======
+  '@edifice.io/react@2.6.19-develop-b2school.20261216111023(@react-spring/web@9.7.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@tanstack/react-query@5.62.7(react@18.3.1))(@tiptap/extension-bold@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/extension-document@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/extension-paragraph@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/extension-text@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/html@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0))(@tiptap/pm@3.32.0)(happy-dom@20.14.6))(@types/react-dom@18.3.7(@types/react@18.3.27))(@types/react@18.3.27)(katex@0.18.10)(moment@2.30.1)(react-dom@18.3.1(react@18.3.1))(react-hook-form@7.71.1(react@18.3.1))(react-i18next@14.1.0(i18next@23.8.1)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)':
+>>>>>>> acc5990fe (chore: prepare develop-b2school branch)
     dependencies:
       '@ant-design/icons': 5.4.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@dnd-kit/core': 6.3.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@dnd-kit/sortable': 8.0.0(@dnd-kit/core@6.3.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)
       '@dnd-kit/utilities': 3.2.2(react@18.3.1)
+<<<<<<< HEAD
       '@edifice.io/bootstrap': 2.6.20-develop.20261217100908
       '@edifice.io/tiptap-extensions': 2.6.20-develop.20261217100908(2ab327026b1c3789ada547581f608bd4)
       '@edifice.io/utilities': 2.6.20-develop.20261217100908
+=======
+      '@edifice.io/bootstrap': 2.6.19-develop-b2school.20261216111023
+      '@edifice.io/tiptap-extensions': 2.6.19-develop-b2school.20261216111023(c066430d374c2f0bdc3c9928ba4bfdd7)
+      '@edifice.io/utilities': 2.6.19-develop-b2school.20261216111023
+>>>>>>> acc5990fe (chore: prepare develop-b2school branch)
       '@floating-ui/dom': 1.6.0
       '@floating-ui/react': 0.26.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@popperjs/core': 2.11.8
@@ -13289,15 +13476,25 @@ snapshots:
       - luxon
       - moment
 
+<<<<<<< HEAD
   '@edifice.io/react@2.6.20-develop.20261217100908(@react-spring/web@9.7.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@tanstack/react-query@5.90.19(react@18.3.1))(@tiptap/extension-bold@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/extension-document@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/extension-paragraph@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/extension-text@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/html@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0))(@tiptap/pm@3.32.0)(happy-dom@20.14.6))(@types/react-dom@18.3.7(@types/react@18.3.27))(@types/react@18.3.27)(katex@0.18.10)(moment@2.30.1)(react-dom@18.3.1(react@18.3.1))(react-hook-form@7.71.1(react@18.3.1))(react-i18next@14.1.0(i18next@23.8.1)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)':
+=======
+  '@edifice.io/react@2.6.19-develop-b2school.20261216111023(@react-spring/web@9.7.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@tanstack/react-query@5.90.19(react@18.3.1))(@tiptap/extension-bold@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/extension-document@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/extension-paragraph@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/extension-text@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/html@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0))(@tiptap/pm@3.32.0)(happy-dom@20.14.6))(@types/react-dom@18.3.7(@types/react@18.3.27))(@types/react@18.3.27)(katex@0.18.10)(moment@2.30.1)(react-dom@18.3.1(react@18.3.1))(react-hook-form@7.71.1(react@18.3.1))(react-i18next@14.1.0(i18next@23.8.1)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)':
+>>>>>>> acc5990fe (chore: prepare develop-b2school branch)
     dependencies:
       '@ant-design/icons': 5.4.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@dnd-kit/core': 6.3.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@dnd-kit/sortable': 8.0.0(@dnd-kit/core@6.3.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)
       '@dnd-kit/utilities': 3.2.2(react@18.3.1)
+<<<<<<< HEAD
       '@edifice.io/bootstrap': 2.6.20-develop.20261217100908
       '@edifice.io/tiptap-extensions': 2.6.20-develop.20261217100908(2ab327026b1c3789ada547581f608bd4)
       '@edifice.io/utilities': 2.6.20-develop.20261217100908
+=======
+      '@edifice.io/bootstrap': 2.6.19-develop-b2school.20261216111023
+      '@edifice.io/tiptap-extensions': 2.6.19-develop-b2school.20261216111023(c066430d374c2f0bdc3c9928ba4bfdd7)
+      '@edifice.io/utilities': 2.6.19-develop-b2school.20261216111023
+>>>>>>> acc5990fe (chore: prepare develop-b2school branch)
       '@floating-ui/dom': 1.6.0
       '@floating-ui/react': 0.26.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@popperjs/core': 2.11.8
@@ -13371,15 +13568,25 @@ snapshots:
       - luxon
       - moment
 
+<<<<<<< HEAD
   '@edifice.io/react@2.6.20-develop.20261217100908(@react-spring/web@9.7.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@tanstack/react-query@5.90.21(react@18.3.1))(@tiptap/extension-bold@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/extension-document@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/extension-paragraph@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/extension-text@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/html@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0))(@tiptap/pm@3.32.0)(happy-dom@20.14.6))(@types/react-dom@18.3.7(@types/react@18.3.27))(@types/react@18.3.27)(katex@0.18.10)(moment@2.30.1)(react-dom@18.3.1(react@18.3.1))(react-hook-form@7.71.2(react@18.3.1))(react-i18next@14.1.0(i18next@23.8.1)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)':
+=======
+  '@edifice.io/react@2.6.19-develop-b2school.20261216111023(@react-spring/web@9.7.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@tanstack/react-query@5.90.21(react@18.3.1))(@tiptap/extension-bold@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/extension-document@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/extension-paragraph@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/extension-text@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0)))(@tiptap/html@3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0))(@tiptap/pm@3.32.0)(happy-dom@20.14.6))(@types/react-dom@18.3.7(@types/react@18.3.27))(@types/react@18.3.27)(katex@0.18.10)(moment@2.30.1)(react-dom@18.3.1(react@18.3.1))(react-hook-form@7.71.2(react@18.3.1))(react-i18next@14.1.0(i18next@23.8.1)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)':
+>>>>>>> acc5990fe (chore: prepare develop-b2school branch)
     dependencies:
       '@ant-design/icons': 5.4.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@dnd-kit/core': 6.3.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@dnd-kit/sortable': 8.0.0(@dnd-kit/core@6.3.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)
       '@dnd-kit/utilities': 3.2.2(react@18.3.1)
+<<<<<<< HEAD
       '@edifice.io/bootstrap': 2.6.20-develop.20261217100908
       '@edifice.io/tiptap-extensions': 2.6.20-develop.20261217100908(2ab327026b1c3789ada547581f608bd4)
       '@edifice.io/utilities': 2.6.20-develop.20261217100908
+=======
+      '@edifice.io/bootstrap': 2.6.19-develop-b2school.20261216111023
+      '@edifice.io/tiptap-extensions': 2.6.19-develop-b2school.20261216111023(c066430d374c2f0bdc3c9928ba4bfdd7)
+      '@edifice.io/utilities': 2.6.19-develop-b2school.20261216111023
+>>>>>>> acc5990fe (chore: prepare develop-b2school branch)
       '@floating-ui/dom': 1.6.0
       '@floating-ui/react': 0.26.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@popperjs/core': 2.11.8
@@ -13453,9 +13660,15 @@ snapshots:
       - luxon
       - moment
 
+<<<<<<< HEAD
   '@edifice.io/tiptap-extensions@2.6.20-develop.20261217100908(2ab327026b1c3789ada547581f608bd4)':
     dependencies:
       '@edifice.io/utilities': 2.6.20-develop.20261217100908
+=======
+  '@edifice.io/tiptap-extensions@2.6.19-develop-b2school.20261216111023(c066430d374c2f0bdc3c9928ba4bfdd7)':
+    dependencies:
+      '@edifice.io/utilities': 2.6.19-develop-b2school.20261216111023
+>>>>>>> acc5990fe (chore: prepare develop-b2school branch)
       '@tiptap/core': 3.32.0(@tiptap/pm@3.32.0)
       '@tiptap/extension-blockquote': 3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0))(@tiptap/pm@3.32.0)
       '@tiptap/extension-bold': 3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0))
@@ -13480,7 +13693,11 @@ snapshots:
       '@tiptap/pm': 3.32.0
       '@tiptap/starter-kit': 3.32.0
 
+<<<<<<< HEAD
   '@edifice.io/utilities@2.6.20-develop.20261217100908': {}
+=======
+  '@edifice.io/utilities@2.6.19-develop-b2school.20261216111023': {}
+>>>>>>> acc5990fe (chore: prepare develop-b2school branch)
 
   '@emnapi/core@1.11.3':
     dependencies:
@@ -16092,7 +16309,7 @@ snapshots:
 
   async@2.6.4:
     dependencies:
-      lodash: 4.17.23
+      lodash: 4.18.1
 
   asynckit@0.4.0: {}
 
@@ -17607,7 +17824,7 @@ snapshots:
 
   easy-extender@2.3.4:
     dependencies:
-      lodash: 4.17.23
+      lodash: 4.18.1
 
   eazy-logger@4.1.0:
     dependencies:
@@ -17736,7 +17953,11 @@ snapshots:
     dependencies:
       typescript: 4.6.4
 
+<<<<<<< HEAD
   entcore@4.8.23-dev.202612151033:
+=======
+  entcore@4.8.23-develop-b2school.202612071631:
+>>>>>>> acc5990fe (chore: prepare develop-b2school branch)
     dependencies:
       angular: 1.8.3
       angular-route: 1.8.3
@@ -19021,7 +19242,11 @@ snapshots:
       buffer-image-size: 0.6.4
       entities: 7.0.1
       whatwg-mimetype: 3.0.0
+<<<<<<< HEAD
       ws: 8.23.3
+=======
+      ws: 8.23.2
+>>>>>>> acc5990fe (chore: prepare develop-b2school branch)
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -19413,7 +19638,7 @@ snapshots:
       cli-width: 3.0.0
       external-editor: 3.1.0
       figures: 3.2.0
-      lodash: 4.17.23
+      lodash: 4.18.1
       mute-stream: 0.0.8
       ora: 5.4.1
       run-async: 2.4.1
@@ -20828,25 +21053,42 @@ snapshots:
       rxjs: 6.5.5
       tslib: 2.8.1
 
+<<<<<<< HEAD
   ngx-ode-core@4.9.0-dev.1(@angular/common@14.3.0(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))(rxjs@6.5.5))(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))(rxjs@6.5.5):
+=======
+  ngx-ode-core@4.9.0-dev.0(@angular/common@14.3.0(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))(rxjs@6.5.5))(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))(rxjs@6.5.5):
+>>>>>>> acc5990fe (chore: prepare develop-b2school branch)
     dependencies:
       '@angular/common': 14.3.0(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))(rxjs@6.5.5)
       '@angular/core': 14.3.0(rxjs@6.5.5)(zone.js@0.11.8)
       rxjs: 6.5.5
       tslib: 2.9.1
 
+<<<<<<< HEAD
   ngx-ode-sijil@4.9.0-dev.1(@angular/common@14.3.0(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))(rxjs@6.5.5))(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8)):
+=======
+  ngx-ode-sijil@4.9.0-dev.0(@angular/common@14.3.0(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))(rxjs@6.5.5))(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8)):
+>>>>>>> acc5990fe (chore: prepare develop-b2school branch)
     dependencies:
       '@angular/common': 14.3.0(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))(rxjs@6.5.5)
       '@angular/core': 14.3.0(rxjs@6.5.5)(zone.js@0.11.8)
       tslib: 2.9.1
 
+<<<<<<< HEAD
   ngx-ode-ui@4.9.0-dev.1(@angular/common@14.3.0(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))(rxjs@6.5.5))(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))(ngx-ode-core@4.9.0-dev.1(@angular/common@14.3.0(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))(rxjs@6.5.5))(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))(rxjs@6.5.5))(ngx-ode-sijil@4.9.0-dev.1(@angular/common@14.3.0(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))(rxjs@6.5.5))(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8)))(rxjs@6.5.5):
     dependencies:
       '@angular/common': 14.3.0(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))(rxjs@6.5.5)
       '@angular/core': 14.3.0(rxjs@6.5.5)(zone.js@0.11.8)
       ngx-ode-core: 4.9.0-dev.1(@angular/common@14.3.0(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))(rxjs@6.5.5))(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))(rxjs@6.5.5)
       ngx-ode-sijil: 4.9.0-dev.1(@angular/common@14.3.0(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))(rxjs@6.5.5))(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))
+=======
+  ngx-ode-ui@4.9.0-dev.0(@angular/common@14.3.0(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))(rxjs@6.5.5))(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))(ngx-ode-core@4.9.0-dev.0(@angular/common@14.3.0(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))(rxjs@6.5.5))(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))(rxjs@6.5.5))(ngx-ode-sijil@4.9.0-dev.0(@angular/common@14.3.0(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))(rxjs@6.5.5))(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8)))(rxjs@6.5.5):
+    dependencies:
+      '@angular/common': 14.3.0(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))(rxjs@6.5.5)
+      '@angular/core': 14.3.0(rxjs@6.5.5)(zone.js@0.11.8)
+      ngx-ode-core: 4.9.0-dev.0(@angular/common@14.3.0(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))(rxjs@6.5.5))(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))(rxjs@6.5.5)
+      ngx-ode-sijil: 4.9.0-dev.0(@angular/common@14.3.0(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))(rxjs@6.5.5))(@angular/core@14.3.0(rxjs@6.5.5)(zone.js@0.11.8))
+>>>>>>> acc5990fe (chore: prepare develop-b2school branch)
       rxjs: 6.5.5
       tslib: 2.9.1
 
@@ -21194,7 +21436,11 @@ snapshots:
       moment: 2.29.1
       ua-parser-js: 0.7.28
 
+<<<<<<< HEAD
   ode-ts-client@1.2.8-dev.202612141519:
+=======
+  ode-ts-client@1.2.8-develop-b2school.202612071633:
+>>>>>>> acc5990fe (chore: prepare develop-b2school branch)
     dependencies:
       axios: 0.21.1
       core-js: 3.8.3
@@ -24909,7 +25155,11 @@ snapshots:
 
   ws@8.23.0: {}
 
+<<<<<<< HEAD
   ws@8.23.3: {}
+=======
+  ws@8.23.2: {}
+>>>>>>> acc5990fe (chore: prepare develop-b2school branch)
 
   xml-name-validator@5.0.0: {}
 
