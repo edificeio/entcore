@@ -53,8 +53,8 @@
     </modules>
 
     <properties>
-        <revision>7.0-develop-b2school-SNAPSHOT</revision>
-        <entCoreLibsVersion>6.16-develop-b2school-SNAPSHOT</entCoreLibsVersion>
+        <revision>6.18-develop-integration-demo-SNAPSHOT</revision>
+        <entCoreLibsVersion>6.16-SNAPSHOT</entCoreLibsVersion>
         <junitVersion>4.13.2</junitVersion>
         <testContainerVersion>1.19.3</testContainerVersion>
         <modPostgresVersion>2.2-SNAPSHOT</modPostgresVersion>
