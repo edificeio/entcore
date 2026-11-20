@@ -51,7 +51,7 @@ public class DeleteOrphan implements Handler<Long> {
 	private static final String DELETE_ORPHAN_MESSAGE =
 		"DELETE FROM conversation.messages WHERE id IN " +
 		"(SELECT id FROM conversation.messages m " +
-		"WHERE NOT EXISTS (SELECT 1 FROM conversation.usermessages um WHERE um.message_id = m.id) " +
+		"WHERE NOT EXISTS (SELECT 1 FROM conversation.usermessages_v2 um WHERE um.message_id = m.id::UUID) " +
 		"LIMIT ?);";
 
 	private static final String DELETE_ORPHAN_THREAD =
@@ -87,7 +87,7 @@ public class DeleteOrphan implements Handler<Long> {
 			.onFailure(err -> log.error("Orphan cleanup process failed: " + err.getMessage(), err));
 	}
 
-	private Future<Void> deleteOrphanEntitiesInBatches() {
+	Future<Void> deleteOrphanEntitiesInBatches() {
 		return deleteOrphanMessages()
 			.compose(v -> deleteOrphanThreads())
 			.compose(v -> deleteOrphanAttachments())
@@ -322,7 +322,7 @@ public class DeleteOrphan implements Handler<Long> {
 
 		String countMessages =
 			"SELECT COUNT(*) AS count FROM (SELECT 1 FROM conversation.messages m " +
-			"WHERE NOT EXISTS (SELECT 1 FROM conversation.usermessages um WHERE um.message_id = m.id) " +
+			"WHERE NOT EXISTS (SELECT 1 FROM conversation.usermessages_v2 um WHERE um.message_id = m.id::UUID) " +
 			"LIMIT 100000) subquery";
 
 		String countThreads =
