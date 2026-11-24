@@ -1,5 +1,6 @@
 import {
   AgendaContainer,
+  AlloRegionContainer,
   BriefMeContainer,
   CantineContainer,
   CarnetDeBordContainer,
@@ -17,6 +18,7 @@ import {
 import { ComponentType } from 'react';
 import {
   AgendaDemo,
+  AlloRegionDemo,
   AvantagesDemo,
   BriefMeDemo,
   CantineDemo,
@@ -101,17 +103,12 @@ const DEMO_COMPONENTS: Record<string, ComponentType> = {
 const WIDGET_COMPONENTS = DEMO_WIDGETS ? DEMO_COMPONENTS : CONTAINER_COMPONENTS;
 
 /**
- * The application right prevails over the widget one: an admin can grant (and
- * pin) a widget to users who cannot access its application, and the platform
- * catalog (`user.widgets`) keeps it when the widget is not linked to that
- * application. The component then renders nothing, so the widget must be left
- * out of the homepage and of the personalization panel. The rights are the
- * ones each component checks by itself.
+ * "Allô Région" is not a catalog widget: its container shows itself from the
+ * alloregion.access workflow. In demo mode it is always shown.
  */
-const WIDGET_REQUIRED_WORKFLOWS: Record<string, string[]> = {
-  // Same rights as `CommunitiesContainer`
-  'communities-widget': ['community.access', 'community.create'],
-};
+export const AlloRegionWidget: ComponentType = DEMO_WIDGETS
+  ? AlloRegionDemo
+  : AlloRegionContainer;
 
 /**
  * Widgets of the given order that the new homepage handles, in that order.
