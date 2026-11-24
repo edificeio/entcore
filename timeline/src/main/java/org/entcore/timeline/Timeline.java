@@ -19,6 +19,36 @@
 
 package org.entcore.timeline;
 
+import java.net.URI;
+import java.text.ParseException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.entcore.broker.api.utils.BrokerProxyUtils;
+import org.entcore.common.http.BaseServer;
+import org.entcore.common.notification.ws.OssFcm;
+import org.entcore.common.utils.MapFactory;
+import org.entcore.timeline.controllers.CustomizeController;
+import org.entcore.timeline.controllers.FlashMsgController;
+import org.entcore.timeline.controllers.TaskController;
+import org.entcore.timeline.controllers.TimelineController;
+import org.entcore.timeline.controllers.helper.NotificationHelper;
+import org.entcore.timeline.cron.OptimizedDailyMailingCronTask;
+import org.entcore.timeline.cron.OptimizedWeeklyMailingCronTask;
+import org.entcore.timeline.cron.PurgeMessageCronTask;
+import org.entcore.timeline.listeners.TimelineBrokerListenerImpl;
+import org.entcore.timeline.services.FlashMsgService;
+import org.entcore.timeline.services.TimelineConfigService;
+import org.entcore.timeline.services.TimelinePushNotifService;
+import org.entcore.timeline.services.impl.DefaultPushNotifService;
+import org.entcore.timeline.services.impl.DefaultTimelineConfigService;
+import org.entcore.timeline.services.impl.DefaultTimelineMailerService;
+import org.entcore.timeline.services.impl.FlashMsgRepositoryEventsSql;
+import org.entcore.timeline.services.impl.FlashMsgServiceSqlImpl;
+import org.entcore.timeline.services.impl.PeriodicTimelineMailerService;
+
 import fr.wseduc.cron.CronTrigger;
 import fr.wseduc.webutils.collections.SharedDataHelper;
 import fr.wseduc.webutils.http.oauth.OAuth2Client;
@@ -104,10 +134,7 @@ public class Timeline extends BaseServer {
 				config.getBoolean("remove-push-notifs-404-tokens", false));
 		notificationHelper.setPushNotifServices(pushNotifServices);
 
-		PreferenceHelper preferenceService = new DefaultPreferenceHelper(getEventBus(vertx));
-
 		timelineController.setNotificationHelper(notificationHelper);
-		timelineController.setPreferenceService(preferenceService);
 
 		final FlashMsgService flashMsgService = new FlashMsgServiceSqlImpl("flashmsg", "messages");
 		final FlashMsgController flashMsgController = new FlashMsgController(
