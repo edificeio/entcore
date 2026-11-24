@@ -20,7 +20,7 @@ import {check, group, fail} from "k6";
 import {FormData} from "https://jslib.k6.io/formdata/0.0.2/index.js";
 
 /** UTF-8 encode a string (k6 has no TextEncoder). */
-function utf8(str: string): number[] {
+function utf8(str: string): Uint8Array {
   const bytes: number[] = [];
   for (let i = 0; i < str.length; i++) {
     let c = str.charCodeAt(i);
@@ -32,15 +32,7 @@ function utf8(str: string): number[] {
     else if (c < 0x10000) bytes.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 0x3f), 0x80 | (c & 0x3f));
     else bytes.push(0xf0 | (c >> 18), 0x80 | ((c >> 12) & 0x3f), 0x80 | ((c >> 6) & 0x3f), 0x80 | (c & 0x3f));
   }
-  return bytes;
-}
-
-/**
- * File part for the FormData of jslib, UTF-8 encoded. http.file() is not used : k6 v2 rejects typed arrays
- * and the FormData of jslib 0.0.2 only reads a string or an array of bytes (an ArrayBuffer gives an empty file).
- */
-function csvFile(content: string, filename: string) {
-  return { data: utf8(content), filename, content_type: "application/octet-stream" };
+  return new Uint8Array(bytes);
 }
 
 
