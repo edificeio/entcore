@@ -28,32 +28,19 @@ export function useHomepageWidgets(): {
   displayed: UserHomepageWidget[];
   isLoading: boolean;
 } {
-  const {
-    widgets,
-    profiles = [],
-    workflows = [],
-    isVisible,
-    isLocked,
-  } = useWidgetPreferences();
+  const { profiles = [], isVisible, isLocked } = useWidgetPreferences();
   const { order, isLoading } = useWidgetsOrder();
-  const deployed = new Set<string>(widgets.map((widget) => widget.name));
-  const hasApplicationRight = ({ requiredWorkflows }: HomepageWidget) =>
-    !requiredWorkflows ||
-    requiredWorkflows.some((workflow) => workflows.includes(workflow));
 
   const available = isLoading
     ? []
-    : resolveHomepageWidgets(order)
-        .filter(({ name }) => deployed.has(name))
-        .filter(hasApplicationRight)
-        .map((widget) => ({
-          ...widget,
-          defaultVisible:
-            !widget.defaultVisibleFor ||
-            widget.defaultVisibleFor.some((profile) =>
-              (profiles as string[]).includes(profile),
-            ),
-        }));
+    : resolveHomepageWidgets(order).map((widget) => ({
+        ...widget,
+        defaultVisible:
+          !widget.defaultVisibleFor ||
+          widget.defaultVisibleFor.some((profile) =>
+            (profiles as string[]).includes(profile),
+          ),
+      }));
   const displayed = available.filter(
     ({ name, defaultVisible }) =>
       isLocked(name) || isVisible(name, defaultVisible),
