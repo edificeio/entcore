@@ -18,5 +18,6 @@
   { "name": "edumalin-widget" },
   { "name": "rss-widget" },
   { "name": "screen-time-widget" },
-  { "name": "stop3018-widget" }
+  { "name": "stop3018-widget" },
+  { "name": "alloregion-widget" }
 ]

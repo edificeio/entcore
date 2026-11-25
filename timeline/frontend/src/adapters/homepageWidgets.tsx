@@ -75,6 +75,9 @@ const CONTAINER_COMPONENTS: Record<string, ComponentType> = {
   'screen-time-widget': ScreenTimeContainer,
   // No platform catalog entry: shown to students and relatives only
   'stop3018-widget': Stop3018Container,
+  // No platform catalog entry: the container shows itself only with the
+  // alloregion.access workflow
+  'alloregion-widget': AlloRegionContainer,
 };
 
 /**
@@ -97,20 +100,14 @@ const DEMO_COMPONENTS: Record<string, ComponentType> = {
   'rss-widget': RssDemo,
   'screen-time-widget': ScreenTimeDemo,
   'stop3018-widget': Stop3018Demo,
+  // Always shown in demo mode, without the alloregion.access workflow
+  'alloregion-widget': AlloRegionDemo,
   // Migrated from the CRNA homepage, demo only (no data container yet)
   'timetable-widget': TimetableDemo,
   'avantages-widget': AvantagesDemo,
 };
 
 const WIDGET_COMPONENTS = DEMO_WIDGETS ? DEMO_COMPONENTS : CONTAINER_COMPONENTS;
-
-/**
- * "Allô Région" is not a catalog widget: its container shows itself from the
- * alloregion.access workflow. In demo mode it is always shown.
- */
-export const AlloRegionWidget: ComponentType = DEMO_WIDGETS
-  ? AlloRegionDemo
-  : AlloRegionContainer;
 
 /**
  * Widgets of the given order that the new homepage handles, in that order.

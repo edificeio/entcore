@@ -233,18 +233,34 @@ describe('Root - MessageFlashListContainer responsive placement', () => {
 });
 
 describe('Root - Allô Région widget', () => {
-  it('renders the Allô Région demo as the last one-column item of the widgets grid', () => {
+  beforeEach(() => {
     mocks.useBreakpoint.mockReturnValue({ sm: true, md: true });
+  });
 
+  // The widget order is fetched: wait for the grid to fill
+  it('renders the Allô Région demo as a one-column item of the widgets grid', async () => {
     render(<Root />);
 
     const grid = screen.getByTestId('masonry');
-    const alloRegion = within(grid).getByTestId('allo-region-demo');
-    expect(grid.lastElementChild).toContainElement(alloRegion);
-    expect(alloRegion.parentElement).not.toHaveAttribute('data-span', '2');
+    const alloRegion = await within(grid).findByTestId('allo-region-demo');
+    expect(alloRegion.parentElement).toHaveAttribute('data-span', '1');
     expect(
       screen.queryByTestId('allo-region-container'),
     ).not.toBeInTheDocument();
+  });
+
+  it('hides Allô Région when the user turns it off, like any catalog widget', async () => {
+    mocks.useWidgetPreferences.mockReturnValue(
+      preferences({
+        isVisible: (name: string) => name !== 'alloregion-widget',
+      }),
+    );
+
+    render(<Root />);
+
+    // Another widget shows the grid is filled, so the absence is meaningful
+    expect(await screen.findByTestId('stop3018-demo')).toBeInTheDocument();
+    expect(screen.queryByTestId('allo-region-demo')).not.toBeInTheDocument();
   });
 });
 

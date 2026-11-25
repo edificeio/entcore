@@ -13,6 +13,7 @@ import {
   IconCalendar,
   IconClock,
   IconGlobe,
+  IconHeadphone,
   IconHome,
   IconLink,
   IconPlaceholder,
@@ -46,6 +47,7 @@ const WIDGET_ICONS: Record<string, ReactNode> = {
   'maxicours-widget': <IconMaxicours />,
   'mediacentre-widget': <IconMediacentre />,
   'stop3018-widget': <IconAlertCircle />,
+  'alloregion-widget': <IconHeadphone />,
   'timetable-widget': <IconClock />,
   'avantages-widget': <IconStar />,
 };
