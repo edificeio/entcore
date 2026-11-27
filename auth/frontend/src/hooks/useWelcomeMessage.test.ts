@@ -20,15 +20,13 @@ describe('pickContent', () => {
   });
 
   it('falls back to fr when the requested language is empty', () => {
-    expect(
-      pickContent({ enabled: true, fr: 'Bonjour', en: '' }, 'en'),
-    ).toBe('Bonjour');
+    expect(pickContent({ enabled: true, fr: 'Bonjour', en: '' }, 'en')).toBe(
+      'Bonjour',
+    );
   });
 
   it('falls back to fr when the requested language is absent', () => {
-    expect(pickContent({ enabled: true, fr: 'Bonjour' }, 'es')).toBe(
-      'Bonjour',
-    );
+    expect(pickContent({ enabled: true, fr: 'Bonjour' }, 'es')).toBe('Bonjour');
   });
 
   it('returns null when all languages are empty', () => {
@@ -130,9 +128,7 @@ describe('useWelcomeMessage', () => {
   });
 
   it('returns hidden on network error', async () => {
-    server.use(
-      http.get(WELCOME_URL, () => HttpResponse.error()),
-    );
+    server.use(http.get(WELCOME_URL, () => HttpResponse.error()));
 
     const { result } = renderHook(() => useWelcomeMessage('hdf'));
     await waitFor(() => expect(result.current.status).toBe('hidden'));
@@ -166,5 +162,19 @@ describe('useWelcomeMessage', () => {
     const { html } = result.current as { status: 'ready'; html: string };
     expect(html).toContain('Bienvenue sur Édifice');
     expect(called).toBe(false);
+  });
+
+  it('keeps the embedded Canva video of the neoconnect welcome message', async () => {
+    const { result } = renderHook(() => useWelcomeMessage('neoconnect'));
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    const { html } = result.current as { status: 'ready'; html: string };
+
+    const container = document.createElement('div');
+    container.innerHTML = html;
+    const iframe = container.querySelector('iframe');
+    expect(iframe?.getAttribute('src')).toBe(
+      'https://www.canva.com/design/DAHZ-nC0UGM/b57-gdXOjCEJdeJ6nca9Zg/watch?embed',
+    );
+    expect(iframe).toHaveAttribute('allowfullscreen');
   });
 });

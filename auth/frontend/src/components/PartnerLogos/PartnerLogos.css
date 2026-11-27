@@ -17,7 +17,7 @@
 }
 
 .wayf-partners__logo {
-  max-height: var(--wayf-partner-logo-height, 40px);
+  max-height: 40px;
   max-width: 100%;
   width: auto;
   object-fit: contain;
