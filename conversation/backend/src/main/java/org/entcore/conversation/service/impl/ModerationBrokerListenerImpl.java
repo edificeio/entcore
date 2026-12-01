@@ -232,7 +232,9 @@ public class ModerationBrokerListenerImpl extends ModerationEventBrokerListener 
                                         Collections.emptyList(), structureIds(author),
                                         authorId.isEmpty() ? null : new AuthorBuilder().withUserId(authorId)
                                                 .withFirstName(author.getString("firstName"))
-                                                .withLastName(author.getString("lastName")).build());
+                                                .withLastName(author.getString("lastName"))
+                                                .withDisplayName(author.getString("displayName"))
+                                                .build());
                             });
                         }));
     }
