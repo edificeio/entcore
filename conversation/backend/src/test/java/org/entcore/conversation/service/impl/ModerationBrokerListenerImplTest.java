@@ -59,6 +59,11 @@ public class ModerationBrokerListenerImplTest {
     private static final String SENDERLESS_MESSAGE = "eeeeeeee-0000-0000-0000-000000000008";
     private static final String HIDDEN_RECIPIENT = "dddddddd-0000-0000-0000-000000000003";
     private static final String GROUP = "group-1";
+    /** Sender the fake directory fails to load. */
+    private static final String UNREACHABLE_AUTHOR = "dddddddd-0000-0000-0000-000000000004";
+    private static final String UNREACHABLE_AUTHOR_MESSAGE = "eeeeeeee-0000-0000-0000-000000000009";
+    private static final String ADMINISTRATIVE_STRUCTURE = "ffffffff-0000-0000-0000-000000000001";
+    private static final String OTHER_STRUCTURE = "ffffffff-0000-0000-0000-000000000002";
     /** Body the fake content transformer refuses. */
     private static final String UNTRANSFORMABLE_BODY = "<p>boom</p>";
     private static final String BODY = "<p>Bonjour é</p>";
@@ -90,6 +95,21 @@ public class ModerationBrokerListenerImplTest {
         // Not started : the tests call the handler directly, without the event bus nor the broker.
         // The directory completes users and groups : faked with the details the formatting reads.
         test.vertx().eventBus().<JsonObject>consumer("directory", message -> {
+            if ("getUser".equals(message.body().getString("action"))) {
+                final String userId = message.body().getString("userId");
+                if (UNREACHABLE_AUTHOR.equals(userId)) {
+                    message.reply(new JsonObject().put("status", "error").put("message", "directory down"));
+                } else if (OWNER.equals(userId)) {
+                    message.reply(new JsonObject().put("status", "ok").put("result", new JsonObject()
+                            .put("id", OWNER).put("firstName", "Owner").put("lastName", "Name")
+                            .put("structureNodes", new JsonArray()
+                                    .add(new JsonObject().put("id", ADMINISTRATIVE_STRUCTURE).put("name", "Main school"))
+                                    .add(new JsonObject().put("id", OTHER_STRUCTURE).put("name", "Other school")))));
+                } else {
+                    message.reply(new JsonObject().put("status", "ok").put("result", new JsonObject()));
+                }
+                return;
+            }
             final JsonArray result = new JsonArray();
             if ("list-users".equals(message.body().getString("action"))) {
                 result.add(new JsonObject().put("id", STRANGER).put("type", "Student"));
@@ -295,6 +315,11 @@ public class ModerationBrokerListenerImplTest {
                 context.assertEquals("Reported", response.getTitle());
                 context.assertEquals(COPIED_BODY, response.getBody().get("from"), "The body is the transformed stored body");
                 context.assertTrue(response.getAttachments().isEmpty(), "Attachments are not handed over in this version");
+                context.assertEquals(OWNER, response.getAuthor().getUserId());
+                context.assertEquals("Owner", response.getAuthor().getFirstName());
+                context.assertEquals("Name", response.getAuthor().getLastName());
+                context.assertEquals(Arrays.asList(ADMINISTRATIVE_STRUCTURE, OTHER_STRUCTURE), response.getStructures(),
+                        "Structures of the author, in the directory order : administrative one first");
 
                 final JsonObject from = (JsonObject) response.getMetadata().get("from");
                 context.assertEquals(OWNER, from.getString("id"));
@@ -340,6 +365,8 @@ public class ModerationBrokerListenerImplTest {
                 context.assertEquals("", from.getString("id"), "No sender account");
                 context.assertEquals("External application", from.getString("displayName"));
                 context.assertNull(from.getValue("displayStructure"), "No establishment without a sender account");
+                context.assertNull(response.getAuthor(), "No author without a sender account");
+                context.assertTrue(response.getStructures().isEmpty());
                 final JsonObject to = (JsonObject) response.getMetadata().get("to");
                 context.assertEquals(STRANGER, to.getJsonArray("users").getJsonObject(0).getString("id"));
                 final JsonObject cci = (JsonObject) response.getMetadata().get("cci");
@@ -364,6 +391,21 @@ public class ModerationBrokerListenerImplTest {
                 + "ON CONFLICT (id) DO NOTHING")
             .compose(v -> listener.onCopyResource(copy("/conversation/messages/" + UNTRANSFORMABLE_MESSAGE)))
             .onSuccess(response -> context.fail("The copy must fail without a body to hand over"))
+            .onFailure(th -> {
+                context.assertEquals("moderation.copy.error", th.getMessage());
+                async.complete();
+            });
+    }
+
+    /** Without its author's structures, no local administrator could moderate the case : better fail and retry. */
+    @Test
+    public void copyShouldFailWhenTheAuthorCannotBeLoaded(TestContext context) {
+        final Async async = context.async();
+        raw("INSERT INTO conversation.messages (id, subject, body, \"from\", \"to\", state, date) VALUES "
+                + "('" + UNREACHABLE_AUTHOR_MESSAGE + "', 's', '" + COPIED_BODY + "', '" + UNREACHABLE_AUTHOR + "', '[]', 'SENT', 1) "
+                + "ON CONFLICT (id) DO NOTHING")
+            .compose(v -> listener.onCopyResource(copy("/conversation/messages/" + UNREACHABLE_AUTHOR_MESSAGE)))
+            .onSuccess(response -> context.fail("The copy must fail without its author"))
             .onFailure(th -> {
                 context.assertEquals("moderation.copy.error", th.getMessage());
                 async.complete();

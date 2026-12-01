@@ -19,7 +19,9 @@ import org.entcore.conversation.util.QuotaUtil;
 
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
@@ -54,6 +56,7 @@ public class ModerationBrokerListenerImpl extends ModerationEventBrokerListener 
             "encode(sha256(convert_to(coalesce(m.body, ''), 'UTF8')), 'hex') AS hash " +
             "FROM conversation.messages m WHERE m.id = ?";
     /** Request for the content transformer only : the copy is not a user action, so it is never recorded. */
+    private static final String DIRECTORY_ADDRESS = "directory";
     private static final JsonObject TRANSFORM_REQUEST = new JsonObject().put("headers", new JsonObject()
             .put("Host", "localhost").put("X-Forwarded-Proto", "http").put("X-Forwarded-For", "127.0.0.1"));
 
@@ -170,8 +173,10 @@ public class ModerationBrokerListenerImpl extends ModerationEventBrokerListener 
     }
 
     /**
-     * Copies a message for moderation : subject, body as tiptap JSON and recipients. Attachments are not handed over yet.
-     * Fails on a malformed request, an unsupported path, an unknown message, or when the read or the transformation fails.
+     * Copies a message for moderation : subject, body as tiptap JSON, recipients, and its author with their structures.
+     * Attachments are not handed over yet. A senderless message (external application, deleted sender) has no author.
+     * Fails on a malformed request, an unsupported path, an unknown message, or when the read, the transformation or
+     * the author lookup fails.
      */
     @Override
     protected Future<CopyResourceResponse> onCopyResource(CopyResourceRequest request) {
@@ -215,14 +220,51 @@ public class ModerationBrokerListenerImpl extends ModerationEventBrokerListener 
                                 log.error("Moderation copy of message " + messageId + " : no content transformer configured");
                                 return Future.failedFuture("moderation.copy.error");
                             }
-                            final Map<String, Object> metadata = new HashMap<>();
-                            metadata.put("from", message.getJsonObject("from"));
-                            metadata.put("to", message.getJsonObject("to"));
-                            metadata.put("cc", message.getJsonObject("cc"));
-                            metadata.put("cci", message.getJsonObject("cci"));
-                            return Future.succeededFuture(new CopyResourceResponse(new Resource(path, message.getString("hash")),
-                                    message.getString("subject"), metadata, transformed.getJsonContent().getMap(), Collections.emptyList()));
+                            final String authorId = message.getJsonObject("from", new JsonObject()).getString("id", "");
+                            return loadAuthor(authorId, messageId).map(author -> {
+                                final Map<String, Object> metadata = new HashMap<>();
+                                metadata.put("from", message.getJsonObject("from"));
+                                metadata.put("to", message.getJsonObject("to"));
+                                metadata.put("cc", message.getJsonObject("cc"));
+                                metadata.put("cci", message.getJsonObject("cci"));
+                                return new CopyResourceResponse(new Resource(path, message.getString("hash")),
+                                        message.getString("subject"), metadata, transformed.getJsonContent().getMap(),
+                                        Collections.emptyList(), structureIds(author),
+                                        authorId.isEmpty() ? null : new AuthorBuilder().withUserId(authorId)
+                                                .withFirstName(author.getString("firstName"))
+                                                .withLastName(author.getString("lastName")).build());
+                            });
                         }));
+    }
+
+    /**
+     * The author as known by the directory, with their structures in {@code structureNodes}, administrative one first.
+     * Empty for a senderless message or a user the directory no longer knows.
+     */
+    private Future<JsonObject> loadAuthor(String authorId, String messageId) {
+        if (authorId.isEmpty()) {
+            return Future.succeededFuture(new JsonObject());
+        }
+        final Promise<JsonObject> promise = Promise.promise();
+        vertx.eventBus().<JsonObject>request(DIRECTORY_ADDRESS, new JsonObject().put("action", "getUser").put("userId", authorId), event -> {
+            if (event.failed() || !"ok".equals(event.result().body().getString("status"))) {
+                log.error(String.format("Moderation copy failed loading the author %s of message %s : %s", authorId, messageId,
+                        event.failed() ? event.cause().getMessage() : event.result().body().getString("message")));
+                promise.fail("moderation.copy.error");
+            } else {
+                promise.complete(event.result().body().getJsonObject("result", new JsonObject()));
+            }
+        });
+        return promise.future();
+    }
+
+    private static List<String> structureIds(JsonObject author) {
+        return author.getJsonArray("structureNodes", new JsonArray()).stream()
+                .filter(JsonObject.class::isInstance)
+                .map(node -> ((JsonObject) node).getString("id"))
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
     }
 
     /** The sender as the reader of their own message, with the name stored at sending time. */
