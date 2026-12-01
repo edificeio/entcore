@@ -809,6 +809,8 @@
   "homepage.notifications.options.delete.success": "La notification a bien été supprimée de votre fil",
   "homepage.notifications.options.label": "Options de la notification",
   "homepage.notifications.options.report": "Signaler",
+  "homepage.notifications.options.report.error": "Erreur lors du signalement de la notification",
+  "homepage.notifications.options.report.success": "La notification a bien été signalée",
   "homepage.notifications.report-modal.body": "Attention ! Vous souhaitez signaler cette notification comme inappropriée, car elle ne respecte pas les conditions d'utilisation de l'ENT. L’heure et l’origine de ce signalement seront enregistrées et transmises à un administrateur.",
   "homepage.notifications.report-modal.confirm": "Signaler la notification",
   "homepage.notifications.report-modal.title": "Signaler une notification",
