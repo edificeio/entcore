@@ -5,8 +5,6 @@ import type { WayfDomainConfig } from '~/models/wayf';
 // prod-reims-1d-edu aujourd'hui. Gardé sur /auth/login pour <student>
 // (décision Pascal, 2026-10-06) plutôt que de réutiliser l'URL EduConnect du
 // parent.
-const EDUCONNECT_ACS =
-  'https://educonnect.education.gouv.fr/idp/profile/SAML2/Unsolicited/SSO?providerId=urn%3Afi%3Aent%3Aprod-reims-1d-edu%3A1.0';
 const ARENA_ACS =
   'https://extranet.ac-reims.fr/sso/SSO?SPEntityID=urn:fi:ent:prod-reims-1d-aaa:1.0&TARGET=https://ent-ecoles.ac-reims.fr';
 
@@ -22,7 +20,7 @@ export const reimsConfig: WayfDomainConfig = {
       i18n: 'wayf.relative',
       color: 'relative',
       icon: 'relative',
-      acs: EDUCONNECT_ACS,
+      acs: '/auth/saml/authn/relative',
     },
     {
       i18n: 'wayf.teacher',

@@ -1,7 +1,5 @@
 import type { WayfDomainConfig } from '~/models/wayf';
 
-const EDUCONNECT_ACS =
-  'https://educonnect.education.gouv.fr/idp/profile/SAML2/Unsolicited/SSO?providerId=urn%3Afi%3Aent%3Aprod-edifice-mayotte-edu%3A1.0';
 const ARENA_ACS =
   'https://extranet.ac-mayotte.fr/sso/SSO?SPEntityID=urn:fi:ent:prod-mayotte-aaa:1.0&TARGET=https://mayotte.edifice.io';
 
@@ -20,7 +18,7 @@ export const mayotteConfig: WayfDomainConfig = {
         {
           i18n: 'wayf.student.educonnect',
           color: 'student',
-          acs: EDUCONNECT_ACS,
+          acs: '/auth/saml/authn/student',
         },
       ],
     },
@@ -37,7 +35,7 @@ export const mayotteConfig: WayfDomainConfig = {
         {
           i18n: 'wayf.relative.educonnect',
           color: 'relative',
-          acs: EDUCONNECT_ACS,
+          acs: '/auth/saml/authn/relative',
         },
       ],
     },

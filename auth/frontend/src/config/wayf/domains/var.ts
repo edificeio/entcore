@@ -1,7 +1,5 @@
 import type { WayfDomainConfig } from '~/models/wayf';
 
-const EDUCONNECT_ACS =
-  'https://educonnect.education.gouv.fr/idp/profile/SAML2/Unsolicited/SSO?providerId=urn%3Afi%3Aent%3Aprod-cd83-edu%3A1.0';
 const ARENA_ACS =
   'https://id.ac-nice.fr/sso/SSO?SPEntityID=urn:fi:ent:prod-cd83-aaa:1.0&TARGET=https://moncollege-ent.var.fr';
 
@@ -11,13 +9,13 @@ export const varConfig: WayfDomainConfig = {
       i18n: 'wayf.student',
       color: 'student',
       icon: 'student',
-      acs: EDUCONNECT_ACS,
+      acs: '/auth/saml/authn/student',
     },
     {
       i18n: 'wayf.relative',
       color: 'relative',
       icon: 'relative',
-      acs: EDUCONNECT_ACS,
+      acs: '/auth/saml/authn/relative',
     },
     {
       i18n: 'wayf.teacher',

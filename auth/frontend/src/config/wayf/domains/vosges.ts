@@ -1,7 +1,5 @@
 import type { WayfDomainConfig } from '~/models/wayf';
 
-const EDUCONNECT_ACS =
-  'https://educonnect.education.gouv.fr/idp/profile/SAML2/Unsolicited/SSO?providerId=urn%3Afi%3Aent%3Aprod-vosges-edu%3A1.0';
 const ARENA_ACS =
   'https://portail.ac-nancy-metz.fr/sso/SSO?SPEntityID=urn:fs:edifice:ent-panda-1d-vosges:1.0&TARGET=https://panda.vosges.fr';
 
@@ -17,7 +15,7 @@ export const vosgesConfig: WayfDomainConfig = {
       i18n: 'wayf.relative',
       color: 'relative',
       icon: 'relative',
-      acs: EDUCONNECT_ACS,
+      acs: '/auth/saml/authn/relative',
     },
     {
       i18n: 'wayf.teacher',
