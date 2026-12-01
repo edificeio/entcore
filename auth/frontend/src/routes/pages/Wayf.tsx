@@ -3,6 +3,7 @@ import { animated, useTransition } from '@react-spring/web';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import edificeLogoUrl from '~/assets/edifice-logo.svg';
+import { BackButton } from '~/components/BackButton';
 import { PartnerLogos } from '~/components/PartnerLogos';
 import { ProviderList } from '~/components/ProviderList';
 import { ScrollArea } from '~/components/ScrollArea';
@@ -109,25 +110,30 @@ export const WayfPage = () => {
           )}
         </div>
 
-        {/* Espace authentification */}
+        {/* Espace authentification — toute la zone défile */}
         <div className="wayf-selection__auth">
-          <h1 className="wayf-title" data-testid="wayf-label-choice">
-            {t('wayf.choice')}
-          </h1>
-          <div className="wayf-view-container">
-            {transitions((style, item) => (
-              <animated.div style={style} className="wayf-view-slide">
-                <ScrollArea>
+          <ScrollArea>
+            <div className="wayf-selection__header">
+              {breadcrumb.length > 0 && <BackButton onClick={handleBack} />}
+              <h1 className="wayf-title" data-testid="wayf-label-choice">
+                {t('wayf.choice')}
+              </h1>
+            </div>
+            <div className="wayf-view-container">
+              {transitions((style, item) => (
+                <animated.div
+                  style={style}
+                  className={`wayf-view-slide${item.depth === breadcrumb.length ? '' : ' wayf-view-slide--leaving'}`}
+                >
                   <ProviderList
                     providers={item.providers}
                     onProviderClick={handleProviderClick}
                     parentIconKey={item.parentIconKey}
-                    onBack={item.depth > 0 ? handleBack : undefined}
                   />
-                </ScrollArea>
-              </animated.div>
-            ))}
-          </div>
+                </animated.div>
+              ))}
+            </div>
+          </ScrollArea>
         </div>
 
         {/* Pied de page */}

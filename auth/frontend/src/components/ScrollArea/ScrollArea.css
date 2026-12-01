@@ -1,17 +1,29 @@
 .wayf-scroll-area {
   position: relative;
-  height: 100%;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  /* The shadows overshoot on the sides: clip them so they never make the page
+     scroll horizontally. */
+  overflow: clip;
 }
 
 .wayf-scroll-area__viewport {
-  height: 100%;
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--primitive-spacer-32);
-  padding-inline: var(--primitive-spacer-64);
-  padding-block-end: var(--primitive-spacer-32);
+  gap: var(--primitive-spacer-24);
+  padding-inline: var(--primitive-spacer-48);
+  padding-block: var(--primitive-spacer-32);
+  /* x is clipped for the slide transition (slides leave on the side) */
+  overflow-x: hidden;
   overflow-y: auto;
+  /* Reserve the scrollbar width on both sides so the content (and the title)
+     does not move when the scrollbar appears or disappears. */
+  scrollbar-gutter: stable both-edges;
 }
 
 /* Shadows overlay the content (siblings of the scroller, not its background).
@@ -46,13 +58,12 @@
 /* Mobile: the page scrolls, not the list. */
 @media (max-width: 767px) {
   .wayf-scroll-area {
-    height: auto;
+    flex: none;
   }
 
   .wayf-scroll-area__viewport {
-    height: auto;
+    flex: none;
     padding-inline: var(--primitive-spacer-24);
-    padding-block-end: 0;
     overflow-y: visible;
   }
 
