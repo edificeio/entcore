@@ -1,7 +1,5 @@
 import type { WayfDomainConfig } from '~/models/wayf';
 
-const EDUCONNECT_ACS =
-  'https://educonnect.education.gouv.fr/idp/profile/SAML2/Unsolicited/SSO?providerId=https%3A%2F%2Fent.l-educdenormandie.fr%2Fauth%2Fsaml%2Fmetadata%2Fidp.xml';
 const AGRI_ACS =
   'https://auth.educagri.fr/idp/profile/SAML2/Unsolicited/SSO?providerId=https%3A%2F%2Fent.l-educdenormandie.fr%2Fauth%2Fsaml%2Fmetadata%2Fidp.xml';
 const ARENA_ACS =
@@ -26,14 +24,14 @@ export const normandieConfig: WayfDomainConfig = {
             {
               i18n: 'wayf.student.educonnect',
               color: 'student',
-              acs: EDUCONNECT_ACS,
+              acs: '/auth/saml/authn/student',
             },
           ],
         },
         {
           i18n: 'wayf.student.college-lycee',
           color: 'student',
-          acs: EDUCONNECT_ACS,
+          acs: '/auth/saml/authn/student',
         },
         {
           i18n: 'wayf.student.st-pierre-et-miquelon',
@@ -59,14 +57,14 @@ export const normandieConfig: WayfDomainConfig = {
             {
               i18n: 'wayf.relative.educonnect',
               color: 'relative',
-              acs: EDUCONNECT_ACS,
+              acs: '/auth/saml/authn/relative',
             },
           ],
         },
         {
           i18n: 'wayf.relative.college-lycee',
           color: 'relative',
-          acs: EDUCONNECT_ACS,
+          acs: '/auth/saml/authn/relative',
         },
         {
           i18n: 'wayf.relative.st-pierre-et-miquelon',
