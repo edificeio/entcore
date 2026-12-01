@@ -304,11 +304,14 @@ public class DefaultMassMailService extends Renders implements MassMailService {
             params.put("profilesArray", filterObj.getJsonArray("profiles"));
         }
 
+        boolean returnResetCode = filterObj.getBoolean("returnResetCode", false);
+
         //Levels
         if (filterObj.containsKey("levels") && filterObj.getJsonArray("levels").size() > 0) {
             condition += " AND u.level IN {levelsArray} ";
             params.put("levelsArray", filterObj.getJsonArray("levels"));
         }
+        else returnResetCode = false;
 
         //Classes
         if (filterObj.containsKey("classes") && filterObj.getJsonArray("classes").size() > 0) {
@@ -412,6 +415,7 @@ public class DefaultMassMailService extends Renders implements MassMailService {
             +", u.id as id, u.firstName as firstName, u.lastName as lastName, u.displayName as displayName"
             +", u.email as email, CASE WHEN u.loginAlias IS NOT NULL THEN u.loginAlias ELSE u.login END as login"
             +", u.login as originalLogin, u.activationCode as activationCode, u.created as creationDate"
+            + (returnResetCode ? ", u.resetCode as resetCode" : "")
             +", classes"
             +", CASE WHEN size(classes) = 0 THEN null ELSE head(classes) END as firstClass"
             +", CASE WHEN size(classes) < 2 THEN null ELSE tail(classes) END as otherClasses"

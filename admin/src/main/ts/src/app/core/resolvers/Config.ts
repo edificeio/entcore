@@ -12,4 +12,5 @@ export interface Config {
     'allow-adml-structure-name-change': boolean;
     'enable-manual-group-autolink': boolean;
     'enable-flashmsg-user-position-field': boolean;
+    'mass-renewal-code-level'?: string[];
 }
