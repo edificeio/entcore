@@ -1,7 +1,5 @@
 import type { WayfDomainConfig } from '~/models/wayf';
 
-const EDUCONNECT_ACS =
-  'https://educonnect.education.gouv.fr/idp/profile/SAML2/Unsolicited/SSO?providerId=urn%3Afi%3Aent%3Aprod-leia-edu%3A1.0';
 const AGRI_ACS =
   'https://auth.educagri.fr/idp/profile/SAML2/Unsolicited/SSO?providerId=urn%3Afi%3Aent%3Aprod-leia-agri%3A1.0';
 const ARENA_ACS =
@@ -17,7 +15,7 @@ export const leiaConfig: WayfDomainConfig = {
         {
           i18n: 'wayf.student.educonnect',
           color: 'student',
-          acs: EDUCONNECT_ACS,
+          acs: '/auth/saml/authn/student',
         },
         {
           i18n: 'wayf.student.agri',
@@ -34,7 +32,7 @@ export const leiaConfig: WayfDomainConfig = {
         {
           i18n: 'wayf.relative.educonnect',
           color: 'relative',
-          acs: EDUCONNECT_ACS,
+          acs: '/auth/saml/authn/relative',
         },
         {
           i18n: 'wayf.relative.agri',
