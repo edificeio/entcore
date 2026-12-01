@@ -34,6 +34,7 @@ export const WayfPage = () => {
   const {
     providers,
     partners,
+    partnerLogoHeight,
     logoUrl,
     edificeLogoClickable = true,
   } = useWayfConfig();
@@ -116,7 +117,11 @@ export const WayfPage = () => {
       {/* Zone éditoriale — gauche */}
       <div className="wayf-editorial">
         <WelcomeMessage state={welcomeState} />
-        <PartnerLogos partners={partners} childTheme={childTheme} />
+        <PartnerLogos
+          partners={partners}
+          childTheme={childTheme}
+          logoHeight={partnerLogoHeight}
+        />
       </div>
 
       {/* Zone de sélection — droite */}

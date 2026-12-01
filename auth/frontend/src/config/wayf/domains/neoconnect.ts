@@ -1,4 +1,6 @@
 import edificeLogoColorUrl from '~/assets/edifice-logo-color.svg';
+import regionAcademiqueLogoUrl from '~/assets/partners/region-academique.png';
+import unionEuropeenneLogoUrl from '~/assets/partners/union-europeenne-feder.jpg';
 import type { WayfDomainConfig } from '~/models/wayf';
 
 export const neoconnectConfig: WayfDomainConfig = {
@@ -124,4 +126,9 @@ export const neoconnectConfig: WayfDomainConfig = {
     },
   ],
   logoUrl: edificeLogoColorUrl,
+  partners: [
+    { logoUrl: unionEuropeenneLogoUrl },
+    { logoUrl: regionAcademiqueLogoUrl },
+  ],
+  partnerLogoHeight: 90,
 };

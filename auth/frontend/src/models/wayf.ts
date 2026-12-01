@@ -34,7 +34,9 @@ export type WayfProvider = WayfLeafProvider | WayfParentProvider;
 
 export interface WayfPartner {
   /** Logo asset path, resolved against `/assets/themes/${childTheme}` (e.g. `/img/partners/logo.png`) */
-  logo: string;
+  logo?: string;
+  /** Logo URL used as is (e.g. an imported asset), instead of `logo`. */
+  logoUrl?: string;
   /** Optional link wrapping the logo */
   url?: string;
 }
@@ -42,6 +44,8 @@ export interface WayfPartner {
 export interface WayfDomainConfig {
   providers: WayfProvider[];
   partners?: WayfPartner[];
+  /** Height (px) of the partner logos. Defaults to the CSS one (40). */
+  partnerLogoHeight?: number;
   /** Header logo URL. Defaults to the theme `img/logo-wayf.png`. */
   logoUrl?: string;
   /** Whether the Édifice logo links to edifice.io. Defaults to `true`. */
