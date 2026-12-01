@@ -130,5 +130,5 @@ export const neoconnectConfig: WayfDomainConfig = {
     { logoUrl: unionEuropeenneLogoUrl },
     { logoUrl: regionAcademiqueLogoUrl },
   ],
-  partnerLogoHeight: 90,
+  partnerLogoHeight: 87,
 };
