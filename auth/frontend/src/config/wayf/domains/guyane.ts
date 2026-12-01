@@ -1,7 +1,5 @@
 import type { WayfDomainConfig } from '~/models/wayf';
 
-const EDUCONNECT_ACS =
-  'https://educonnect.education.gouv.fr/idp/profile/SAML2/Unsolicited/SSO?providerId=https%3A%2F%2Fwilapa-guyane.com%2Fauth%2Fsaml%2Fmetadata%2Fidp.xml';
 const ARENA_ACS =
   'https://extranet.ac-guyane.fr/sso/SSO?SPEntityID=https://wilapa-guyane.com/auth/saml/metadata/idp.xml&TARGET=https://wilapa-guyane.com';
 
@@ -20,7 +18,7 @@ export const guyaneConfig: WayfDomainConfig = {
         {
           i18n: 'wayf.student.college-lycee',
           color: 'student',
-          acs: EDUCONNECT_ACS,
+          acs: '/auth/saml/authn/student',
         },
         {
           i18n: 'wayf.student.agri',
@@ -42,7 +40,7 @@ export const guyaneConfig: WayfDomainConfig = {
         {
           i18n: 'wayf.relative.college-lycee',
           color: 'relative',
-          acs: EDUCONNECT_ACS,
+          acs: '/auth/saml/authn/relative',
         },
         {
           i18n: 'wayf.relative.agri',
