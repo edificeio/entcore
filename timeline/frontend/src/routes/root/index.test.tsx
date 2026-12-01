@@ -148,21 +148,15 @@ vi.mock('@edifice.io/react/homepage', () => ({
 vi.mock('~/demo/widgets', () => {
   const demo = (testId: string) => () => <div data-testid={testId} />;
   return {
-    AgendaDemo: demo('agenda-demo'),
     AlloRegionDemo: demo('allo-region-demo'),
     AvantagesDemo: demo('avantages-demo'),
     BriefMeDemo: demo('briefme-demo'),
     CantineDemo: demo('cantine-demo'),
-    CarnetDeBordDemo: demo('carnet-de-bord-demo'),
     EdumalinDemo: demo('edumalin-demo'),
     GenerationHdfDemo: demo('generation-hdf-demo'),
-    QwantDemo: demo('qwant-demo'),
     RssDemo: demo('rss-demo'),
     ScreenTimeDemo: demo('screen-time-demo'),
-    Stop3018Demo: demo('stop3018-demo'),
     TimetableDemo: demo('timetable-demo'),
-    UniversalisDemo: demo('universalis-demo'),
-    UsefulLinksDemo: demo('useful-links-demo'),
   };
 });
 
@@ -259,7 +253,7 @@ describe('Root - Allô Région widget', () => {
     render(<Root />);
 
     // Another widget shows the grid is filled, so the absence is meaningful
-    expect(await screen.findByTestId('stop3018-demo')).toBeInTheDocument();
+    expect(await screen.findByTestId('stop3018-container')).toBeInTheDocument();
     expect(screen.queryByTestId('allo-region-demo')).not.toBeInTheDocument();
   });
 });
@@ -387,20 +381,20 @@ describe('Root - widgets', () => {
     expect(renderedWidgetIds()).toEqual([
       'communities-container',
       'timetable-demo',
-      'carnet-de-bord-demo',
+      'carnet-de-bord-container',
       'mediacentre-container',
       'avantages-demo',
-      'agenda-demo',
-      'useful-links-demo',
+      'agenda-container',
+      'useful-links-container',
       'briefme-demo',
-      'qwant-demo',
-      'universalis-demo',
+      'qwant-container',
+      'universalis-container',
       'generation-hdf-demo',
       'cantine-demo',
       'edumalin-demo',
       'rss-demo',
       'screen-time-demo',
-      'stop3018-demo',
+      'stop3018-container',
       'allo-region-demo',
     ]);
   });
@@ -411,7 +405,7 @@ describe('Root - widgets', () => {
     const spanOf = (testId: string) =>
       screen.getByTestId(testId).parentElement?.dataset.span;
     expect(spanOf('communities-container')).toBe('2');
-    expect(spanOf('agenda-demo')).toBe('1');
+    expect(spanOf('agenda-container')).toBe('1');
     expect(spanOf('mediacentre-container')).toBe('1');
   });
 
@@ -422,8 +416,8 @@ describe('Root - widgets', () => {
 
     render(<Root />);
 
-    expect(screen.queryByTestId('agenda-demo')).not.toBeInTheDocument();
-    expect(screen.getByTestId('universalis-demo')).toBeInTheDocument();
+    expect(screen.queryByTestId('agenda-container')).not.toBeInTheDocument();
+    expect(screen.getByTestId('universalis-container')).toBeInTheDocument();
   });
 
   it('keeps a locked widget displayed even if its preference is off', () => {
@@ -436,8 +430,10 @@ describe('Root - widgets', () => {
 
     render(<Root />);
 
-    expect(screen.getByTestId('agenda-demo')).toBeInTheDocument();
-    expect(screen.queryByTestId('universalis-demo')).not.toBeInTheDocument();
+    expect(screen.getByTestId('agenda-container')).toBeInTheDocument();
+    expect(
+      screen.queryByTestId('universalis-container'),
+    ).not.toBeInTheDocument();
   });
 
   it('displays a widget even when the platform does not deploy it for the user', () => {
@@ -447,9 +443,9 @@ describe('Root - widgets', () => {
 
     render(<Root />);
 
-    expect(screen.getByTestId('agenda-demo')).toBeInTheDocument();
+    expect(screen.getByTestId('agenda-container')).toBeInTheDocument();
     expect(screen.getByTestId('communities-container')).toBeInTheDocument();
-    expect(screen.getByTestId('stop3018-demo')).toBeInTheDocument();
+    expect(screen.getByTestId('stop3018-container')).toBeInTheDocument();
   });
 
   it('hides a pinned widget without the right of its application', () => {

@@ -17,21 +17,15 @@ import {
 } from '@edifice.io/react/homepage';
 import { ComponentType } from 'react';
 import {
-  AgendaDemo,
   AlloRegionDemo,
   AvantagesDemo,
   BriefMeDemo,
   CantineDemo,
-  CarnetDeBordDemo,
   EdumalinDemo,
   GenerationHdfDemo,
-  QwantDemo,
   RssDemo,
   ScreenTimeDemo,
-  Stop3018Demo,
   TimetableDemo,
-  UniversalisDemo,
-  UsefulLinksDemo,
 } from '~/demo/widgets';
 import { WidgetOrderEntry } from '~/services';
 
@@ -82,24 +76,25 @@ const CONTAINER_COMPONENTS: Record<string, ComponentType> = {
 
 /**
  * Same catalog names, rendered with mocked data (see `~/demo/widgets`),
- * except Communities and Médiacentre: they keep their containers, the demo
- * platform has real data for them.
+ * except Communities, Médiacentre, Agenda, Carnet de bord, Liens utiles,
+ * Qwant, Universalis and Stop 3018: they keep their containers, they work as
+ * they are on the demo platform.
  */
 const DEMO_COMPONENTS: Record<string, ComponentType> = {
-  'carnet-de-bord': CarnetDeBordDemo,
+  'carnet-de-bord': CarnetDeBordContainer,
   'communities-widget': CommunitiesContainer,
-  'agenda-widget': AgendaDemo,
-  'bookmark-widget': UsefulLinksDemo,
+  'agenda-widget': AgendaContainer,
+  'bookmark-widget': UsefulLinksContainer,
   'briefme-widget': BriefMeDemo,
-  'qwant': QwantDemo,
-  'universalis-widget': UniversalisDemo,
+  'qwant': QwantContainer,
+  'universalis-widget': UniversalisContainer,
   'mediacentre-widget': MediacentreContainer,
   'cursus-widget': GenerationHdfDemo,
   'cantine-widget': CantineDemo,
   'edumalin-widget': EdumalinDemo,
   'rss-widget': RssDemo,
   'screen-time-widget': ScreenTimeDemo,
-  'stop3018-widget': Stop3018Demo,
+  'stop3018-widget': Stop3018Container,
   // Always shown in demo mode, without the alloregion.access workflow
   'alloregion-widget': AlloRegionDemo,
   // Migrated from the CRNA homepage, demo only (no data container yet)
@@ -108,6 +103,19 @@ const DEMO_COMPONENTS: Record<string, ComponentType> = {
 };
 
 const WIDGET_COMPONENTS = DEMO_WIDGETS ? DEMO_COMPONENTS : CONTAINER_COMPONENTS;
+
+/**
+ * The application right prevails over the widget one: an admin can grant (and
+ * pin) a widget to users who cannot access its application, and the platform
+ * catalog (`user.widgets`) keeps it when the widget is not linked to that
+ * application. The component then renders nothing, so the widget must be left
+ * out of the homepage and of the personalization panel. The rights are the
+ * ones each component checks by itself.
+ */
+const WIDGET_REQUIRED_WORKFLOWS: Record<string, string[]> = {
+  // Same rights as `CommunitiesContainer`
+  'communities-widget': ['community.access', 'community.create'],
+};
 
 /**
  * Widgets of the given order that the new homepage handles, in that order.

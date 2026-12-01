@@ -24,21 +24,15 @@ vi.mock('@edifice.io/react/homepage', () => {
 vi.mock('~/demo/widgets', () => {
   const stub = () => null;
   return {
-    AgendaDemo: stub,
     AlloRegionDemo: stub,
     AvantagesDemo: stub,
     BriefMeDemo: stub,
     CantineDemo: stub,
-    CarnetDeBordDemo: stub,
     EdumalinDemo: stub,
     GenerationHdfDemo: stub,
-    QwantDemo: stub,
     RssDemo: stub,
     ScreenTimeDemo: stub,
-    Stop3018Demo: stub,
     TimetableDemo: stub,
-    UniversalisDemo: stub,
-    UsefulLinksDemo: stub,
   };
 });
 

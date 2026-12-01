@@ -38,21 +38,15 @@ vi.mock('@edifice.io/react/homepage', () => {
 vi.mock('~/demo/widgets', () => {
   const stub = () => null;
   return {
-    AgendaDemo: stub,
     AlloRegionDemo: stub,
     AvantagesDemo: stub,
     BriefMeDemo: stub,
     CantineDemo: stub,
-    CarnetDeBordDemo: stub,
     EdumalinDemo: stub,
     GenerationHdfDemo: stub,
-    QwantDemo: stub,
     RssDemo: stub,
     ScreenTimeDemo: stub,
-    Stop3018Demo: stub,
     TimetableDemo: stub,
-    UniversalisDemo: stub,
-    UsefulLinksDemo: stub,
   };
 });
 
@@ -243,8 +237,10 @@ describe('useHomepageWidgets', () => {
 
         const { result } = renderHook(() => useHomepageWidgets());
 
-        expect(names(result.current.available)).toEqual(['communities-widget']);
-        expect(names(result.current.displayed)).toEqual(['communities-widget']);
+        // Agenda too: the order is listed whatever the platform deploys
+        const all = ['communities-widget', 'agenda-widget'];
+        expect(names(result.current.available)).toEqual(all);
+        expect(names(result.current.displayed)).toEqual(all);
       },
     );
 
@@ -257,7 +253,10 @@ describe('useHomepageWidgets', () => {
 
       const { result } = renderHook(() => useHomepageWidgets());
 
-      expect(names(result.current.available)).toEqual(['communities-widget']);
+      expect(names(result.current.available)).toEqual([
+        'communities-widget',
+        'agenda-widget',
+      ]);
       expect(names(result.current.displayed)).toEqual(['communities-widget']);
     });
 
