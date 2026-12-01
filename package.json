@@ -1,6 +1,6 @@
 {
   "name": "ent-core",
-  "version": "6.18.0-develop-enabling.0",
+  "version": "6.18.4-develop-enabling.0",
   "description": "",
   "main": "gulpfile.js",
   "directories": {
