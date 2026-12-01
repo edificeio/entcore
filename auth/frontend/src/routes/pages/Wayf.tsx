@@ -62,10 +62,13 @@ export const WayfPage = () => {
   };
 
   const currentParent = breadcrumb[breadcrumb.length - 1];
+  // Intermediate levels (e.g. "École") usually have no icon of their own: the
+  // children inherit the closest icon found going up the breadcrumb.
+  const inheritedIconKey = [...breadcrumb].reverse().find((p) => p.icon)?.icon;
   const transitionItem = {
     depth: breadcrumb.length,
     providers: currentParent ? currentParent.children : providers,
-    parentIconKey: currentParent?.icon,
+    parentIconKey: inheritedIconKey,
   };
 
   const transitions = useTransition(transitionItem, {
