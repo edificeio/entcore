@@ -112,7 +112,7 @@ export const WayfPage = () => {
 
         {/* Espace authentification — toute la zone défile */}
         <div className="wayf-selection__auth">
-          <ScrollArea>
+          <ScrollArea resetKey={breadcrumb.length}>
             <div className="wayf-selection__header">
               {breadcrumb.length > 0 && <BackButton onClick={handleBack} />}
               <h1 className="wayf-title" data-testid="wayf-label-choice">

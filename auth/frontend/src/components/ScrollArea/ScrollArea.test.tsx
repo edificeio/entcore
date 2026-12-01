@@ -76,4 +76,57 @@ describe('ScrollArea', () => {
     expect(top?.getAttribute('data-visible')).toBe('false');
     expect(bottom?.getAttribute('data-visible')).toBe('false');
   });
+
+  it('goes back to the top when the reset key changes, keeping the previous offset', () => {
+    const { container, rerender } = render(
+      <ScrollArea resetKey={0}>
+        <p>content</p>
+      </ScrollArea>,
+    );
+    const viewport = container.querySelector(
+      '.wayf-scroll-area__viewport',
+    ) as HTMLElement;
+    Object.defineProperty(viewport, 'scrollTop', {
+      value: 120,
+      writable: true,
+      configurable: true,
+    });
+    fireEvent.scroll(viewport);
+
+    rerender(
+      <ScrollArea resetKey={1}>
+        <p>content</p>
+      </ScrollArea>,
+    );
+
+    expect(viewport.scrollTop).toBe(0);
+    expect(viewport.style.getPropertyValue('--wayf-scroll-offset')).toBe(
+      '120px',
+    );
+  });
+
+  it('keeps the scroll position when the reset key does not change', () => {
+    const { container, rerender } = render(
+      <ScrollArea resetKey={0}>
+        <p>content</p>
+      </ScrollArea>,
+    );
+    const viewport = container.querySelector(
+      '.wayf-scroll-area__viewport',
+    ) as HTMLElement;
+    Object.defineProperty(viewport, 'scrollTop', {
+      value: 120,
+      writable: true,
+      configurable: true,
+    });
+    fireEvent.scroll(viewport);
+
+    rerender(
+      <ScrollArea resetKey={0}>
+        <p>other content</p>
+      </ScrollArea>,
+    );
+
+    expect(viewport.scrollTop).toBe(120);
+  });
 });

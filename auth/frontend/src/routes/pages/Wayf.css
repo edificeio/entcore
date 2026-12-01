@@ -103,11 +103,13 @@
 }
 
 /* The slide going away leaves the layout flow: only the new one sets the height
-   (and so the scrollbar) while it slides out. */
+   (and so the scrollbar) while it slides out. The scroll goes back to the top
+   on each level change (see ScrollArea): shifting the slide up by the previous
+   scroll position keeps it exactly where it was on screen while it leaves. */
 .wayf-view-slide--leaving {
   position: absolute;
   inset-inline: 0;
-  top: 0;
+  top: calc(var(--wayf-scroll-offset, 0px) * -1);
 }
 
 .wayf-title {
