@@ -15,8 +15,8 @@ import type { WayfParentProvider, WayfProvider } from '~/models/wayf';
 import './Wayf.css';
 
 // Fallback help URL used when the current language has no `wayf.link.help.url`
-// translation (e.g. unsupported browser language), to avoid a broken/404 link
-// (ENABLING-897). Mirrors the French (default) help target.
+// translation (e.g. unsupported browser language), to avoid a broken/404 link.
+// Mirrors the French (default) help target.
 const DEFAULT_HELP_URL =
   'https://help.edifice.io/hc/fr/articles/18163736376604-Connexion-%C3%A0-votre-ENT';
 
