@@ -23,6 +23,7 @@ import fr.wseduc.security.ActionType;
 import fr.wseduc.security.MfaProtected;
 import fr.wseduc.security.SecuredAction;
 import fr.wseduc.webutils.http.BaseController;
+import fr.wseduc.webutils.http.Renders;
 import io.vertx.core.http.HttpServerRequest;
 import io.vertx.core.json.JsonArray;
 import io.vertx.core.json.JsonObject;
@@ -75,7 +76,9 @@ public class PlatformInfoController extends BaseController {
 				.put("enable-flashmsg-user-position-field", config.getBoolean("enable-flashmsg-user-position-field", false))
 				.put("rss-bibliocollege-flux", config.getString("rss-bibliocollege-flux"))
 				.put("rss-bibliocollege-title", config.getString("rss-bibliocollege-title"))
-				.put("rss-bibliocollege-show", config.getInteger("rss-bibliocollege-show"));
+				.put("rss-bibliocollege-show", config.getInteger("rss-bibliocollege-show"))
+				.put("mass-renewal-code-level", config.getJsonObject("mass-renewal-code-level", new JsonObject())
+						.getJsonArray(Renders.getHost(request), new JsonArray()));
 
 		if (preDelete != null && preDelete.size() == PROFILES.size() &&
 				PROFILES.containsAll(preDelete.fieldNames())) {

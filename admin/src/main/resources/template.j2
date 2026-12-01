@@ -38,8 +38,10 @@
       {% endif %}
       "edt" : {{ adminEdtTab | default('true') }},
       "calendar" : {{ adminCalendarTab | default('false') }},
-      "subjects" : {{ adminSubjectsTab | default('false') }}
+      "subjects" : {{ adminSubjectsTab | default('false') }},
+      "renewalcode" : {{ adminRenewalCodeTab | default('{}') }}
     },
+    "mass-renewal-code-level": {{ adminMassRenewalCodeLevel | default('{}') }},
     "hide-adminv1-link": {{ hideAdminv1Link | default('true') }},
     "allow-adml-structure-name-change": {{ adminAllowStructureNameChange | default('true') }},
     "enable-manual-group-autolink": {{ adminEnableManualGroupAutoLink | default('false') }},

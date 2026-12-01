@@ -8,6 +8,7 @@ import { routing } from '../../core/services/routing.service';
 import { StructureModel } from '../../core/store/models/structure.model';
 import { CalendarService } from '../calendar/calendar.service';
 import { ImportEDTReportsService } from '../import-edt/import-edt-reports.service';
+import { RenewalCodeService } from '../renewal-code/renewal-code.service';
 import { SubjectsService } from '../subjects/subjects.service';
 import { ZimbraService } from '../zimbra/zimbra.service';
 
@@ -30,6 +31,7 @@ export class ManagementRootComponent extends OdeComponent implements OnInit, OnD
         { label: 'management.structure.gar.tab', view: 'gar', active: 'gar', testId: "management-tabs-gar-button" },
         { label: "management.structure.user-position.tab", view: "positions", active: "positions", testId: "management-tabs-user-position-button" },
         { label: "management.structure.notification.schedules.tab", view: "notification-schedules", active: "notification-schedules", testId: "management-tabs-notification-schedules-button" },
+        { label: "management.renewal.code.tab", view: "renewal-code", active: "renewal-code", testId: "management-tabs-renewal-code-button" },
     ];
 
     private structure: StructureModel;
@@ -42,9 +44,11 @@ export class ManagementRootComponent extends OdeComponent implements OnInit, OnD
 
     private displayCalendar: boolean;
 
+    private displayRenewalCode: boolean;
+
     constructor(injector: Injector, private zimbraService: ZimbraService, private subjectsService: SubjectsService,
                 private calendarService: CalendarService, private importEDTReportsService: ImportEDTReportsService,
-                private userPositionService: UserPositionService) {
+                private userPositionService: UserPositionService, private renewalCodeService: RenewalCodeService) {
         super(injector);
     }
 
@@ -55,6 +59,7 @@ export class ManagementRootComponent extends OdeComponent implements OnInit, OnD
         this.edtTabEnable();
         this.calendarTabEnable();
         this.userPositionsTabEnable();
+        this.renewalCodeTabEnable();
         this.tabEnable("gar", false);
         this.changeDetector.markForCheck();
         // Watch selected structure
@@ -125,6 +130,14 @@ export class ManagementRootComponent extends OdeComponent implements OnInit, OnD
         /* Remove UserPosition tab if the config restricts its use */
         this.userPositionService.isTabEnabled().subscribe(enabled => {
             this.tabEnable("positions", enabled);
+        });
+    }
+
+    renewalCodeTabEnable(): void {
+        /* Remove renewal code tab if the config key is not set to true for the current host */
+        this.renewalCodeService.getRenewalCodeConfKey().subscribe((conf) => {
+            this.displayRenewalCode = !!conf.displayRenewalCode;
+            this.tabEnable("renewal-code", this.displayRenewalCode);
         });
     }
 

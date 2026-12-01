@@ -22,6 +22,7 @@ package org.entcore.auth.controllers;
 import fr.wseduc.bus.BusAddress;
 import fr.wseduc.rs.*;
 import fr.wseduc.security.ActionType;
+import fr.wseduc.security.MfaProtected;
 import fr.wseduc.security.SecuredAction;
 import fr.wseduc.webutils.Either;
 import fr.wseduc.webutils.I18n;
@@ -1703,6 +1704,32 @@ public class AuthController extends BaseController {
 					renderError(request);
 				}
 			});
+		});
+	}
+
+	@Post("/mass/student/generate/renewalcode/:structureId")
+	@SecuredAction(value = "", type = ActionType.RESOURCE)
+	@ResourceFilter(AdmlOfStructure.class)
+	@MfaProtected
+	public void massStudentGenerateRenewalCode(final HttpServerRequest request) {
+		RequestUtils.bodyToJson(request, json -> {
+			// from the path: AdmlOfStructure only checks request params
+			final String structureId = request.params().get("structureId");
+			final JsonArray levels = json.getJsonArray("levels");
+			final String optionalClassId = json.getString("classId");
+
+			if (structureId == null || levels == null || levels.isEmpty()) {
+				badRequest(request);
+			} else {
+				userAuthAccount.massStudentGenerateResetCode(structureId, levels, optionalClassId).onComplete(res->{
+					if (res.succeeded()) {
+						Renders.renderJson(request, res.result());
+					} else {
+						Renders.renderError(request, new JsonObject().put("error", res.cause().getMessage()));
+						log.error("Failed to generate renewalcode for students : ", res.cause());
+					}
+				});
+			}
 		});
 	}
 

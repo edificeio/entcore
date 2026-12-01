@@ -1,0 +1,70 @@
+<div class="container has-shadow renewal-code">
+  <h2>
+    <s5l>management.renewal.code.title</s5l>
+  </h2>
+  <p>
+    <s5l>management.renewal.code.description</s5l>
+  </p>
+  <p>
+    <s5l>management.renewal.code.description.activated</s5l><br>
+    <s5l>management.renewal.code.description.federated</s5l>
+  </p>
+
+  <div class="renewal-code-empty" *ngIf="levels.length == 0">
+    <s5l>management.renewal.code.levels.empty</s5l>
+  </div>
+
+  <div *ngIf="levels.length > 0">
+    <h3>
+      <s5l>management.renewal.code.levels</s5l>
+    </h3>
+    <div class="renewal-code-levels">
+      <label *ngFor="let level of levels" class="renewal-code-level">
+        <input type="checkbox"
+               [(ngModel)]="selectedLevels[level.name]"
+               (ngModelChange)="onLevelsChange()"
+               [attr.data-testid]="'renewal-code-level-' + level.name">
+        {{ level.name }}
+      </label>
+    </div>
+
+    <h3>
+      <s5l>management.renewal.code.class</s5l>
+    </h3>
+    <ode-mono-select
+      class="is-block"
+      placeholder="management.renewal.code.class.all"
+      [options]="classOptions"
+      [translateOptions]="false"
+      [(ngModel)]="selectedClassId"
+    ></ode-mono-select>
+
+    <label class="renewal-code-level renewal-code-inactive">
+      <input type="checkbox"
+             [(ngModel)]="includeInactive"
+             data-testid="renewal-code-include-inactive">
+      <s5l>management.renewal.code.include.inactive</s5l>
+    </label>
+
+    <div class="action">
+      <button class="active"
+              [disabled]="!canGenerate()"
+              (click)="showConfirmLightbox = true"
+              data-testid="renewal-code-generate-button">
+        <s5l>management.renewal.code.generate</s5l>
+      </button>
+    </div>
+  </div>
+
+  <ode-lightbox-confirm
+    [show]="showConfirmLightbox"
+    lightboxTitle="management.renewal.code.confirm.title"
+    (onCancel)="showConfirmLightbox = false"
+    (onConfirm)="generate()"
+  >
+    <p>
+      <s5l>management.renewal.code.confirm.message</s5l>
+      <s5l *ngIf="includeInactive">management.renewal.code.confirm.message.inactive</s5l>
+    </p>
+  </ode-lightbox-confirm>
+</div>
