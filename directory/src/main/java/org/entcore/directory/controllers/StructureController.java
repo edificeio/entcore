@@ -511,6 +511,10 @@ public class StructureController extends BaseController {
 			filter.put("includeFederated", true);
 		}
 
+		if (Boolean.parseBoolean(request.params().get("returnResetCode"))) {
+			filter.put("returnResetCode", true);
+		}
+
         if(request.params().contains("adml")){
             filter.put("adml", request.params().get("adml"));
         }

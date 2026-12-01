@@ -19,6 +19,7 @@ import {SubjectDetails} from './subjects/details/subject-details.component';
 import {StructureGarComponent} from './structure-gar/structure-gar.component';
 import { StructureUserPositionsComponent } from './structure-user-positions/structure-user-positions.component';
 import { ConfigResolver } from '../core/resolvers/config.resolver';
+import { RenewalCodeComponent } from './renewal-code/renewal-code.component';
 
 export let routes: Routes = [
      {
@@ -113,6 +114,13 @@ export let routes: Routes = [
             {
                 path: 'gar',
                 component: StructureGarComponent
+            },
+            {
+                path: 'renewal-code',
+                component: RenewalCodeComponent,
+                resolve: {
+                    config: ConfigResolver
+                }
             },
             {
                 path: 'positions',

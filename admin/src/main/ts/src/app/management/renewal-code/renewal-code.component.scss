@@ -1,0 +1,55 @@
+@import "../../../assets/variables";
+
+.renewal-code-levels {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.renewal-code-level input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin-right: 6px;
+  vertical-align: middle;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  border: 2px solid #999;
+  border-radius: 3px;
+  background: #fff;
+
+  &:checked {
+    background: $accent;
+    border-color: $accent;
+  }
+
+  // white check mark
+  &:checked::after {
+    content: "";
+    position: absolute;
+    left: 4px;
+    top: 0;
+    width: 5px;
+    height: 10px;
+    border: solid #fff;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+}
+
+.renewal-code-inactive {
+  display: block;
+  margin-top: 16px;
+}
+
+.renewal-code .action {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+.renewal-code-empty {
+  color: $accent;
+}

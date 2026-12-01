@@ -48,6 +48,7 @@ import { MatDialogModule } from '@angular/material/dialog';
 import { StructureUserPositionsComponent } from './structure-user-positions/structure-user-positions.component';
 import { SharedModule } from '../_shared/shared.module';
 import { ConfigResolver } from '../core/resolvers/config.resolver';
+import { RenewalCodeComponent } from './renewal-code/renewal-code.component';
 import {CommunicationRulesService} from "../communication/communication-rules.service";
 
 @NgModule({
@@ -102,6 +103,7 @@ import {CommunicationRulesService} from "../communication/communication-rules.se
         StructureGarComponent,
         StructureUserPositionsComponent,
         StructureUserPositionComponent,
+        RenewalCodeComponent,
     ],
     exports: [
         RouterModule
