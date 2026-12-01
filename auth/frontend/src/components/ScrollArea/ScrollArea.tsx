@@ -70,13 +70,24 @@ export const ScrollArea = ({ children, resetKey }: ScrollAreaProps) => {
     const viewport = viewportRef.current;
     if (!viewport) return;
     updateShadows();
-    if (typeof ResizeObserver === 'undefined') return;
-    // Recompute when the viewport (window resize) or its content changes size.
-    const observer = new ResizeObserver(updateShadows);
-    observer.observe(viewport);
-    if (viewport.firstElementChild)
-      observer.observe(viewport.firstElementChild);
-    return () => observer.disconnect();
+    const observers: Array<{ disconnect: () => void }> = [];
+    if (typeof ResizeObserver !== 'undefined') {
+      // Recompute when the viewport (window resize) or its content changes size.
+      const resizeObserver = new ResizeObserver(updateShadows);
+      resizeObserver.observe(viewport);
+      Array.from(viewport.children).forEach((child) =>
+        resizeObserver.observe(child),
+      );
+      observers.push(resizeObserver);
+    }
+    if (typeof MutationObserver !== 'undefined') {
+      // Removing an absolutely positioned element (e.g. a slide going away)
+      // shrinks the scrollable height without resizing any observed box.
+      const mutationObserver = new MutationObserver(updateShadows);
+      mutationObserver.observe(viewport, { childList: true, subtree: true });
+      observers.push(mutationObserver);
+    }
+    return () => observers.forEach((observer) => observer.disconnect());
   }, [updateShadows]);
 
   return (

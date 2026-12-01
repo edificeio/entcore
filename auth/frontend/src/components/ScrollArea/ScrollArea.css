@@ -64,7 +64,10 @@
   .wayf-scroll-area__viewport {
     flex: none;
     padding-inline: var(--primitive-spacer-24);
+    /* No scroll container at all (overflow-x: hidden would make y auto). */
+    overflow-x: clip;
     overflow-y: visible;
+    scrollbar-gutter: auto;
   }
 
   .wayf-scroll-area__shadow {
