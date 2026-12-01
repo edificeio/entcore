@@ -22,8 +22,8 @@ import io.vertx.ext.unit.TestContext;
 import io.vertx.ext.unit.junit.VertxUnitRunner;
 
 /**
- * Messages sent by external applications without sender (POST /externe with an empty "from"): since usermessages_v2,
- * user_id is a UUID, so the message must only be linked to its recipients.
+ * Messages sent by external applications without sender (POST /externe with an empty "from"): the message
+ * must only be linked to its recipients.
  */
 @RunWith(VertxUnitRunner.class)
 public class SendWithoutSenderTest {
@@ -89,13 +89,13 @@ public class SendWithoutSenderTest {
                 return rows("SELECT \"from\", state, \"fromName\" FROM conversation.messages WHERE id = '" + sent.getString("id") + "'")
                     .compose(messages -> {
                         context.assertEquals(new JsonArray().add(new JsonArray().add("").add("SENT").add("External app")), messages);
-                        return rows("SELECT user_id::text, is_sender, is_recipient, unread, msg_state FROM conversation.usermessages_v2 "
+                        return rows("SELECT user_id, unread FROM conversation.usermessages "
                                 + "WHERE message_id = '" + sent.getString("id") + "' ORDER BY user_id");
                     })
                     .compose(links -> {
                         context.assertEquals(new JsonArray()
-                                .add(new JsonArray().add(R1).add(false).add(true).add(true).add("SENT"))
-                                .add(new JsonArray().add(R2).add(false).add(true).add(true).add("SENT")), links,
+                                .add(new JsonArray().add(R1).add(true))
+                                .add(new JsonArray().add(R2).add(true)), links,
                             "Only the recipients are linked: there is no sender link");
                         return rows("SELECT user_id, nb_unread FROM conversation.userthreads "
                                 + "WHERE thread_id = '" + sent.getString("id") + "' ORDER BY user_id");

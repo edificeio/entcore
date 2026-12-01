@@ -24,8 +24,8 @@ public class ModerationBrokerListenerImpl extends ModerationEventBrokerListener 
     private static final Logger log = LoggerFactory.getLogger(ModerationBrokerListenerImpl.class);
     private static final String MESSAGE_PATH_PREFIX = "/conversation/message/";
     private static final String HAS_RIGHT_QUERY =
-            "SELECT EXISTS(SELECT 1 FROM conversation.usermessages_v2 um " +
-            "WHERE um.user_id = ?::UUID AND um.message_id = ?::UUID) AS \"hasRight\"";
+            "SELECT EXISTS(SELECT 1 FROM conversation.usermessages um " +
+            "WHERE um.user_id = ? AND um.message_id = ?) AS \"hasRight\"";
     /** messages.id is a VARCHAR primary key: compared as text so that the index is used. */
     private static final String VERSIONS_QUERY =
             "SELECT m.id, encode(sha256(convert_to(coalesce(m.body, ''), 'UTF8')), 'hex') AS hash " +

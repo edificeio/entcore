@@ -64,12 +64,13 @@ public class ModerationBrokerListenerImplTest {
     @Before
     public void seed(TestContext context) {
         final Async async = context.async();
-        raw("INSERT INTO conversation.usermessages_v2 (user_id, message_id) SELECT '" + OWNER + "', '" + MESSAGE + "' "
-                + "WHERE NOT EXISTS (SELECT 1 FROM conversation.usermessages_v2 WHERE user_id = '" + OWNER + "')")
-            .compose(v -> raw("INSERT INTO conversation.messages (id, body, \"from\", \"to\", state, date) VALUES "
+        // messages first: usermessages.message_id references it
+        raw("INSERT INTO conversation.messages (id, body, \"from\", \"to\", state, date) VALUES "
                 + "('" + MESSAGE + "', '" + BODY + "', '" + OWNER + "', '[]', 'SENT', 1), "
                 + "('" + OTHER_MESSAGE + "', '" + OTHER_BODY + "', '" + OWNER + "', '[]', 'SENT', 1) "
-                + "ON CONFLICT (id) DO NOTHING"))
+                + "ON CONFLICT (id) DO NOTHING")
+            .compose(v -> raw("INSERT INTO conversation.usermessages (user_id, message_id) SELECT '" + OWNER + "', '" + MESSAGE + "' "
+                + "WHERE NOT EXISTS (SELECT 1 FROM conversation.usermessages WHERE user_id = '" + OWNER + "')"))
             .onSuccess(v -> async.complete())
             .onFailure(context::fail);
     }
