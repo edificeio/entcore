@@ -21,7 +21,7 @@ package org.entcore.auth.users;
 
 import org.entcore.auth.pojo.SendPasswordDestination;
 import fr.wseduc.webutils.Either;
-
+import io.vertx.core.Future;
 import io.vertx.core.Handler;
 import io.vertx.core.http.HttpServerRequest;
 import io.vertx.core.json.JsonArray;
@@ -47,6 +47,8 @@ public interface UserAuthAccount {
 	void generateResetCode(String login, boolean checkFederatedLogin , Handler<Either<String, JsonObject>> handler);
 
 	void massGenerateResetCode(JsonArray userIds, boolean checkFederatedLogin , Handler<Either<String, JsonObject>> handler);
+
+	Future<JsonObject> massStudentGenerateResetCode(String structureId, JsonArray levels, String optionalClassId);
 
 	void blockUser(String id, boolean block, Handler<Boolean> handler);
 

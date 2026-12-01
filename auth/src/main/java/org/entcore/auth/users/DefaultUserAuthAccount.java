@@ -858,6 +858,46 @@ public class DefaultUserAuthAccount extends TemplatedEmailRenders implements Use
 	}
 
 	@Override
+	public Future<JsonObject> massStudentGenerateResetCode(String structureId, JsonArray levels, String optionalClassId) {
+		final Promise<JsonObject> promise = Promise.promise();
+
+		String query = "MATCH (s:Structure {id: {structureId}})<-[:DEPENDS]-(pg:ProfileGroup {filter:'Student'})<-[:IN]-(u:User)";
+		final JsonObject params = new JsonObject().put("structureId", structureId).put("levels", levels);
+
+		if (optionalClassId != null) {
+			query += "-[:IN]->(cg:ProfileGroup {filter:'Student'})-[:DEPENDS]->(class:Class {id: {classId}})-[:BELONGS]->(s)";
+			params.put("classId", optionalClassId);
+		}
+
+		// federated accounts authenticate through their IDP: no renewal code needed
+		query += " WHERE HAS(u.password) AND u.level IN {levels}" +
+				" AND NOT (HAS(u.federatedIDP) AND NOT(u.federatedIDP IS NULL) AND HAS(u.federated) AND u.federated = true)" +
+				" RETURN COLLECT(DISTINCT u.id) AS ids";
+
+		neo.execute(query, params, Neo4jResult.validUniqueResultHandler(event -> {
+			if (event.isRight()) {
+				final JsonArray userIds = event.right().getValue().getJsonArray("ids");
+				if (userIds != null && !userIds.isEmpty()) {
+					massGenerateResetCode(userIds, false, event1 -> {
+						if (event1.isRight()) {
+							promise.complete(new JsonObject().put("count", userIds.size()));
+						} else {
+							promise.fail(event1.left().getValue());
+						}
+                    });
+				} else {
+					promise.complete(new JsonObject().put("count", 0));
+				}
+			} else {
+				promise.fail(event.left().getValue());
+			}
+		}));
+
+		return promise.future();
+
+	}
+
+	@Override
 	public void blockUser(String id, boolean block, final Handler<Boolean> handler) {
 		String query = "MATCH (n:`User` { id : {id}}) SET n.blocked = {block} return count(*) = 1 as exists";
 		JsonObject params = new JsonObject().put("id", id).put("block", block);
