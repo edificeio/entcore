@@ -2,8 +2,6 @@ import type { WayfDomainConfig } from '~/models/wayf';
 
 const ARENA_ACS =
   'https://portail.ac-lyon.fr/sso/SSO?SPEntityID=urn:fi:ent:prod-sem-aaa:1.0&TARGET=https://sem.edifice.io';
-const EDUCONNECT_PARENT_ACS =
-  'https://educonnect.education.gouv.fr/idp/profile/SAML2/Unsolicited/SSO?providerId=urn%3Afi%3Aent%3Aprod-sem-edu%3A1.0';
 
 export const semConfig: WayfDomainConfig = {
   providers: [
@@ -21,7 +19,7 @@ export const semConfig: WayfDomainConfig = {
         {
           i18n: 'wayf.relative.public-school',
           color: 'relative',
-          acs: EDUCONNECT_PARENT_ACS,
+          acs: '/auth/saml/authn/relative',
         },
         {
           i18n: 'wayf.relative.private-school',
