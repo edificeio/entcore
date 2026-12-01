@@ -9,6 +9,7 @@ import { ScrollArea } from '~/components/ScrollArea';
 import { WelcomeMessage } from '~/components/WelcomeMessage';
 import { useMobileLinkRedirect } from '~/hooks/useMobileLinkRedirect';
 import { useWayfConfig } from '~/hooks/useWayfConfig';
+import { useWayfFavicon } from '~/hooks/useWayfFavicon';
 import { useWelcomeMessage } from '~/hooks/useWelcomeMessage';
 import type { WayfParentProvider, WayfProvider } from '~/models/wayf';
 import './Wayf.css';
@@ -29,6 +30,7 @@ export const WayfPage = () => {
   const welcomeState = useWelcomeMessage();
 
   useMobileLinkRedirect();
+  useWayfFavicon(childTheme);
 
   useEffect(() => {
     let theme = '';
