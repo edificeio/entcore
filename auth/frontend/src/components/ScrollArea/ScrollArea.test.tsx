@@ -1,4 +1,4 @@
-import { fireEvent } from '@testing-library/react';
+import { fireEvent, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '~/mocks/setup';
 import { ScrollArea } from '.';
@@ -75,5 +75,96 @@ describe('ScrollArea', () => {
     const { top, bottom } = shadows(container);
     expect(top?.getAttribute('data-visible')).toBe('false');
     expect(bottom?.getAttribute('data-visible')).toBe('false');
+  });
+
+  it('goes back to the top when the reset key changes, keeping the previous offset', () => {
+    const { container, rerender } = render(
+      <ScrollArea resetKey={0}>
+        <p>content</p>
+      </ScrollArea>,
+    );
+    const viewport = container.querySelector(
+      '.wayf-scroll-area__viewport',
+    ) as HTMLElement;
+    Object.defineProperty(viewport, 'scrollTop', {
+      value: 120,
+      writable: true,
+      configurable: true,
+    });
+    fireEvent.scroll(viewport);
+
+    rerender(
+      <ScrollArea resetKey={1}>
+        <p>content</p>
+      </ScrollArea>,
+    );
+
+    expect(viewport.scrollTop).toBe(0);
+    expect(viewport.style.getPropertyValue('--wayf-scroll-offset')).toBe(
+      '120px',
+    );
+  });
+
+  it('keeps the scroll position when the reset key does not change', () => {
+    const { container, rerender } = render(
+      <ScrollArea resetKey={0}>
+        <p>content</p>
+      </ScrollArea>,
+    );
+    const viewport = container.querySelector(
+      '.wayf-scroll-area__viewport',
+    ) as HTMLElement;
+    Object.defineProperty(viewport, 'scrollTop', {
+      value: 120,
+      writable: true,
+      configurable: true,
+    });
+    fireEvent.scroll(viewport);
+
+    rerender(
+      <ScrollArea resetKey={0}>
+        <p>other content</p>
+      </ScrollArea>,
+    );
+
+    expect(viewport.scrollTop).toBe(120);
+  });
+
+  it('hides the shadow once removed content makes everything fit', async () => {
+    const { container, rerender } = render(
+      <ScrollArea>
+        <p>header</p>
+        <p>going away</p>
+      </ScrollArea>,
+    );
+    const viewport = container.querySelector(
+      '.wayf-scroll-area__viewport',
+    ) as HTMLElement;
+    const { bottom } = shadows(container);
+
+    setScrollMetrics(viewport, {
+      scrollTop: 0,
+      clientHeight: 100,
+      scrollHeight: 300,
+    });
+    fireEvent.scroll(viewport);
+    expect(bottom?.getAttribute('data-visible')).toBe('true');
+
+    // The removed element did not resize any observed box, only the
+    // scrollable height changes.
+    setScrollMetrics(viewport, {
+      scrollTop: 0,
+      clientHeight: 100,
+      scrollHeight: 100,
+    });
+    rerender(
+      <ScrollArea>
+        <p>header</p>
+      </ScrollArea>,
+    );
+
+    await waitFor(() =>
+      expect(bottom?.getAttribute('data-visible')).toBe('false'),
+    );
   });
 });
