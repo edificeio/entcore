@@ -60,6 +60,9 @@ public class ModerationBrokerListenerImpl extends ModerationEventBrokerListener 
     private static final JsonObject TRANSFORM_REQUEST = new JsonObject().put("headers", new JsonObject()
             .put("Host", "localhost").put("X-Forwarded-Proto", "http").put("X-Forwarded-For", "127.0.0.1"));
 
+    private static final String MODERATION_INVALID_REQUEST = "moderation.invalid.request";
+    private static final String MODERATION_UNSUPPORTED_RESOURCE = "moderation.unsupported.resource";
+
     private final Sql sql;
     private final Vertx vertx;
     private final ConversationService conversationService;
@@ -79,11 +82,11 @@ public class ModerationBrokerListenerImpl extends ModerationEventBrokerListener 
     @Override
     protected Future<DeleteResourceResponse> onDeleteResource(DeleteResourceRequest request) {
         if (request == null || request.getResource() == null || request.getResource().getPath() == null) {
-            return Future.failedFuture("moderation.invalid.request");
+            return Future.failedFuture(MODERATION_INVALID_REQUEST);
         }
         final String path = request.getResource().getPath();
         if (!path.startsWith(MESSAGE_PATH_PREFIX)) {
-            return Future.failedFuture("moderation.unsupported.resource");
+            return Future.failedFuture(MODERATION_UNSUPPORTED_RESOURCE);
         }
         final String messageId = path.substring(MESSAGE_PATH_PREFIX.length());
         final Promise<DeleteResourceResponse> promise = Promise.promise();
@@ -117,11 +120,11 @@ public class ModerationBrokerListenerImpl extends ModerationEventBrokerListener 
     @Override
     protected Future<RightsOnResourceResponse> onHasRight(RightsOnResourceRequest request) {
         if (request == null || request.getUserId() == null || request.getResource() == null || request.getResource().getPath() == null ) {
-            return Future.failedFuture("moderation.invalid.request");
+            return Future.failedFuture(MODERATION_INVALID_REQUEST);
         }
         final String path = request.getResource().getPath();
         if (!path.startsWith(MESSAGE_PATH_PREFIX)) {
-            return Future.failedFuture("moderation.unsupported.resource");
+            return Future.failedFuture(MODERATION_UNSUPPORTED_RESOURCE);
         }
         final String userId = request.getUserId();
         final String messageId = path.substring(MESSAGE_PATH_PREFIX.length());
@@ -146,12 +149,12 @@ public class ModerationBrokerListenerImpl extends ModerationEventBrokerListener 
     @Override
     protected Future<ResourcesVersionsResponse> onResourcesVersions(ResourcesVersionsRequest request) {
         if (request == null || request.getResources() == null || request.getResources().isEmpty()) {
-            return Future.failedFuture("moderation.invalid.request");
+            return Future.failedFuture(MODERATION_INVALID_REQUEST);
         }
         final JsonArray messageIds = new JsonArray();
         for (Resource resource : request.getResources()) {
             if (resource == null || resource.getPath() == null || !resource.getPath().startsWith(MESSAGE_PATH_PREFIX)) {
-                return Future.failedFuture("moderation.unsupported.resource");
+                return Future.failedFuture(MODERATION_UNSUPPORTED_RESOURCE);
             }
             messageIds.add(resource.getPath().substring(MESSAGE_PATH_PREFIX.length()));
         }
@@ -181,11 +184,11 @@ public class ModerationBrokerListenerImpl extends ModerationEventBrokerListener 
     @Override
     protected Future<CopyResourceResponse> onCopyResource(CopyResourceRequest request) {
         if (request == null || request.getResource() == null || request.getResource().getPath() == null) {
-            return Future.failedFuture("moderation.invalid.request");
+            return Future.failedFuture(MODERATION_INVALID_REQUEST);
         }
         final String path = request.getResource().getPath();
         if (!path.startsWith(MESSAGE_PATH_PREFIX)) {
-            return Future.failedFuture("moderation.unsupported.resource");
+            return Future.failedFuture(MODERATION_UNSUPPORTED_RESOURCE);
         }
         final String messageId = path.substring(MESSAGE_PATH_PREFIX.length());
         log.info("Moderation copy of message " + messageId);
