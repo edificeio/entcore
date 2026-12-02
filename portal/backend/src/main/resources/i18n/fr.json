@@ -87,7 +87,7 @@
   "bbm.audio.record.resume": "Reprendre",
   "bbm.audio.record.save": "Enregistrer",
   "bbm.audio.record.start": "Démarrer",
-  "bbm.audio.recorder.defaultName": "Capture ",
+  "bbm.audio.recorder.defaultName": "Enregistrement audio ",
   "bbm.audio.recorder.device.error.text": "Vérifiez que votre appareil dispose bien d'un micro et que vous avez autorisé votre navigateur à y accéder.",
   "bbm.audio.recorder.device.error.title": "Un problème est survenu avec votre micro.",
   "bbm.audio.recorder.name": "Nom de l'enregistrement audio",
