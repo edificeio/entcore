@@ -773,6 +773,7 @@
   "homepage.notification.type.homeworks": "Carnet d'activités",
   "homepage.notification.type.messagerie": "Messagerie",
   "homepage.notification.type.mindmap": "Carte mentale",
+  "homepage.notification.type.moderation" : "Signalement",
   "homepage.notification.type.news": "Actualités",
   "homepage.notification.type.pages": "Pages",
   "homepage.notification.type.poll": "Sondage",
