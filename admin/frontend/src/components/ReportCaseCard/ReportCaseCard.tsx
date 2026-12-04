@@ -58,7 +58,7 @@ export const ReportCaseCard = ({
   titleComponent = 'h2',
 }: ReportCaseCardProps) => {
   const { t, common_t } = useI18n();
-  const { formatDate } = useDate();
+  const { formatRawDate, formatRawDateTime } = useDate();
   const { getAvatarURL, getUserbookURL } = useDirectory();
 
   const reasons = [
@@ -176,7 +176,7 @@ export const ReportCaseCard = ({
               {reasons || EMPTY_VALUE}
             </InfoRow>
             <InfoRow label={t('reports.case.date')}>
-              {formatDate(reportCase.createdAt, 'L')}
+              {formatRawDate(reportCase.createdAt)}
             </InfoRow>
             <InfoRow
               label={t('reports.case.reporters')}
@@ -205,8 +205,7 @@ export const ReportCaseCard = ({
             <Divider sx={{ mt: 1.5, mb: 1.5 }} />
             <Typography variant="body1" data-testid="reports-case-decision">
               {t(`reports.case.decision.${decision.status}`, {
-                date: formatDate(decision.createdAt, 'L'),
-                time: formatDate(decision.createdAt, 'LT'),
+                dateTime: formatRawDateTime(decision.createdAt),
                 name: decision.displayName,
               })}
             </Typography>
