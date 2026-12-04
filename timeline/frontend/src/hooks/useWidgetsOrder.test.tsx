@@ -33,6 +33,28 @@ describe('useWidgetsOrder', () => {
     ]);
   });
 
+  it('uses the order of the current hostname, else the default one', async () => {
+    server.use(
+      http.get(WIDGETS_ORDER_URL, () =>
+        HttpResponse.json({
+          default: [{ name: 'rss-widget' }],
+          [window.location.hostname]: [{ name: 'agenda-widget' }],
+        }),
+      ),
+    );
+    expect(await renderOrder()).toEqual([{ name: 'agenda-widget' }]);
+
+    server.use(
+      http.get(WIDGETS_ORDER_URL, () =>
+        HttpResponse.json({
+          'default': [{ name: 'rss-widget' }],
+          'other.example.fr': [{ name: 'agenda-widget' }],
+        }),
+      ),
+    );
+    expect(await renderOrder()).toEqual([{ name: 'rss-widget' }]);
+  });
+
   it('falls back to the default order when the project provides none', async () => {
     server.use(
       http.get(
