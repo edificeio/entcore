@@ -10,6 +10,7 @@ import {
   QwantContainer,
   RssContainer,
   ScreenTimeContainer,
+  Stop3018Container,
   UniversalisContainer,
   UsefulLinksContainer,
 } from '@edifice.io/react/homepage';
@@ -28,6 +29,11 @@ export interface HomepageWidget {
    * user needs to get it. `undefined` when it depends on no application right.
    */
   requiredWorkflows?: string[];
+  /**
+   * Profiles the widget is for, the first profile of the user being the one
+   * that counts. `undefined` when it is for every profile.
+   */
+  requiredProfiles?: string[];
   Component: ComponentType;
 }
 
@@ -47,6 +53,7 @@ const WIDGET_COMPONENTS: Record<string, ComponentType> = {
   'edumalin-widget': EdumalinContainer,
   'rss-widget': RssContainer,
   'screen-time-widget': ScreenTimeContainer,
+  'stop-3018-widget': Stop3018Container,
 };
 
 /**
@@ -60,6 +67,17 @@ const WIDGET_COMPONENTS: Record<string, ComponentType> = {
 const WIDGET_REQUIRED_WORKFLOWS: Record<string, string[]> = {
   // Same rights as `CommunitiesContainer`
   'communities-widget': ['community.access', 'community.create'],
+};
+
+/**
+ * Some components render nothing for the profiles they are not meant for, so
+ * these widgets must be left out of the homepage and of the personalization
+ * panel for them (an empty cell would shift the others in the grid). The
+ * profiles are the ones each component checks by itself.
+ */
+const WIDGET_REQUIRED_PROFILES: Record<string, string[]> = {
+  // `Stop3018Container` only has a student and a relative version
+  'stop-3018-widget': ['Student', 'Relative'],
 };
 
 /**
@@ -86,6 +104,7 @@ export const resolveHomepageWidgets = (
         fullWidth: fullWidth === true,
         defaultVisibleFor,
         requiredWorkflows: WIDGET_REQUIRED_WORKFLOWS[name],
+        requiredProfiles: WIDGET_REQUIRED_PROFILES[name],
         Component: WIDGET_COMPONENTS[name],
       },
     ];

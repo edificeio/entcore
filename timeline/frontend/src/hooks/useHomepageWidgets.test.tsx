@@ -23,6 +23,7 @@ vi.mock('@edifice.io/react/homepage', () => {
     CommunitiesContainer: stub,
     EdumalinContainer: stub,
     ScreenTimeContainer: stub,
+    Stop3018Container: stub,
     GenerationHdfContainer: stub,
     QwantContainer: stub,
     RssContainer: stub,
@@ -173,6 +174,69 @@ describe('useHomepageWidgets', () => {
     const { result } = renderHook(() => useHomepageWidgets());
 
     expect(names(result.current.displayed)).toContain('agenda-widget');
+  });
+
+  describe('profile of the widget', () => {
+    beforeEach(() => setOrder(['stop-3018-widget', 'agenda-widget']));
+
+    it.each(['Teacher', 'Personnel', 'Guest'])(
+      'neither lists nor displays a widget for a %s',
+      (profile) => {
+        setPreferences({
+          deployed: ['stop-3018-widget', 'agenda-widget'],
+          profiles: [profile],
+        });
+
+        const { result } = renderHook(() => useHomepageWidgets());
+
+        expect(names(result.current.available)).toEqual(['agenda-widget']);
+        expect(names(result.current.displayed)).toEqual(['agenda-widget']);
+      },
+    );
+
+    it.each(['Student', 'Relative'])(
+      'lists and displays it for a %s',
+      (profile) => {
+        setPreferences({
+          deployed: ['stop-3018-widget', 'agenda-widget'],
+          profiles: [profile],
+        });
+
+        const { result } = renderHook(() => useHomepageWidgets());
+
+        expect(names(result.current.available)).toEqual([
+          'stop-3018-widget',
+          'agenda-widget',
+        ]);
+        expect(names(result.current.displayed)).toEqual([
+          'stop-3018-widget',
+          'agenda-widget',
+        ]);
+      },
+    );
+
+    it('leaves it out even when an admin pinned it', () => {
+      setPreferences({
+        deployed: ['stop-3018-widget'],
+        profiles: ['Teacher'],
+        locked: () => true,
+      });
+
+      const { result } = renderHook(() => useHomepageWidgets());
+
+      expect(names(result.current.available)).toEqual([]);
+    });
+
+    it('follows the first profile of the user, like the component', () => {
+      setPreferences({
+        deployed: ['stop-3018-widget'],
+        profiles: ['Teacher', 'Student'],
+      });
+
+      const { result } = renderHook(() => useHomepageWidgets());
+
+      expect(names(result.current.available)).toEqual([]);
+    });
   });
 
   describe('application right', () => {
