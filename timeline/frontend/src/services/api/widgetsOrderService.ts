@@ -21,6 +21,11 @@ export interface WidgetOrderEntry {
  * for the hostnames it does not list:
  * `{ "default": [...], "ent.example.fr": [...] }`.
  * The former format, a bare array, is still read as the `default` one.
+ *
+ * A key is a hostname as the browser gives it (`window.location.hostname`):
+ * without protocol nor port, `www.` kept as it is. The comparison ignores the
+ * case. A hostname without a matching key silently gets the `default` order.
+ * An empty order is valid: it hides every widget of that project.
  */
 export const WIDGETS_ORDER_URL = '/assets/widgets/widgets-order.json';
 
@@ -55,10 +60,14 @@ export const pickOrder = (
 ): WidgetOrderEntry[] | null => {
   if (isOrder(content)) return content;
   if (typeof content !== 'object' || content === null) return null;
-  for (const key of [hostname, DEFAULT_ORDER_KEY]) {
-    if (!hasOwn(content, key)) continue;
-    const order = (content as Record<string, unknown>)[key];
-    if (isOrder(order)) return order;
+  const orders = content as Record<string, unknown>;
+  const wanted = hostname.toLowerCase();
+  const hostKey = Object.keys(orders).find(
+    (key) => key.toLowerCase() === wanted,
+  );
+  for (const key of [hostKey, DEFAULT_ORDER_KEY]) {
+    if (key === undefined || !hasOwn(orders, key)) continue;
+    if (isOrder(orders[key])) return orders[key] as WidgetOrderEntry[];
   }
   return null;
 };

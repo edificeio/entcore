@@ -17,6 +17,24 @@ describe('pickOrder', () => {
     expect(pickOrder(content, 'b.example.fr')).toEqual(fallback);
   });
 
+  it('ignores the case of the keys', () => {
+    const content = { 'default': fallback, 'A.Example.fr': orderA };
+
+    expect(pickOrder(content, 'a.example.fr')).toEqual(orderA);
+  });
+
+  it('keeps an empty order, which hides every widget of the project', () => {
+    const content = { 'default': fallback, 'a.example.fr': [] };
+
+    expect(pickOrder(content, 'a.example.fr')).toEqual([]);
+  });
+
+  it('does not match a key with a port', () => {
+    const content = { 'default': fallback, 'a.example.fr:443': orderA };
+
+    expect(pickOrder(content, 'a.example.fr')).toEqual(fallback);
+  });
+
   it('reads a bare array as the order of every hostname', () => {
     expect(pickOrder(orderB, 'a.example.fr')).toEqual(orderB);
   });

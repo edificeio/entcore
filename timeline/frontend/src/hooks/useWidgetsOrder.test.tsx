@@ -33,7 +33,7 @@ describe('useWidgetsOrder', () => {
     ]);
   });
 
-  it('uses the order of the current hostname, else the default one', async () => {
+  it('uses the order of the current hostname', async () => {
     server.use(
       http.get(WIDGETS_ORDER_URL, () =>
         HttpResponse.json({
@@ -42,8 +42,11 @@ describe('useWidgetsOrder', () => {
         }),
       ),
     );
-    expect(await renderOrder()).toEqual([{ name: 'agenda-widget' }]);
 
+    expect(await renderOrder()).toEqual([{ name: 'agenda-widget' }]);
+  });
+
+  it('uses the default order for a hostname the file does not list', async () => {
     server.use(
       http.get(WIDGETS_ORDER_URL, () =>
         HttpResponse.json({
@@ -52,6 +55,7 @@ describe('useWidgetsOrder', () => {
         }),
       ),
     );
+
     expect(await renderOrder()).toEqual([{ name: 'rss-widget' }]);
   });
 
