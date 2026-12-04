@@ -169,6 +169,8 @@ const preferences = (overrides: Record<string, unknown> = {}) => ({
   widgets: deployedWidgets,
   // Right of the application behind `communities-widget`
   workflows: ['community.access'],
+  // Profile the 3018 widget is for
+  profiles: ['Student'],
   isVisible: () => true,
   isLocked: () => false,
   ...overrides,

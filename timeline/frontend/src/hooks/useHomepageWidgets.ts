@@ -17,7 +17,7 @@ export interface UserHomepageWidget extends HomepageWidget {
  * - `available`: the widgets listed in the personalization panel (the ones
  *   deployed for the current user and given by the order, provided the user
  *   has the right of their application — it prevails over the widget right,
- *   even for a widget pinned by an admin).
+ *   even for a widget pinned by an admin — and the profile the widget is for).
  * - `displayed`: the widgets rendered on the homepage — `available` ones the
  *   user did not hide (a locked widget is always displayed). Without a choice
  *   of the user, a widget follows its `defaultVisible` (profile based).
@@ -41,11 +41,15 @@ export function useHomepageWidgets(): {
     !requiredWorkflows ||
     requiredWorkflows.some((workflow) => workflows.includes(workflow));
 
+  const hasRequiredProfile = ({ requiredProfiles }: HomepageWidget) =>
+    !requiredProfiles || requiredProfiles.includes(profiles[0] as string);
+
   const available = isLoading
     ? []
     : resolveHomepageWidgets(order)
         .filter(({ name }) => deployed.has(name))
         .filter(hasApplicationRight)
+        .filter(hasRequiredProfile)
         .map((widget) => ({
           ...widget,
           defaultVisible:
