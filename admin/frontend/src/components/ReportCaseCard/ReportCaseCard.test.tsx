@@ -239,7 +239,7 @@ describe('ReportCaseCard', () => {
       expect(
         await screen.findByTestId('reports-case-decision'),
       ).toHaveTextContent(
-        `Contenu ${action} le 06/11/2026 à 14:30 par MARTIN Paul.`,
+        `Contenu ${action} le 06/11/2026 14:30 par MARTIN Paul.`,
       );
     },
   );
@@ -262,7 +262,7 @@ describe('ReportCaseCard', () => {
     expect(
       await screen.findByTestId('reports-case-decision'),
     ).toHaveTextContent(
-      'Contenu conservé le 07/11/2026 à 09:15 par MARTIN Paul.',
+      'Contenu conservé le 07/11/2026 09:15 par MARTIN Paul.',
     );
   });
 
@@ -284,7 +284,7 @@ describe('ReportCaseCard', () => {
     expect(
       await screen.findByTestId('reports-case-decision'),
     ).toHaveTextContent(
-      'Contenu supprimé le 08/11/2026 à 16:45 par MARTIN Paul.',
+      'Contenu supprimé le 08/11/2026 16:45 par MARTIN Paul.',
     );
     expect(screen.getByTestId('reports-case-status')).toHaveTextContent(
       'Contenu supprimé',
@@ -311,7 +311,7 @@ describe('ReportCaseCard', () => {
       'Contenu supprimé',
     );
     expect(screen.getByTestId('reports-case-decision')).toHaveTextContent(
-      'Contenu supprimé le 08/11/2026 à 16:45 par MARTIN Paul.',
+      'Contenu supprimé le 08/11/2026 16:45 par MARTIN Paul.',
     );
   });
 

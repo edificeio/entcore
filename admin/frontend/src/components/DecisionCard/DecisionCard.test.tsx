@@ -18,12 +18,8 @@ describe('DecisionCard', () => {
   it('shows the decision label, date and author', async () => {
     render(<DecisionCard decision={decision()} />);
 
-    expect(
-      await screen.findByText('Contenu mis en quarantaine'),
-    ).toBeVisible();
-    expect(
-      screen.getByText('28/09/2026 à 15:20 • Kiliane BENOIT'),
-    ).toBeVisible();
+    expect(await screen.findByText('Contenu mis en quarantaine')).toBeVisible();
+    expect(screen.getByText('28/09/2026 15:20 • Kiliane BENOIT')).toBeVisible();
   });
 
   it('shows the internal note once expanded', async () => {

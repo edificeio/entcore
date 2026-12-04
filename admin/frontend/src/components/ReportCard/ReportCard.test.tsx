@@ -27,7 +27,7 @@ describe('ReportCard', () => {
     render(<ReportCard report={buildReport()} />);
 
     const card = await screen.findByTestId('reports-report-card');
-    expect(card).toHaveTextContent('Signalé le : 28/09/2026 à 14:02');
+    expect(card).toHaveTextContent('Signalé le : 28/09/2026 14:02');
     expect(card).toHaveTextContent(
       'Motif du signalement : Contenu violent ou méprisant',
     );
