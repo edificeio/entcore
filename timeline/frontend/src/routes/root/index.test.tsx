@@ -18,6 +18,7 @@ const deployedWidgets = [
   'cantine-widget',
   'edumalin-widget',
   'screen-time-widget',
+  'stop-3018-widget',
   'rss-widget',
 ].map((name) => ({ name }));
 
@@ -125,6 +126,7 @@ vi.mock('@edifice.io/react/homepage', () => ({
   CantineContainer: () => <div data-testid="cantine-container" />,
   EdumalinContainer: () => <div data-testid="edumalin-container" />,
   ScreenTimeContainer: () => <div data-testid="screen-time-container" />,
+  Stop3018Container: () => <div data-testid="stop-3018-container" />,
   RssContainer: () => <div data-testid="rss-container" />,
   UserSpaceContainer: ({
     children,
@@ -362,6 +364,7 @@ describe('Root - widgets', () => {
       'edumalin-container',
       'rss-container',
       'screen-time-container',
+      'stop-3018-container',
     ]);
   });
 

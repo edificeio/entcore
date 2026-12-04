@@ -10,6 +10,7 @@ import {
   QwantContainer,
   RssContainer,
   ScreenTimeContainer,
+  Stop3018Container,
   UniversalisContainer,
   UsefulLinksContainer,
 } from '@edifice.io/react/homepage';
@@ -47,6 +48,7 @@ const WIDGET_COMPONENTS: Record<string, ComponentType> = {
   'edumalin-widget': EdumalinContainer,
   'rss-widget': RssContainer,
   'screen-time-widget': ScreenTimeContainer,
+  'stop-3018-widget': Stop3018Container,
 };
 
 /**
