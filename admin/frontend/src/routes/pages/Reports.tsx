@@ -26,7 +26,7 @@ export const loader = async () => {
 
 const TABS: { workflowState: WorkflowState; labelKey: string }[] = [
   { workflowState: 'PENDING', labelKey: 'reports.tab.pending' },
-  { workflowState: 'SETTLE', labelKey: 'reports.tab.settled' },
+  { workflowState: 'SETTLED', labelKey: 'reports.tab.settled' },
 ];
 
 const tabId = (workflowState: WorkflowState) => `reports-tab-${workflowState}`;
@@ -49,7 +49,7 @@ export const Component = () => {
   );
   const counts: Record<WorkflowState, number | undefined> = {
     PENDING: useCasesCount('PENDING'),
-    SETTLE: useCasesCount('SETTLE'),
+    SETTLED: useCasesCount('SETTLED'),
   };
 
   usePageTitle(`${t('reports.page.title')} - ${t('admin.title')}`);

@@ -23,7 +23,7 @@ describe('Reports page', () => {
   it('opens the processed tab from the URL', async () => {
     renderPage('/reports/structure-1?tab=settled');
 
-    expect(await screen.findByTestId('reports-tab-settle')).toHaveAttribute(
+    expect(await screen.findByTestId('reports-tab-settled')).toHaveAttribute(
       'aria-selected',
       'true',
     );
@@ -41,12 +41,12 @@ describe('Reports page', () => {
   it('writes the selected tab in the URL', async () => {
     const { router } = renderPage('/reports/structure-1');
 
-    fireEvent.click(await screen.findByTestId('reports-tab-settle'));
+    fireEvent.click(await screen.findByTestId('reports-tab-settled'));
 
     await waitFor(() =>
       expect(router.state.location.search).toBe('?tab=settled'),
     );
-    expect(screen.getByTestId('reports-tab-settle')).toHaveAttribute(
+    expect(screen.getByTestId('reports-tab-settled')).toHaveAttribute(
       'aria-selected',
       'true',
     );

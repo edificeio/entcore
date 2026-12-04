@@ -24,7 +24,7 @@ export interface ReportCardProps {
 /** Card of one report received on a case: who reported it, when, why and their comment. */
 export const ReportCard = ({ report }: ReportCardProps) => {
   const { t } = useI18n();
-  const { formatDate } = useDate();
+  const { formatRawDateTime } = useDate();
   const { getAvatarURL, getUserbookURL } = useDirectory();
   // The columns sit side by side from md up, one under the other below
   const isWide = useMediaQuery((theme: Theme) => theme.breakpoints.up('md'));
@@ -76,10 +76,7 @@ export const ReportCard = ({ report }: ReportCardProps) => {
             </Stack>
             <Box component="dl" sx={{ m: 0 }}>
               <InfoRow label={t('reports.report.date')}>
-                {t('reports.report.datetime', {
-                  date: formatDate(report.createdAt, 'L'),
-                  time: formatDate(report.createdAt, 'LT'),
-                })}
+                {formatRawDateTime(report.createdAt)}
               </InfoRow>
               <InfoRow label={t('reports.report.reason')}>
                 {t(`reports.reason.${report.reason}`, {

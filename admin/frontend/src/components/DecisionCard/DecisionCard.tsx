@@ -13,12 +13,7 @@ export interface DecisionCardProps {
 /** Card of one moderation decision, whose comments unfold on demand. */
 export const DecisionCard = ({ decision }: DecisionCardProps) => {
   const { t } = useI18n();
-  const { formatDate } = useDate();
-
-  const dateTime = t('reports.report.datetime', {
-    date: formatDate(decision.createdAt, 'L'),
-    time: formatDate(decision.createdAt, 'LT'),
-  });
+  const { formatRawDateTime } = useDate();
 
   return (
     <CollapsibleCard
@@ -30,7 +25,7 @@ export const DecisionCard = ({ decision }: DecisionCardProps) => {
             })}
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            {`${dateTime} • ${decision.displayName}`}
+            {`${formatRawDateTime(decision.createdAt)} • ${decision.displayName}`}
           </Typography>
         </>
       }

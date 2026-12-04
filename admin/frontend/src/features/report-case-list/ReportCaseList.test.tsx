@@ -1,4 +1,5 @@
 import { HttpResponse, http } from 'msw';
+import { mockAllIsIntersecting } from 'react-intersection-observer/test-utils';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { resetModerationMocks } from '~/mocks/moderation/handlers';
@@ -51,10 +52,21 @@ describe('ReportCaseList', () => {
       ),
     );
 
-    renderList('SETTLE');
+    renderList('SETTLED');
 
     expect(await screen.findByTestId('reports-empty-state')).toBeVisible();
     expect(screen.queryByRole('feed')).not.toBeInTheDocument();
+  });
+
+  it('loads the next page when the end of the list scrolls into view', async () => {
+    renderList('PENDING');
+    await screen.findAllByRole('article');
+
+    mockAllIsIntersecting(true);
+
+    await waitFor(() =>
+      expect(screen.getAllByRole('article')).toHaveLength(31),
+    );
   });
 
   it('loads the next page when keyboard focus reaches the end of the list', async () => {

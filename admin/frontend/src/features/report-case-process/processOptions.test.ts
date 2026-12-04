@@ -8,7 +8,6 @@ const statuses = (status: Status) =>
 
 describe('processOptions', () => {
   it('offers keep and delete on a pending case', () => {
-    expect(statuses('OPEN')).toEqual(['RESOURCE_KEPT', 'RESOURCE_DELETED']);
     expect(statuses('PENDING')).toEqual(['RESOURCE_KEPT', 'RESOURCE_DELETED']);
     expect(statuses('QUARANTINE')).toEqual([
       'RESOURCE_KEPT',
@@ -24,7 +23,7 @@ describe('processOptions', () => {
     expect(statuses('RESOURCE_DELETED')).toEqual([]);
     expect(canProcess('RESOURCE_DELETED')).toBe(false);
     expect(canProcess('RESOURCE_KEPT')).toBe(true);
-    expect(canProcess('OPEN')).toBe(true);
+    expect(canProcess('PENDING')).toBe(true);
   });
 
   it('keeps quarantine configured but hidden', () => {

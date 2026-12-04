@@ -6,7 +6,7 @@ export const REPORTS_TAB_PARAM = 'tab';
 /** Value of the tab parameter for each workflow state. */
 const TAB_PARAMS: Record<WorkflowState, string> = {
   PENDING: 'pending',
-  SETTLE: 'settled',
+  SETTLED: 'settled',
 };
 
 /** Tab parameter of a workflow state, e.g. to open the processed tab. */

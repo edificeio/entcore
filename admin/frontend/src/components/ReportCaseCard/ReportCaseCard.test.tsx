@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { type Case } from '~/models';
+import { type Case, type Report } from '~/models';
 import { renderWithRouter } from '~/mocks/renderWithRouter';
 import { render, screen } from '~/mocks/setup';
 import { createMockCases } from '~/mocks/moderation/data';
@@ -13,7 +13,7 @@ const buildCase = (overrides: Partial<Case> = {}): Case => ({
   module: 'conversation',
   title: 'Retour sur la kermesse',
   authorId: 'author-1',
-  status: 'OPEN',
+  status: 'PENDING',
   authorDisplayName: 'GROUDER Lucas',
   reports: [
     {
@@ -120,7 +120,7 @@ describe('ReportCaseCard', () => {
               id: 'r1',
               reporterId: 'u1',
               displayName: 'NOKA Louis',
-              reason: 'SPAM' as Case['reason'],
+              reason: 'SPAM' as Report['reason'],
               comment: '',
               createdAt: '2026-11-05T10:00:00.000Z',
             },
@@ -239,7 +239,7 @@ describe('ReportCaseCard', () => {
       expect(
         await screen.findByTestId('reports-case-decision'),
       ).toHaveTextContent(
-        `Contenu ${action} le 06/11/2026 à 14:30 par MARTIN Paul.`,
+        `Contenu ${action} le 06/11/2026 14:30 par MARTIN Paul.`,
       );
     },
   );
@@ -262,7 +262,7 @@ describe('ReportCaseCard', () => {
     expect(
       await screen.findByTestId('reports-case-decision'),
     ).toHaveTextContent(
-      'Contenu conservé le 07/11/2026 à 09:15 par MARTIN Paul.',
+      'Contenu conservé le 07/11/2026 09:15 par MARTIN Paul.',
     );
   });
 
@@ -284,7 +284,7 @@ describe('ReportCaseCard', () => {
     expect(
       await screen.findByTestId('reports-case-decision'),
     ).toHaveTextContent(
-      'Contenu supprimé le 08/11/2026 à 16:45 par MARTIN Paul.',
+      'Contenu supprimé le 08/11/2026 16:45 par MARTIN Paul.',
     );
     expect(screen.getByTestId('reports-case-status')).toHaveTextContent(
       'Contenu supprimé',
@@ -311,7 +311,7 @@ describe('ReportCaseCard', () => {
       'Contenu supprimé',
     );
     expect(screen.getByTestId('reports-case-decision')).toHaveTextContent(
-      'Contenu supprimé le 08/11/2026 à 16:45 par MARTIN Paul.',
+      'Contenu supprimé le 08/11/2026 16:45 par MARTIN Paul.',
     );
   });
 

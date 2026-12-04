@@ -1,7 +1,10 @@
 import { type Status } from './shared';
 
-/** Workflow state used to split cases between "to process" and "processed". */
-export type WorkflowState = 'PENDING' | 'SETTLE';
+/**
+ * Workflow state used to split cases between "to process" and "processed".
+ * Mirrors the back-end `WorkflowState` enum.
+ */
+export type WorkflowState = 'PENDING' | 'SETTLED';
 
 /**
  * Body of `POST /moderation/api/v1/cases/_search`.
