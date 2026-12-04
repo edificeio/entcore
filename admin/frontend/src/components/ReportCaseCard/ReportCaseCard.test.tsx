@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { type Case } from '~/models';
+import { type Case, type Report } from '~/models';
 import { renderWithRouter } from '~/mocks/renderWithRouter';
 import { render, screen } from '~/mocks/setup';
 import { createMockCases } from '~/mocks/moderation/data';
@@ -13,7 +13,7 @@ const buildCase = (overrides: Partial<Case> = {}): Case => ({
   module: 'conversation',
   title: 'Retour sur la kermesse',
   authorId: 'author-1',
-  status: 'OPEN',
+  status: 'PENDING',
   authorDisplayName: 'GROUDER Lucas',
   reports: [
     {
@@ -120,7 +120,7 @@ describe('ReportCaseCard', () => {
               id: 'r1',
               reporterId: 'u1',
               displayName: 'NOKA Louis',
-              reason: 'SPAM' as Case['reason'],
+              reason: 'SPAM' as Report['reason'],
               comment: '',
               createdAt: '2026-11-05T10:00:00.000Z',
             },

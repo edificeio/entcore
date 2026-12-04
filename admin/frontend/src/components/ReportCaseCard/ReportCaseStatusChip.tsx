@@ -40,20 +40,13 @@ const neutralColors = (theme: Theme): StatusChipColors => ({
   text: theme.palette.text.primary,
 });
 
-/** Figma State=Attente, shared by OPEN and PENDING. */
-const OPEN_CHIP: StatusChip = {
-  Icon: HourglassEmptyIcon,
-  colors: alertColors('error', 'main'),
-};
-
-/**
- * Icon and colors of each case status, from the Figma "Chips_state" component.
- * PENDING has no variant in the design: it shows as OPEN until the backend
- * settles the final statuses.
- */
+/** Icon and colors of each case status, from the Figma "Chips_state" component. */
 const STATUS_CHIPS: Record<Status, StatusChip> = {
-  OPEN: OPEN_CHIP,
-  PENDING: OPEN_CHIP,
+  // Figma State=Attente
+  PENDING: {
+    Icon: HourglassEmptyIcon,
+    colors: alertColors('error', 'main'),
+  },
   QUARANTINE: { Icon: ScheduleIcon, colors: alertColors('warning', 'dark') },
   RESOURCE_DELETED: { Icon: DeleteIcon, colors: neutralColors },
   RESOURCE_KEPT: {

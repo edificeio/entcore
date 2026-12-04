@@ -11,10 +11,10 @@ export interface ProcessOption {
 
 /** Every decision, in the order of the Figma design. */
 export const PROCESS_OPTIONS: readonly ProcessOption[] = [
-  { status: 'RESOURCE_KEPT', tab: 'SETTLE', enabled: true },
+  { status: 'RESOURCE_KEPT', tab: 'SETTLED', enabled: true },
   // A quarantined case still has to be processed: it stays in the pending tab
   { status: 'QUARANTINE', tab: 'PENDING', enabled: false },
-  { status: 'RESOURCE_DELETED', tab: 'SETTLE', enabled: true },
+  { status: 'RESOURCE_DELETED', tab: 'SETTLED', enabled: true },
 ];
 
 /** Decisions still available on a case with this status. */

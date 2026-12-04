@@ -15,7 +15,7 @@ describe('moderationService (mocked API)', () => {
     expect(result.items?.length).toBeLessThanOrEqual(result.size);
     expect(result.totalCount).toBeGreaterThan(0);
     result.items?.forEach((c) =>
-      expect(['OPEN', 'PENDING', 'QUARANTINE']).toContain(c.status),
+      expect(['PENDING', 'QUARANTINE']).toContain(c.status),
     );
   });
 

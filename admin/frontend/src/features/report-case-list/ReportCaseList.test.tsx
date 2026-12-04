@@ -51,7 +51,7 @@ describe('ReportCaseList', () => {
       ),
     );
 
-    renderList('SETTLE');
+    renderList('SETTLED');
 
     expect(await screen.findByTestId('reports-empty-state')).toBeVisible();
     expect(screen.queryByRole('feed')).not.toBeInTheDocument();
