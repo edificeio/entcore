@@ -32,8 +32,8 @@ const REASONS: Reason[] = [
 ];
 
 const STATUSES: Status[] = [
-  'OPEN',
-  'OPEN',
+  'PENDING',
+  'PENDING',
   'PENDING',
   'QUARANTINE',
   'RESOURCE_DELETED',
@@ -87,7 +87,6 @@ const historyDecisions = (n: number, status: Status): Decision[] => {
 const buildCase = (n: number): Case => {
   const author = AUTHORS[n % AUTHORS.length];
   const source = SOURCES[n % SOURCES.length];
-  const reason = REASONS[n % REASONS.length];
   const status = STATUSES[n % STATUSES.length];
   const reportsCount = (n % 3) + 1;
 
@@ -96,7 +95,6 @@ const buildCase = (n: number): Case => {
     module: source.module,
     type: source.type,
     path: `/${source.module}/${uuid('res', n)}`,
-    reason,
     createdAt: isoDate(n),
     modifiedAt: isoDate(n),
     status,
@@ -113,14 +111,13 @@ const buildCase = (n: number): Case => {
         id: uuid(`rep${i}`, n),
         reporterId: reporter.id,
         displayName: reporter.displayName,
-        // First report carries the case reason, later ones vary
-        reason: i === 0 ? reason : REASONS[(n + i) % REASONS.length],
+        reason: REASONS[(n + i) % REASONS.length],
         comment: `Commentaire du signalement ${i + 1}`,
         createdAt: isoDate(n),
       };
     }),
     decisions:
-      status === 'OPEN'
+      status === 'PENDING'
         ? []
         : n === 3
           ? historyDecisions(n, status)

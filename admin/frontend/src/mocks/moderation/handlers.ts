@@ -14,13 +14,10 @@ import { createMockCases } from './data';
 /** Mock page size, until the back-end confirms it. */
 const PAGE_SIZE = 20;
 
-/**
- * Assumed mapping between workflow states and case statuses.
- * To be confirmed by the back-end team.
- */
+/** Case statuses of each workflow state, as mapped by the back-end `WorkflowState`. */
 const STATUSES_BY_WORKFLOW_STATE: Record<WorkflowState, Status[]> = {
-  PENDING: ['OPEN', 'PENDING', 'QUARANTINE'],
-  SETTLE: ['RESOURCE_DELETED', 'RESOURCE_KEPT'],
+  PENDING: ['PENDING', 'QUARANTINE'],
+  SETTLED: ['RESOURCE_DELETED', 'RESOURCE_KEPT'],
 };
 
 let cases: Case[] = createMockCases();
