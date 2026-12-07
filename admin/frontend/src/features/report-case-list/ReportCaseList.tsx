@@ -1,15 +1,15 @@
-import { useCallback, useRef, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useRef, type KeyboardEvent } from 'react';
 
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import CircularProgress from '@mui/material/CircularProgress';
 import Stack from '@mui/material/Stack';
 import visuallyHidden from '@mui/utils/visuallyHidden';
+import { useInView } from 'react-intersection-observer';
 
 import { ReportCaseCard } from '~/components/ReportCaseCard';
 import { ReportCaseEmptyState } from '~/components/ReportCaseEmptyState';
 import { useI18n } from '~/hooks/useI18n';
-import { useIntersectionObserver } from '~/hooks/useIntersectionObserver';
 import { type WorkflowState } from '~/models';
 import { useSearchCases } from '~/services';
 
@@ -54,9 +54,15 @@ export function ReportCaseList({
     if (hasNextPage && !isFetchingNextPage) fetchNextPage();
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
-  const sentinelRef = useIntersectionObserver(loadMore, {
-    enabled: !!hasNextPage,
+  const { ref: sentinelRef, inView: isSentinelVisible } = useInView({
+    rootMargin: '200px',
+    skip: !hasNextPage,
   });
+
+  // Keep loading while the end of the list stays visible, e.g. after a short page
+  useEffect(() => {
+    if (isSentinelVisible) loadMore();
+  }, [isSentinelVisible, loadMore]);
 
   const isLoading = isPending || isFetchingNextPage;
 

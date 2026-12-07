@@ -6,8 +6,9 @@ export type Reason =
   | 'FAKE_NEWS'
   | 'OTHER';
 
+/** Mirrors the back-end `CaseStatus` enum. */
 export type Status =
-  'OPEN' | 'PENDING' | 'QUARANTINE' | 'RESOURCE_DELETED' | 'RESOURCE_KEPT';
+  'PENDING' | 'QUARANTINE' | 'RESOURCE_DELETED' | 'RESOURCE_KEPT';
 
 export type JsonPrimitive = string | number | boolean | null;
 export type JsonValue = JsonPrimitive | JsonObject | JsonValue[];

@@ -242,7 +242,25 @@ const defaultHandlers = [
 ];
 
 /**
+ * Core i18n keys the components rely on, taken from the portal bundle
+ * (portal/backend/src/main/resources/i18n/fr.json): the useDate formats.
+ * Placed before the default handlers, whose /i18n answer has no keys.
+ */
+const coreI18nHandlers = [
+  http.get('/i18n', () =>
+    HttpResponse.json({
+      'date.raw.date': 'DD/MM/YYYY',
+      'date.raw.datetime': 'DD/MM/YYYY HH:mm',
+    }),
+  ),
+];
+
+/**
  * MSW Handlers
  * Mock HTTP methods for your own application
  */
-export const handlers = [...defaultHandlers, ...moderationHandlers];
+export const handlers = [
+  ...coreI18nHandlers,
+  ...defaultHandlers,
+  ...moderationHandlers,
+];
