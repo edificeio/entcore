@@ -22,6 +22,7 @@
     "import-path": "{{ archiveImportPath | default('/tmp') }}",
     "archive-private-key": "{{ archivePrivateKey }}",
     "force-encryption": {{ archiveForceEncryption | default('false') }},
+    "duplicate-timeout": {{ archiveDuplicateTimeout | default('50000') }},
     "enablePurgeByFileAge": {{ archiveEnablePurgeByFileAge | default('true') }},
     {% if inventory_hostname_short is defined and inventory_hostname_short == 'jobs' and archiveReprise is defined %}
        "reprise": {{ archiveReprise }},

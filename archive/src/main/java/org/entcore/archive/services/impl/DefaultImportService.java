@@ -37,6 +37,8 @@ import java.util.stream.Collectors;
 public class DefaultImportService implements ImportService {
 
     private final static long GET_LOCK_IMPORT_TIMEOUT = Duration.of(10, ChronoUnit.MINUTES).toMillis();
+    /** Format d'un identifiant d'import généré par archive : {@code <timestamp>_<userId>}. */
+    private static final String IMPORT_ID_PATTERN = "[0-9]+_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 
     public static class UserImport {
         private final int expectedImports;
@@ -211,33 +213,64 @@ public class DefaultImportService implements ImportService {
 
     @Override
     public void deleteArchive(String importId) {
-        if (StringUtils.isEmpty(importId) ||
-                !importId.matches("[0-9]+_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")) {
+        if (!isValidImportId(importId)) {
+            return;
+        }
+        deleteSharedData(importId);
+        deleteLocalFiles(importId);
+    }
+
+    /**
+     * {@code importId} can come from a URL from ({@code ImportController}) so we have to check it first.
+     */
+    private boolean isValidImportId(String importId) {
+        if (StringUtils.isEmpty(importId) || !importId.matches(IMPORT_ID_PATTERN)) {
             log.error("[Archive] - Import could not be deleted, wrong importId: " + importId);
+            return false;
+        }
+        return true;
+    }
+
+    private void deleteSharedData(String importId) {
+        if (!isValidImportId(importId)) {
             return;
         }
         userImports.remove(importId);
         MongoDb.getInstance().delete(Archive.ARCHIVES, new JsonObject().put("import_id", importId));
-
         if (!StringUtils.isEmpty(importPath)) {
-
-            String filePath = getImportPath(importId);
-            log.debug("[Archive] - Deleting import located at " + filePath);
-
-            storage.deleteRecursive(filePath);
-            fs.deleteRecursive(filePath, true, deleted -> {
-                if (deleted.failed()) {
-                    log.error("[Archive] - Import could not be deleted - " + deleted.cause().getMessage());
-                }
-            });
-            String unzippedPath = getUnzippedImportPath(importId);
-            storage.deleteRecursive(unzippedPath);
-            fs.deleteRecursive(unzippedPath, true, deleted -> {
-                if (deleted.failed()) {
-                    log.error("[Archive] - Import could not be deleted - " + deleted.cause().getMessage());
-                }
-            });
+            storage.deleteRecursive(getImportPath(importId));
+            storage.deleteRecursive(getUnzippedImportPath(importId));
         }
+    }
+
+    private void deleteLocalFiles(String importId) {
+        if (!isValidImportId(importId) || StringUtils.isEmpty(importPath)) {
+            return;
+        }
+        for (String path : Arrays.asList(getImportPath(importId), getUnzippedImportPath(importId))) {
+            log.debug("[Archive] - Deleting import located at " + path);
+            fs.exists(path)
+                .compose(exists -> exists ? fs.deleteRecursive(path, true) : Future.<Void>succeededFuture())
+                .onFailure(th -> log.error("[Archive] - Import could not be deleted - " + th.getMessage()));
+        }
+    }
+
+    /**
+     * Clean up leftover resources in the storage.
+     * Unzipped content is not deleted with {@code FileStorage}, {@code moveFsDirectory(path, path)} is a no-op
+     * and apps read from the same directory. With S3, the content has already been deleted by {@code moveFsDirectory} :
+     * only the zip and the parent {@code _unzip} directory remain, which are deleted non-recursively (failure ignored if not empty).
+     */
+    private void deleteLocalLeftoversAfterStorageMove(String importId) {
+        if (StringUtils.isEmpty(importId) || !importId.matches(IMPORT_ID_PATTERN) || StringUtils.isEmpty(importPath)) {
+            return;
+        }
+        final String zipPath = getImportPath(importId);
+        fs.delete(zipPath)
+            .onFailure(th -> log.debug("[Archive] - Import zip not deleted " + zipPath + " - " + th.getMessage()));
+        final String unzippedPath = getUnzippedImportPath(importId);
+        fs.deleteRecursive(unzippedPath, false)
+            .onFailure(th -> log.debug("[Archive] - Unzipped import directory kept " + unzippedPath + " - " + th.getMessage()));
     }
 
     private void verifyImport(UserInfos user, String importId, String path, String locale, JsonObject config,
@@ -450,6 +483,7 @@ public class DefaultImportService implements ImportService {
                     log.debug("Moving unzipped files to storage " + path);
                     storage.moveFsDirectory(path, path)
                     .onSuccess(e -> {
+                        deleteLocalLeftoversAfterStorageMove(importId);
                         JsonObject j = new JsonObject()
                                 .put("action", handlerActionName)
                                 .put("importId", importId)
@@ -462,7 +496,13 @@ public class DefaultImportService implements ImportService {
                                 .put("path", path);
                         eb.publish("user.repository", j);
                     })
-                    .onFailure(th -> log.error("[Archive] Error while moving zip to storage", th));
+                    .onFailure(th -> {
+                        log.error("[Archive] Error while moving zip to storage", th);
+                        deleteArchive(importId);
+                        eb.request(getImportBusAddress(importId), new JsonObject()
+                            .put("status", "error")
+                            .put("message", "import.storage.error"));
+                    });
                 }
                 else {
                     deleteArchive(importId);
