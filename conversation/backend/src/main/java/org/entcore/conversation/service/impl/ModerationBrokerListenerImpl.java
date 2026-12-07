@@ -342,16 +342,12 @@ public class ModerationBrokerListenerImpl extends ModerationEventBrokerListener 
     }
 
     private Future<Void> copyFile(String caseId, String messageId, String fileId) {
-        final Promise<Void> promise = Promise.promise();
-        storage.copyFileToKey(fileId, MODERATION_KEY_PREFIX + caseId + "/" + fileId, result -> {
-            if ("ok".equals(result.getString("status"))) {
-                promise.complete();
-            } else {
-                log.error(String.format("Moderation copy of message %s failed copying file %s : %s", messageId, fileId, result.getString("message")));
-                promise.fail("moderation.copy.error");
-            }
-        });
-        return promise.future();
+        return storage.copyFileToKey(fileId, MODERATION_KEY_PREFIX + caseId + "/" + fileId)
+                .<Void>mapEmpty()
+                .recover(th -> {
+                    log.error(String.format("Moderation copy of message %s failed copying file %s : %s", messageId, fileId, th.getMessage()));
+                    return Future.failedFuture("moderation.copy.error");
+                });
     }
 
     /** The files handed over with the copy, and the body pointing to their moderation URL. */

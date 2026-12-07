@@ -160,15 +160,11 @@ public class ModerationBrokerListenerImplTest {
                     if (!"copyFileToKey".equals(method.getName())) {
                         throw new UnsupportedOperationException(method.getName());
                     }
-                    @SuppressWarnings("unchecked")
-                    final io.vertx.core.Handler<JsonObject> handler = (io.vertx.core.Handler<JsonObject>) args[2];
                     if (UNCOPYABLE_ATTACHMENT.equals(args[0])) {
-                        handler.handle(new JsonObject().put("status", "error").put("message", "Not Found"));
-                    } else {
-                        copies.put((String) args[0], (String) args[1]);
-                        handler.handle(new JsonObject().put("status", "ok").put("_id", args[1]));
+                        return Future.failedFuture("Not Found");
                     }
-                    return null;
+                    copies.put((String) args[0], (String) args[1]);
+                    return Future.succeededFuture(args[1]);
                 });
         final SqlConversationService conversationService = new SqlConversationService(test.vertx(), SCHEMA, transformer,
                 IContentTransformerEventRecorder.noop);
