@@ -521,4 +521,13 @@ public class ModerationBrokerListenerImplTest {
                 .onComplete(context.asyncAssertFailure(th -> context.assertEquals("moderation.invalid.request", th.getMessage())));
         listener.onCopyResource(copy("folder/" + MESSAGE)).onComplete(context.asyncAssertFailure());
     }
+
+    /** The case id becomes a segment of the storage keys : anything but a UUID could escape moderation/. */
+    @Test
+    public void copyWithANonUuidCaseIdShouldFail(TestContext context) {
+        for (String caseId : new String[] {" ", "../workspace", CASE + "/..", "1-1-1-1-1"}) {
+            listener.onCopyResource(new CopyResourceRequest(new Resource("/conversation/messages/" + MESSAGE, null), caseId))
+                    .onComplete(context.asyncAssertFailure(th -> context.assertEquals("moderation.invalid.request", th.getMessage())));
+        }
+    }
 }
