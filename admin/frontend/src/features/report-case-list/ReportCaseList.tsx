@@ -48,7 +48,7 @@ export function ReportCaseList({
     hasNextPage,
     isFetchingNextPage,
     fetchNextPage,
-  } = useSearchCases(workflowState);
+  } = useSearchCases(structureId, workflowState);
 
   const loadMore = useCallback(() => {
     if (hasNextPage && !isFetchingNextPage) fetchNextPage();

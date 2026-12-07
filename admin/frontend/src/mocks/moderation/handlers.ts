@@ -9,7 +9,7 @@ import {
   type WorkflowState,
 } from '~/models';
 import { moderationBaseUrl } from '~/services/api';
-import { createMockCases } from './data';
+import { createMockCases, mockStructureIdOf } from './data';
 
 /** Mock page size, until the back-end confirms it. */
 const PAGE_SIZE = 20;
@@ -36,7 +36,8 @@ export const moderationHandlers = [
   }),
 
   http.post(`${moderationBaseUrl}/cases/_search`, async ({ request }) => {
-    const { workflowState } = (await request.json()) as CaseSearchPayload;
+    const { workflowState, structureId } =
+      (await request.json()) as CaseSearchPayload;
     const statuses = STATUSES_BY_WORKFLOW_STATE[workflowState];
     if (!statuses) {
       return HttpResponse.json(
@@ -46,7 +47,10 @@ export const moderationHandlers = [
     }
 
     const page = Number(new URL(request.url).searchParams.get('page') ?? 0);
-    const matching = cases.filter((c) => statuses.includes(c.status));
+    const matching = cases.filter(
+      (c) =>
+        statuses.includes(c.status) && mockStructureIdOf(c.id) === structureId,
+    );
 
     return HttpResponse.json<CaseSearch>({
       totalCount: matching.length,

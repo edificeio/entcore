@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import {
+  MOCK_STRUCTURE_ID,
+  OTHER_MOCK_STRUCTURE_ID,
+} from '~/mocks/moderation/data';
 import { resetModerationMocks } from '~/mocks/moderation/handlers';
 import { moderationService } from '.';
 
@@ -9,6 +13,7 @@ describe('moderationService (mocked API)', () => {
   it('searches cases to process, paginated', async () => {
     const result = await moderationService.searchCases({
       workflowState: 'PENDING',
+      structureId: MOCK_STRUCTURE_ID,
     });
 
     expect(result.page).toBe(0);
@@ -19,9 +24,26 @@ describe('moderationService (mocked API)', () => {
     );
   });
 
+  it('only searches the cases of the given structure', async () => {
+    const search = (structureId: string) =>
+      moderationService.searchCases({ workflowState: 'PENDING', structureId });
+
+    const [own, other, unknown] = await Promise.all([
+      search(MOCK_STRUCTURE_ID),
+      search(OTHER_MOCK_STRUCTURE_ID),
+      search('unknown-structure'),
+    ]);
+
+    expect(other.totalCount).toBeGreaterThan(0);
+    const otherIds = other.items!.map((c) => c.id);
+    own.items!.forEach((c) => expect(otherIds).not.toContain(c.id));
+    expect(unknown.totalCount).toBe(0);
+  });
+
   it('gets a case by id', async () => {
     const { items } = await moderationService.searchCases({
       workflowState: 'PENDING',
+      structureId: MOCK_STRUCTURE_ID,
     });
     const id = items![0].id;
 
@@ -34,6 +56,7 @@ describe('moderationService (mocked API)', () => {
   it('moves a case to processed once a closing decision is posted', async () => {
     const { items } = await moderationService.searchCases({
       workflowState: 'PENDING',
+      structureId: MOCK_STRUCTURE_ID,
     });
     const id = items![0].id;
 

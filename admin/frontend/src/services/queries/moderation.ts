@@ -13,19 +13,27 @@ import { moderationService } from '../api';
 export const moderationQueryKeys = {
   all: ['moderation'] as const,
   cases: () => [...moderationQueryKeys.all, 'cases'] as const,
-  search: (workflowState: WorkflowState) =>
-    [...moderationQueryKeys.cases(), 'search', workflowState] as const,
+  search: (structureId: string, workflowState: WorkflowState) =>
+    [
+      ...moderationQueryKeys.cases(),
+      'search',
+      structureId,
+      workflowState,
+    ] as const,
   detail: (id: string) =>
     [...moderationQueryKeys.cases(), 'detail', id] as const,
 };
 
 export const moderationQueryOptions = {
   /** Paginated search, one page fetched at a time (infinite loading). */
-  searchCases: (workflowState: WorkflowState) =>
+  searchCases: (structureId: string, workflowState: WorkflowState) =>
     infiniteQueryOptions({
-      queryKey: moderationQueryKeys.search(workflowState),
+      queryKey: moderationQueryKeys.search(structureId, workflowState),
       queryFn: ({ pageParam }) =>
-        moderationService.searchCases({ workflowState }, pageParam),
+        moderationService.searchCases(
+          { workflowState, structureId },
+          pageParam,
+        ),
       initialPageParam: 0,
       getNextPageParam: ({ page, size, totalCount }) =>
         (page + 1) * size < totalCount ? page + 1 : undefined,
@@ -38,8 +46,13 @@ export const moderationQueryOptions = {
     }),
 };
 
-export const useSearchCases = (workflowState: WorkflowState) =>
-  useInfiniteQuery(moderationQueryOptions.searchCases(workflowState));
+export const useSearchCases = (
+  structureId: string,
+  workflowState: WorkflowState,
+) =>
+  useInfiniteQuery(
+    moderationQueryOptions.searchCases(structureId, workflowState),
+  );
 
 export const useCase = (id: string) =>
   useQuery(moderationQueryOptions.getCase(id));

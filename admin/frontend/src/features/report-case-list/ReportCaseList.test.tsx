@@ -2,6 +2,7 @@ import { HttpResponse, http } from 'msw';
 import { mockAllIsIntersecting } from 'react-intersection-observer/test-utils';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { MOCK_STRUCTURE_ID } from '~/mocks/moderation/data';
 import { resetModerationMocks } from '~/mocks/moderation/handlers';
 import { renderWithRouter } from '~/mocks/renderWithRouter';
 import { server } from '~/mocks/server';
@@ -15,7 +16,10 @@ import { ReportCaseList } from './ReportCaseList';
 const renderList = (workflowState: WorkflowState) =>
   renderWithRouter(
     '/',
-    <ReportCaseList workflowState={workflowState} structureId="structure-1" />,
+    <ReportCaseList
+      workflowState={workflowState}
+      structureId={MOCK_STRUCTURE_ID}
+    />,
   );
 
 describe('ReportCaseList', () => {
@@ -41,7 +45,31 @@ describe('ReportCaseList', () => {
     });
     expect(firstConsult).toHaveAttribute(
       'href',
-      '/reports/structure-1/cases/case-0000-4000-8000-000000000001',
+      `/reports/${MOCK_STRUCTURE_ID}/cases/case-0000-4000-8000-000000000001`,
+    );
+  });
+
+  it('searches the cases of the structure', async () => {
+    let body: unknown;
+    server.use(
+      http.post(`${moderationBaseUrl}/cases/_search`, async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({
+          totalCount: 0,
+          page: 0,
+          size: 20,
+          items: [],
+        });
+      }),
+    );
+
+    renderList('PENDING');
+
+    await waitFor(() =>
+      expect(body).toEqual({
+        workflowState: 'PENDING',
+        structureId: MOCK_STRUCTURE_ID,
+      }),
     );
   });
 

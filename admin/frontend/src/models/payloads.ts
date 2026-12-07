@@ -8,10 +8,12 @@ export type WorkflowState = 'PENDING' | 'SETTLED';
 
 /**
  * Body of `POST /moderation/api/v1/cases/_search`.
- * Only `workflowState` is mandatory, other criteria are still to be defined by the back-end.
+ * Other criteria are still to be defined by the back-end.
  */
 export interface CaseSearchPayload {
   workflowState: WorkflowState;
+  /** Structure the cases are moderated for. */
+  structureId: string;
 }
 
 /** Body of `POST /moderation/api/v1/cases/:id/decisions`. */

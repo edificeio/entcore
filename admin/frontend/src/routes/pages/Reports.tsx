@@ -34,8 +34,8 @@ const panelId = (workflowState: WorkflowState) =>
   `reports-tabpanel-${workflowState}`;
 
 /** Total number of cases for a workflow state, read from the first page of its list. */
-const useCasesCount = (workflowState: WorkflowState) =>
-  useSearchCases(workflowState).data?.pages[0]?.totalCount;
+const useCasesCount = (structureId: string, workflowState: WorkflowState) =>
+  useSearchCases(structureId, workflowState).data?.pages[0]?.totalCount;
 
 export const Component = () => {
   const { t } = useI18n();
@@ -48,8 +48,8 @@ export const Component = () => {
       workflowState === workflowStateOfTab(searchParams.get(REPORTS_TAB_PARAM)),
   );
   const counts: Record<WorkflowState, number | undefined> = {
-    PENDING: useCasesCount('PENDING'),
-    SETTLED: useCasesCount('SETTLED'),
+    PENDING: useCasesCount(structureid, 'PENDING'),
+    SETTLED: useCasesCount(structureid, 'SETTLED'),
   };
 
   usePageTitle(`${t('reports.page.title')} - ${t('admin.title')}`);
