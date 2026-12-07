@@ -1,13 +1,12 @@
 import { type Decision } from './decision.ts';
 import { type Report } from './report';
-import { type JsonObject, type Reason, type Status } from './shared';
+import { type JsonObject, type Status } from './shared';
 
 export interface Case {
   id: string;
   module: string;
   type: string;
   path: string;
-  reason: Reason;
   createdAt: string;
   modifiedAt: string;
   status: Status;
