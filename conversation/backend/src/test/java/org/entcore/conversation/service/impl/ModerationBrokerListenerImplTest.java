@@ -3,6 +3,7 @@ package org.entcore.conversation.service.impl;
 import io.edifice.moderation.events.ModerationEventBrokerListener;
 import fr.wseduc.transformer.IContentTransformerClient;
 import fr.wseduc.transformer.to.ContentTransformerResponse;
+import io.edifice.moderation.v1.Attachment;
 import io.edifice.moderation.v1.CopyResourceRequest;
 import io.edifice.moderation.v1.DeleteResourceRequest;
 import io.edifice.moderation.v1.ModerationResponseStatus;
@@ -12,6 +13,7 @@ import io.edifice.moderation.v1.ResourcesVersionsResponse;
 import io.edifice.moderation.v1.RightsOnResourceRequest;
 import org.entcore.common.editor.IContentTransformerEventRecorder;
 import org.entcore.common.sql.Sql;
+import org.entcore.common.storage.Storage;
 import org.entcore.common.utils.Config;
 import org.entcore.test.TestHelper;
 import org.junit.Before;
@@ -21,11 +23,13 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.testcontainers.containers.PostgreSQLContainer;
 
+import java.lang.reflect.Proxy;
 import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
@@ -68,6 +72,21 @@ public class ModerationBrokerListenerImplTest {
     private static final String UNTRANSFORMABLE_BODY = "<p>boom</p>";
     private static final String BODY = "<p>Bonjour é</p>";
     private static final String OTHER_BODY = "<p>Other</p>";
+    private static final String CASE = "cccccccc-0000-0000-0000-000000000001";
+    private static final String FILES_MESSAGE = "eeeeeeee-0000-0000-0000-000000000010";
+    private static final String UNCOPYABLE_MESSAGE = "eeeeeeee-0000-0000-0000-000000000011";
+    private static final String ATTACHMENT = "aaaaaaaa-0000-0000-0000-000000000001";
+    /** Attachment the fake storage fails to copy. */
+    private static final String UNCOPYABLE_ATTACHMENT = "aaaaaaaa-0000-0000-0000-000000000002";
+    private static final String DOCUMENT = "bbbbbbbb-0000-0000-0000-000000000001";
+    private static final String DOCUMENT_FILE = "bbbbbbbb-0000-0000-0000-00000000f001";
+    /** Embedded document the workspace no longer has. */
+    private static final String MISSING_DOCUMENT = "bbbbbbbb-0000-0000-0000-000000000002";
+    /** Body the fake content transformer turns into {@link #FILES_JSON}. */
+    private static final String FILES_BODY = "<p>files</p>";
+    private static final JsonObject FILES_JSON = new JsonObject().put("type", "doc").put("content", new JsonArray()
+            .add(new JsonObject().put("type", "image").put("attrs", new JsonObject().put("src", "/workspace/document/" + DOCUMENT)))
+            .add(new JsonObject().put("type", "image").put("attrs", new JsonObject().put("src", "/workspace/document/" + MISSING_DOCUMENT))));
 
     @ClassRule
     public static PostgreSQLContainer<?> pgContainer = test.database().createPostgreSQLContainer();
@@ -75,6 +94,8 @@ public class ModerationBrokerListenerImplTest {
     private static ModerationBrokerListenerImpl listener;
     /** Storage given back per user, as received by the fake workspace quota service. */
     private static final Map<String, Long> released = new ConcurrentHashMap<>();
+    /** Destination key of each file copied by the fake storage, by file id. */
+    private static final Map<String, String> copies = new ConcurrentHashMap<>();
 
     @BeforeClass
     public static void setUp(TestContext context) throws Exception {
@@ -118,14 +139,40 @@ public class ModerationBrokerListenerImplTest {
             }
             message.reply(new JsonObject().put("status", "ok").put("result", result));
         });
+        // The workspace knows only DOCUMENT : findOne answers without result for an unknown one.
+        test.vertx().eventBus().<JsonObject>consumer("org.entcore.workspace", message -> {
+            final JsonObject reply = new JsonObject().put("status", "ok");
+            if ("getDocument".equals(message.body().getString("action")) && DOCUMENT.equals(message.body().getString("id"))) {
+                reply.put("result", new JsonObject().put("_id", DOCUMENT).put("file", DOCUMENT_FILE).put("name", "drawing.png")
+                        .put("metadata", new JsonObject().put("content-type", "image/png")));
+            }
+            message.reply(reply);
+        });
         // The transformer is external : faked, it hands back the HTML it received as the tiptap JSON.
         final IContentTransformerClient transformer = request -> UNTRANSFORMABLE_BODY.equals(request.getHtmlContent())
                 ? Future.failedFuture("transformer down")
-                : Future.succeededFuture(new ContentTransformerResponse(1, null,
-                        new JsonObject().put("type", "doc").put("from", request.getHtmlContent()).getMap(), null, request.getHtmlContent(), null));
+                : Future.succeededFuture(new ContentTransformerResponse(1, null, FILES_BODY.equals(request.getHtmlContent())
+                        ? FILES_JSON.copy().getMap()
+                        : new JsonObject().put("type", "doc").put("from", request.getHtmlContent()).getMap(), null, request.getHtmlContent(), null));
+        // S3 is covered by edifice-entcore-libs : only the server-side copy is faked here.
+        final Storage storage = (Storage) Proxy.newProxyInstance(Storage.class.getClassLoader(), new Class<?>[]{Storage.class},
+                (proxy, method, args) -> {
+                    if (!"copyFileToKey".equals(method.getName())) {
+                        throw new UnsupportedOperationException(method.getName());
+                    }
+                    @SuppressWarnings("unchecked")
+                    final io.vertx.core.Handler<JsonObject> handler = (io.vertx.core.Handler<JsonObject>) args[2];
+                    if (UNCOPYABLE_ATTACHMENT.equals(args[0])) {
+                        handler.handle(new JsonObject().put("status", "error").put("message", "Not Found"));
+                    } else {
+                        copies.put((String) args[0], (String) args[1]);
+                        handler.handle(new JsonObject().put("status", "ok").put("_id", args[1]));
+                    }
+                    return null;
+                });
         final SqlConversationService conversationService = new SqlConversationService(test.vertx(), SCHEMA, transformer,
                 IContentTransformerEventRecorder.noop);
-        listener = new ModerationBrokerListenerImpl(Sql.getInstance(), conversationService, test.vertx(),
+        listener = new ModerationBrokerListenerImpl(Sql.getInstance(), conversationService, storage, test.vertx(),
                 ModerationEventBrokerListener.Parameters.builder().application("conversation").build());
     }
 
@@ -291,7 +338,7 @@ public class ModerationBrokerListenerImplTest {
     }
 
     private static CopyResourceRequest copy(String path) {
-        return new CopyResourceRequest(new Resource(path, null));
+        return new CopyResourceRequest(new Resource(path, null), CASE);
     }
 
     @Test
@@ -314,7 +361,7 @@ public class ModerationBrokerListenerImplTest {
                 context.assertEquals(expectedVersion, response.getResource().getVersion());
                 context.assertEquals("Reported", response.getTitle());
                 context.assertEquals(COPIED_BODY, response.getBody().get("from"), "The body is the transformed stored body");
-                context.assertTrue(response.getAttachments().isEmpty(), "Attachments are not handed over in this version");
+                context.assertTrue(response.getAttachments().isEmpty(), "No attachment, no embedded document");
                 context.assertEquals(OWNER, response.getAuthor().getUserId());
                 context.assertEquals("Owner", response.getAuthor().getFirstName());
                 context.assertEquals("Name", response.getAuthor().getLastName());
@@ -412,10 +459,66 @@ public class ModerationBrokerListenerImplTest {
             });
     }
 
+    private static Future<Void> messageWithAttachment(String messageId, String body, String attachmentId) {
+        return raw("INSERT INTO conversation.messages (id, subject, body, \"from\", \"to\", state, date) VALUES "
+                + "('" + messageId + "', 's', '" + body + "', '" + OWNER + "', '[]', 'SENT', 1) ON CONFLICT (id) DO NOTHING")
+            .compose(v -> raw("INSERT INTO conversation.attachments (id, name, charset, filename, \"contentType\", \"contentTransferEncoding\", size) "
+                + "VALUES ('" + attachmentId + "', 'file', 'UTF-8', 'report.pdf', 'application/pdf', '7bit', 10) ON CONFLICT (id) DO NOTHING"))
+            // Attached in the boxes of two users : handed over once.
+            .compose(v -> raw("INSERT INTO conversation.usermessagesattachments (user_id, message_id, attachment_id) VALUES "
+                + "('" + OWNER + "', '" + messageId + "', '" + attachmentId + "'), ('" + STRANGER + "', '" + messageId + "', '" + attachmentId + "') "
+                + "ON CONFLICT DO NOTHING"));
+    }
+
+    @Test
+    public void copyShouldHandOverTheAttachmentsAndTheEmbeddedDocumentsCopiedUnderTheCase(TestContext context) {
+        final Async async = context.async();
+        messageWithAttachment(FILES_MESSAGE, FILES_BODY, ATTACHMENT)
+            .compose(v -> listener.onCopyResource(copy("/conversation/messages/" + FILES_MESSAGE)))
+            .onSuccess(response -> {
+                final List<Attachment> attachments = response.getAttachments();
+                context.assertEquals(2, attachments.size(), "The missing document is left out");
+                context.assertEquals(ATTACHMENT, attachments.get(0).getId());
+                context.assertEquals("application/pdf", attachments.get(0).getContentType());
+                context.assertFalse(attachments.get(0).isEmbedded());
+                context.assertEquals("report.pdf", attachments.get(0).getFilename());
+                context.assertEquals(DOCUMENT_FILE, attachments.get(1).getId(), "An embedded document is handed over by its file");
+                context.assertEquals("image/png", attachments.get(1).getContentType());
+                context.assertTrue(attachments.get(1).isEmbedded());
+                context.assertEquals("drawing.png", attachments.get(1).getFilename(), "Named as in the workspace");
+
+                context.assertEquals("moderation/" + CASE + "/" + ATTACHMENT, copies.get(ATTACHMENT));
+                context.assertEquals("moderation/" + CASE + "/" + DOCUMENT_FILE, copies.get(DOCUMENT_FILE));
+
+                final JsonArray content = new JsonObject(response.getBody()).getJsonArray("content");
+                context.assertEquals("/moderation/api/v1/attachments/" + DOCUMENT_FILE,
+                        content.getJsonObject(0).getJsonObject("attrs").getString("src"));
+                context.assertEquals("/workspace/document/" + MISSING_DOCUMENT,
+                        content.getJsonObject(1).getJsonObject("attrs").getString("src"), "A missing document keeps its URL");
+                async.complete();
+            })
+            .onFailure(context::fail);
+    }
+
+    /** A partial copy would be taken for the whole message : better fail, moderation retries under the same keys. */
+    @Test
+    public void copyShouldFailWhenAFileCannotBeCopied(TestContext context) {
+        final Async async = context.async();
+        messageWithAttachment(UNCOPYABLE_MESSAGE, COPIED_BODY, UNCOPYABLE_ATTACHMENT)
+            .compose(v -> listener.onCopyResource(copy("/conversation/messages/" + UNCOPYABLE_MESSAGE)))
+            .onSuccess(response -> context.fail("The copy must fail without all its files"))
+            .onFailure(th -> {
+                context.assertEquals("moderation.copy.error", th.getMessage());
+                async.complete();
+            });
+    }
+
     @Test
     public void invalidOrUnsupportedCopyShouldFail(TestContext context) {
         listener.onCopyResource(null).onComplete(context.asyncAssertFailure());
-        listener.onCopyResource(new CopyResourceRequest(null)).onComplete(context.asyncAssertFailure());
+        listener.onCopyResource(new CopyResourceRequest(null, CASE)).onComplete(context.asyncAssertFailure());
+        listener.onCopyResource(new CopyResourceRequest(new Resource("/conversation/messages/" + MESSAGE, null), null))
+                .onComplete(context.asyncAssertFailure(th -> context.assertEquals("moderation.invalid.request", th.getMessage())));
         listener.onCopyResource(copy("folder/" + MESSAGE)).onComplete(context.asyncAssertFailure());
     }
 }

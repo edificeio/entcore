@@ -131,7 +131,7 @@ public class Conversation extends BaseServer {
 				log.error("Invalid purge messages cron expression.", e);
 			}
 		}
-		ModerationEventBrokerListener moderationListener = new ModerationBrokerListenerImpl(Sql.getInstance(), conversationService,
+		ModerationEventBrokerListener moderationListener = new ModerationBrokerListenerImpl(Sql.getInstance(), conversationService, storage,
 				vertx, ModerationEventBrokerListener.Parameters.
 				builder()
 				.application("conversation")
