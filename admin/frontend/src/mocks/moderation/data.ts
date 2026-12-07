@@ -1,5 +1,18 @@
 import { type Case, type Decision, type Reason, type Status } from '~/models';
 
+/** Structure of the mocked connected user (see `mocks/handlers.ts`). */
+export const MOCK_STRUCTURE_ID = 'd4c3b2a1';
+
+/** Another structure, whose cases must never be listed in `MOCK_STRUCTURE_ID`. */
+export const OTHER_MOCK_STRUCTURE_ID = 'f9e8d7c6';
+
+/**
+ * Case numbers of `OTHER_MOCK_STRUCTURE_ID`, kept apart from those of `MOCK_STRUCTURE_ID`
+ * (1 to `count`), so the structure of a case can be read from its id.
+ */
+const OTHER_STRUCTURE_FIRST_CASE = 101;
+const OTHER_STRUCTURE_CASES_COUNT = 5;
+
 /** Authors of the reported contents. */
 const AUTHORS = [
   { id: 'u-001', firstName: 'Jean', lastName: 'QUILLE' },
@@ -122,18 +135,31 @@ const buildCase = (n: number): Case => {
         : n === 3
           ? historyDecisions(n, status)
           : [
-            {
-              id: uuid('dec', n),
-              userId: 'a1b2c3d4',
-              displayName: 'Super adml',
-              status,
-              comment: 'Décision de test',
-              createdAt: isoDate(n),
-            },
-          ],
+              {
+                id: uuid('dec', n),
+                userId: 'a1b2c3d4',
+                displayName: 'Super adml',
+                status,
+                comment: 'Décision de test',
+                createdAt: isoDate(n),
+              },
+            ],
   };
 };
 
-/** Fresh copy of the mocked cases (handlers mutate it when a decision is posted). */
-export const createMockCases = (count = 45): Case[] =>
-  Array.from({ length: count }, (_, i) => buildCase(i + 1));
+/**
+ * Fresh copy of the mocked cases (handlers mutate it when a decision is posted):
+ * `count` cases in `MOCK_STRUCTURE_ID`, then a few in `OTHER_MOCK_STRUCTURE_ID`.
+ */
+export const createMockCases = (count = 45): Case[] => [
+  ...Array.from({ length: count }, (_, i) => buildCase(i + 1)),
+  ...Array.from({ length: OTHER_STRUCTURE_CASES_COUNT }, (_, i) =>
+    buildCase(OTHER_STRUCTURE_FIRST_CASE + i),
+  ),
+];
+
+/** Structure a mocked case belongs to: the `Case` model has no structure field. */
+export const mockStructureIdOf = (caseId: string) =>
+  Number(caseId.split('-').pop()) >= OTHER_STRUCTURE_FIRST_CASE
+    ? OTHER_MOCK_STRUCTURE_ID
+    : MOCK_STRUCTURE_ID;
