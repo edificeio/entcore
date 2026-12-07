@@ -53,7 +53,7 @@
     </modules>
 
     <properties>
-        <revision>7.0-SNAPSHOT</revision>
+        <revision>7.0-develop-pedago-SNAPSHOT</revision>
         <entCoreLibsVersion>6.16-SNAPSHOT</entCoreLibsVersion>
         <junitVersion>4.13.2</junitVersion>
         <testContainerVersion>1.19.3</testContainerVersion>
