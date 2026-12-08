@@ -73,6 +73,8 @@ public class ModerationBrokerListenerImplTest {
     private static final String BODY = "<p>Bonjour é</p>";
     private static final String OTHER_BODY = "<p>Other</p>";
     private static final String CASE = "cccccccc-0000-0000-0000-000000000001";
+    /** Storage prefix chosen by moderation for the copies of the case. */
+    private static final String DESTINATION = "moderation/" + CASE;
     private static final String FILES_MESSAGE = "eeeeeeee-0000-0000-0000-000000000010";
     private static final String UNCOPYABLE_MESSAGE = "eeeeeeee-0000-0000-0000-000000000011";
     private static final String ATTACHMENT = "aaaaaaaa-0000-0000-0000-000000000001";
@@ -334,7 +336,7 @@ public class ModerationBrokerListenerImplTest {
     }
 
     private static CopyResourceRequest copy(String path) {
-        return new CopyResourceRequest(new Resource(path, null), CASE);
+        return new CopyResourceRequest(new Resource(path, null), CASE, DESTINATION);
     }
 
     @Test
@@ -467,7 +469,7 @@ public class ModerationBrokerListenerImplTest {
     }
 
     @Test
-    public void copyShouldHandOverTheAttachmentsAndTheEmbeddedDocumentsCopiedUnderTheCase(TestContext context) {
+    public void copyShouldHandOverTheAttachmentsAndTheEmbeddedDocumentsCopiedUnderTheDestination(TestContext context) {
         final Async async = context.async();
         messageWithAttachment(FILES_MESSAGE, FILES_BODY, ATTACHMENT)
             .compose(v -> listener.onCopyResource(copy("/conversation/messages/" + FILES_MESSAGE)))
@@ -483,8 +485,8 @@ public class ModerationBrokerListenerImplTest {
                 context.assertTrue(attachments.get(1).isEmbedded());
                 context.assertEquals("drawing.png", attachments.get(1).getFilename(), "Named as in the workspace");
 
-                context.assertEquals("moderation/" + CASE + "/" + ATTACHMENT, copies.get(ATTACHMENT));
-                context.assertEquals("moderation/" + CASE + "/" + DOCUMENT_FILE, copies.get(DOCUMENT_FILE));
+                context.assertEquals(DESTINATION + "/" + ATTACHMENT, copies.get(ATTACHMENT), "Copied under the destination given by moderation");
+                context.assertEquals(DESTINATION + "/" + DOCUMENT_FILE, copies.get(DOCUMENT_FILE));
 
                 final JsonArray content = new JsonObject(response.getBody()).getJsonArray("content");
                 context.assertEquals("/moderation/api/v1/attachments/" + DOCUMENT_FILE,
@@ -512,17 +514,15 @@ public class ModerationBrokerListenerImplTest {
     @Test
     public void invalidOrUnsupportedCopyShouldFail(TestContext context) {
         listener.onCopyResource(null).onComplete(context.asyncAssertFailure());
-        listener.onCopyResource(new CopyResourceRequest(null, CASE)).onComplete(context.asyncAssertFailure());
-        listener.onCopyResource(new CopyResourceRequest(new Resource("/conversation/messages/" + MESSAGE, null), null))
-                .onComplete(context.asyncAssertFailure(th -> context.assertEquals("moderation.invalid.request", th.getMessage())));
+        listener.onCopyResource(new CopyResourceRequest(null, CASE, DESTINATION)).onComplete(context.asyncAssertFailure());
         listener.onCopyResource(copy("folder/" + MESSAGE)).onComplete(context.asyncAssertFailure());
     }
 
-    /** The case id becomes a segment of the storage keys : anything but a UUID could escape moderation/. */
+    /** Without a destination, the files would be copied at the root of the bucket. */
     @Test
-    public void copyWithANonUuidCaseIdShouldFail(TestContext context) {
-        for (String caseId : new String[] {" ", "../workspace", CASE + "/..", "1-1-1-1-1"}) {
-            listener.onCopyResource(new CopyResourceRequest(new Resource("/conversation/messages/" + MESSAGE, null), caseId))
+    public void copyWithoutDestinationShouldFail(TestContext context) {
+        for (String destination : new String[] {null, "", " "}) {
+            listener.onCopyResource(new CopyResourceRequest(new Resource("/conversation/messages/" + MESSAGE, null), CASE, destination))
                     .onComplete(context.asyncAssertFailure(th -> context.assertEquals("moderation.invalid.request", th.getMessage())));
         }
     }

@@ -28,7 +28,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -66,10 +65,6 @@ public class ModerationBrokerListenerImpl extends ModerationEventBrokerListener 
     private static final String ATTACHMENTS_QUERY =
             "SELECT DISTINCT a.id, a.\"contentType\", a.filename FROM conversation.attachments a " +
             "JOIN conversation.usermessagesattachments uma ON uma.attachment_id = a.id WHERE uma.message_id = ?";
-    /** Copies are stored under moderation/<caseId>/<fileId>, out of reach of the workspace, and served by moderation. */
-    private static final String MODERATION_KEY_PREFIX = "moderation/";
-    /** The case id, a UUID on the moderation side, becomes a segment of the storage keys : canonical form only. */
-    private static final Pattern CASE_ID = Pattern.compile("[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}");
     private static final String MODERATION_ATTACHMENT_URL = "/moderation/api/v1/attachments/";
     /** Request for the content transformer only : the copy is not a user action, so it is never recorded. */
     private static final String DIRECTORY_ADDRESS = "directory";
@@ -204,7 +199,7 @@ public class ModerationBrokerListenerImpl extends ModerationEventBrokerListener 
     @Override
     protected Future<CopyResourceResponse> onCopyResource(CopyResourceRequest request) {
         if (request == null || request.getResource() == null || request.getResource().getPath() == null
-                || request.getCaseId() == null || !CASE_ID.matcher(request.getCaseId()).matches()) {
+                || request.getS3Destination() == null || request.getS3Destination().trim().isEmpty()) {
             return Future.failedFuture(MODERATION_INVALID_REQUEST);
         }
         final String path = request.getResource().getPath();
@@ -246,7 +241,7 @@ public class ModerationBrokerListenerImpl extends ModerationEventBrokerListener 
                             }
                             final String authorId = message.getJsonObject("from", new JsonObject()).getString("id", "");
                             return loadAuthor(authorId, messageId).compose(author ->
-                                    copyFiles(request.getCaseId(), messageId, transformed.getJsonContent()).map(files -> {
+                                    copyFiles(request.getS3Destination(), messageId, transformed.getJsonContent()).map(files -> {
                                 final Map<String, Object> metadata = new HashMap<>();
                                 metadata.put("from", message.getJsonObject("from"));
                                 metadata.put("to", message.getJsonObject("to"));
@@ -265,12 +260,12 @@ public class ModerationBrokerListenerImpl extends ModerationEventBrokerListener 
     }
 
     /**
-     * Copies under {@code moderation/<caseId>/<fileId>} the attachments of the message and the workspace documents its
-     * body embeds, and points the body to the moderation URL of the latter. An embedded document no longer in the
+     * Copies under {@code <destination>/<fileId>}, the destination being chosen by moderation, the attachments of the
+     * message and the workspace documents its body embeds, and points the body to the moderation URL of the latter. An embedded document no longer in the
      * workspace is left out and keeps its URL. Any other failure fails the copy : moderation can retry it, the keys
      * do not change.
      */
-    private Future<CopiedFiles> copyFiles(String caseId, String messageId, JsonObject body) {
+    private Future<CopiedFiles> copyFiles(String destination, String messageId, JsonObject body) {
         final Future<List<Attachment>> attached = messageAttachments(messageId);
         final Future<Map<String, Attachment>> embedded = embeddedDocuments(EmbeddedDocuments.documentIds(body), messageId);
         return Future.all(attached, embedded).compose(v -> {
@@ -280,7 +275,7 @@ public class ModerationBrokerListenerImpl extends ModerationEventBrokerListener 
             final Map<String, String> urls = new HashMap<>();
             embedded.result().forEach((documentId, file) -> urls.put(documentId, MODERATION_ATTACHMENT_URL + file.getId()));
             return Future.all(files.keySet().stream()
-                            .map(fileId -> copyFile(caseId, messageId, fileId))
+                            .map(fileId -> copyFile(destination, messageId, fileId))
                             .collect(Collectors.toList()))
                     .map(copied -> new CopiedFiles(new ArrayList<>(files.values()), EmbeddedDocuments.replaceUrls(body, urls)));
         });
@@ -341,8 +336,8 @@ public class ModerationBrokerListenerImpl extends ModerationEventBrokerListener 
         return promise.future();
     }
 
-    private Future<Void> copyFile(String caseId, String messageId, String fileId) {
-        return storage.copyFileToKey(fileId, MODERATION_KEY_PREFIX + caseId + "/" + fileId)
+    private Future<Void> copyFile(String destination, String messageId, String fileId) {
+        return storage.copyFileToKey(fileId, destination + "/" + fileId)
                 .<Void>mapEmpty()
                 .recover(th -> {
                     log.error(String.format("Moderation copy of message %s failed copying file %s : %s", messageId, fileId, th.getMessage()));
