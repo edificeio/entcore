@@ -63,14 +63,17 @@ export function ActionCopyDelegate($scope: ActionCopyDelegateScope) {
             closeCopyView(null);
         },
         treeProvider() {
-            // Only "Mes documents" (owner tree) is a valid copy/move destination, unlike the sidebar's full grouping.
+            // "Mes documents" (owner tree) and "Partagés avec moi" (shared tree) are the valid copy/move
+            // destinations, unlike the sidebar's full grouping (trash, apps...). The shared root itself
+            // stays disabled by folderPicker2's canSelect, only its sub-folders can be picked.
             const ownerWrapper = {
                 name: lang.translate("workspace.personal.space"),
                 children: $scope.trees.filter(t => t.filter === "owner"),
                 // Lets folderTree2.ts render the home icon instead of a generic folder icon.
                 isPersonalSpaceWrapper: true,
             };
-            return Promise.resolve([ownerWrapper] as any);
+            const sharedTrees = $scope.trees.filter(t => t.filter === "shared");
+            return Promise.resolve([ownerWrapper, ...sharedTrees] as any);
         },
         googleDriveTreeProvider: ENABLE_GOOGLE_DRIVE && model.me.hasWorkflow(GOOGLE_DRIVE_VIEW_RIGHT) ? async () => {
             try {
