@@ -14,7 +14,7 @@ function tabUrl(router: Router, route: ActivatedRouteSnapshot, tab: string): Url
 })
 export class AlertesDefaultTabGuardService implements CanActivate {
 
-    constructor(private router: Router) {}
+    constructor(private readonly router: Router) {}
 
     public async canActivate(route: ActivatedRouteSnapshot): Promise<UrlTree> {
         const tab = await canAccessReportedContents() ? CONTENTS_TAB_PATH : NOTIFICATIONS_TAB_PATH;
@@ -28,7 +28,7 @@ export class AlertesDefaultTabGuardService implements CanActivate {
 })
 export class ReportedContentsGuardService implements CanActivate {
 
-    constructor(private router: Router) {}
+    constructor(private readonly router: Router) {}
 
     public async canActivate(route: ActivatedRouteSnapshot): Promise<boolean | UrlTree> {
         return await canAccessReportedContents() || tabUrl(this.router, route, NOTIFICATIONS_TAB_PATH);

@@ -13,7 +13,7 @@ export class ReportedContentsComponent extends OdeComponent implements OnInit {
     iframeUrl: SafeResourceUrl;
     private structureId: string;
 
-    constructor(injector: Injector, private sanitizer: DomSanitizer) {
+    constructor(injector: Injector, private readonly sanitizer: DomSanitizer) {
         super(injector);
     }
 
@@ -25,6 +25,9 @@ export class ReportedContentsComponent extends OdeComponent implements OnInit {
                 const structureId = routing.getParam(this.route.snapshot, 'structureId');
                 if (structureId && structureId !== this.structureId) {
                     this.structureId = structureId;
+                    // Sonar typescript:S6268 — reviewed, false positive: the URL is a constant same-origin
+                    // prefix plus encodeURIComponent(structureId), so no external value reaches the src raw.
+                    // The bypass is required because an iframe [src] only accepts a SafeResourceUrl.
                     this.iframeUrl = this.sanitizer.bypassSecurityTrustResourceUrl(
                         `/admin/reports/${encodeURIComponent(structureId)}`);
                 }
