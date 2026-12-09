@@ -79,18 +79,18 @@ else
 fi
 
 #try jenkins branch name => then local git branch name => then jenkins params
-echo "[buildNode] Get branch name from jenkins env..."
+echo "[buildFrontend] Get branch name from jenkins env..."
 BRANCH_NAME=`echo $GIT_BRANCH | sed -e "s|origin/||g"`
 if [ "$BRANCH_NAME" = "" ]; then
-  echo "[buildNode] Get branch name from git..."
+  echo "[buildFrontend] Get branch name from git..."
   BRANCH_NAME=`git branch | sed -n -e "s/^\* \(.*\)/\1/p"`
 fi
 if [ ! -z "$FRONT_TAG" ]; then
-  echo "[buildNode] Get tag name from jenkins param... $FRONT_TAG"
+  echo "[buildFrontend] Get tag name from jenkins param... $FRONT_TAG"
   BRANCH_NAME="$FRONT_TAG"
 fi
 if [ "$BRANCH_NAME" = "" ]; then
-  echo "[buildNode] Branch name should not be empty!"
+  echo "[buildFrontend] Branch name should not be empty!"
   exit -1
 fi
 
@@ -181,6 +181,22 @@ syncReactFrontendBuildToResources() {
   unset sync_target_root sync_resources_dir sync_public_dir sync_view_dir file file_name html_file
 }
 
+# Copies admin/frontend build (run from admin/frontend) :
+#  - JS/CSS assets  -> admin/src/main/resources/public/dist/moderation/
+#  - index.html     -> admin/src/main/resources/view/moderation.html
+syncAdminModerationBuildToResources() {
+  moderation_resources_dir="../src/main/resources"
+  moderation_assets_dir="$moderation_resources_dir/public/dist/moderation"
+  moderation_view_dir="$moderation_resources_dir/view"
+
+  rm -rf "$moderation_assets_dir"
+  mkdir -p "$moderation_assets_dir" "$moderation_view_dir"
+  mv ./dist/index.html "$moderation_view_dir/moderation.html"
+  cp -R ./dist/. "$moderation_assets_dir/"
+
+  unset moderation_resources_dir moderation_assets_dir moderation_view_dir
+}
+
 # Installs the pnpm workspace (pnpm-workspace.yaml) once for every frontend:
 # - the committed lockfile pins every dependency (--frozen-lockfile);
 # - update:edifice moves the internal dependencies (catalog dist-tags) to their
@@ -199,7 +215,7 @@ installFrontend () {
   mkdir -p "${PNPM_STORE_DIR:-$HOME/.pnpm-store}" || die "cannot create the pnpm store"
   node_run node . "pnpm install --frozen-lockfile $filters && pnpm run update:edifice $filters" || die "frontends: pnpm install failed"
   if [ "$BRANCH_NAME" = 'master' ] || [ "$BRANCH_NAME" = 'fix' ] || [ "$BRANCH_NAME" = 'release' ]; then
-    echo "[buildNode] Use the catalog versions of the legacy libs ($BRANCH_NAME)"
+    echo "[buildFrontend] Use the catalog versions of the legacy libs ($BRANCH_NAME)"
   else
     node_run node . "PNPM_FILTERS='$filters' sh scripts/front-legacy-tags.sh $BRANCH_NAME" || die "frontends: cannot apply the '$BRANCH_NAME' tag to the legacy libs"
   fi
@@ -234,7 +250,7 @@ buildFrontend () {
     done
   done
   if [ -z "$build_angularjs" ] && [ -z "$build_admin" ] && [ ${#react_dirs[@]} -eq 0 ]; then
-    echo "[buildNode] No frontend to build for module $MODULE"
+    echo "[buildFrontend] No frontend to build for module $MODULE"
     return 0
   fi
 
@@ -302,35 +318,21 @@ buildFrontend () {
   fi
 }
 
-# Builds admin/frontend and copies :
-#  - JS/CSS assets  -> admin/src/main/resources/public/dist/moderation/
-#  - index.html     -> admin/src/main/resources/view/moderation.html
+# Builds admin/frontend, which is not part of the pnpm workspace (own build.sh
+# and lockfile), then copies its build into admin's resources.
 buildAdminModerationFrontend() {
   echo -e "[Build React] Build react frontend for module admin (moderation)"
-  cd ./admin/frontend
-  if [ "$NO_DOCKER" = "true" ] ; then
-    ./build.sh --no-docker clean init build
-  else
-    ./build.sh clean init build
-  fi
-  if [ $? -ne 0 ]; then
-    echo "Error while building React frontend for module admin"
-    exit 1
-  fi
-
-  moderation_resources_dir="../src/main/resources"
-  moderation_assets_dir="$moderation_resources_dir/public/dist/moderation"
-  moderation_view_dir="$moderation_resources_dir/view"
-
-  rm -rf "$moderation_assets_dir"
-  mkdir -p "$moderation_assets_dir" "$moderation_view_dir"
-  mv ./dist/index.html "$moderation_view_dir/moderation.html"
-  cp -R ./dist/. "$moderation_assets_dir/"
-
-  # Clean up
-  rm -rf ./dist
-  cd ../..
-  unset moderation_resources_dir moderation_assets_dir moderation_view_dir
+  admin_moderation_start=$SECONDS
+  (
+    cd ./admin/frontend || exit 1
+    if [ "$NO_DOCKER" = "true" ] ; then
+      ./build.sh --no-docker clean init build || exit 1
+    else
+      ./build.sh clean init build || exit 1
+    fi
+    syncAdminModerationBuildToResources && rm -rf ./dist
+  ) || die "admin: React moderation frontend build failed"
+  timing "front React admin moderation build" $admin_moderation_start
 }
 
 buildBackend () {
