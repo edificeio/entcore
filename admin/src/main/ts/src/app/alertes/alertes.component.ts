@@ -32,6 +32,8 @@ export class AlertesComponent extends OdeComponent implements OnInit {
         this.tabs = [CONTENTS_TAB, NOTIFICATIONS_TAB];
         this.changeDetector.markForCheck();
       }
+    }).catch(() => {
+      // Session unavailable : keep the default tabs ("Notifications signalées" only).
     });
   }
 
