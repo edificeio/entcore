@@ -1,10 +1,7 @@
 import { Injectable } from '@angular/core';
 import { ActivatedRouteSnapshot, CanActivate, Router, UrlTree } from '@angular/router';
 import { routing } from '../../core/services/routing.service';
-import { canAccessReportedContents } from './reported-contents.access';
-
-const CONTENTS_TAB = 'contenus';
-const NOTIFICATIONS_TAB = 'signalements';
+import { canAccessReportedContents, CONTENTS_TAB_PATH, NOTIFICATIONS_TAB_PATH } from './reported-contents.access';
 
 function tabUrl(router: Router, route: ActivatedRouteSnapshot, tab: string): UrlTree {
     const structureId = routing.getParam(route, 'structureId');
@@ -20,7 +17,7 @@ export class AlertesDefaultTabGuardService implements CanActivate {
     constructor(private router: Router) {}
 
     public async canActivate(route: ActivatedRouteSnapshot): Promise<UrlTree> {
-        const tab = await canAccessReportedContents() ? CONTENTS_TAB : NOTIFICATIONS_TAB;
+        const tab = await canAccessReportedContents() ? CONTENTS_TAB_PATH : NOTIFICATIONS_TAB_PATH;
         return tabUrl(this.router, route, tab);
     }
 }
@@ -34,6 +31,6 @@ export class ReportedContentsGuardService implements CanActivate {
     constructor(private router: Router) {}
 
     public async canActivate(route: ActivatedRouteSnapshot): Promise<boolean | UrlTree> {
-        return await canAccessReportedContents() || tabUrl(this.router, route, NOTIFICATIONS_TAB);
+        return await canAccessReportedContents() || tabUrl(this.router, route, NOTIFICATIONS_TAB_PATH);
     }
 }
