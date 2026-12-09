@@ -9,16 +9,22 @@ import io.vertx.core.json.JsonArray;
 import io.vertx.core.json.JsonObject;
 import io.vertx.core.logging.Logger;
 import io.vertx.core.logging.LoggerFactory;
+import org.entcore.common.bus.WorkspaceHelper;
 import org.entcore.common.http.request.JsonHttpServerRequest;
 import org.entcore.common.sql.Sql;
 import org.entcore.common.sql.SqlResult;
+import org.entcore.common.storage.Storage;
 import org.entcore.common.user.UserInfos;
 import org.entcore.common.utils.Config;
 import org.entcore.conversation.service.ConversationService;
+import org.entcore.conversation.util.EmbeddedDocuments;
 import org.entcore.conversation.util.QuotaUtil;
 
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -55,6 +61,11 @@ public class ModerationBrokerListenerImpl extends ModerationEventBrokerListener 
             "m.cci, m.\"cciName\", m.\"displayNames\", " +
             "encode(sha256(convert_to(coalesce(m.body, ''), 'UTF8')), 'hex') AS hash " +
             "FROM conversation.messages m WHERE m.id = ?";
+    /** Attachments of the message, whoever's box they are in : their id is the id of the stored file. */
+    private static final String ATTACHMENTS_QUERY =
+            "SELECT DISTINCT a.id, a.\"contentType\", a.filename FROM conversation.attachments a " +
+            "JOIN conversation.usermessagesattachments uma ON uma.attachment_id = a.id WHERE uma.message_id = ?";
+    private static final String MODERATION_ATTACHMENT_URL = "/moderation/api/v1/attachments/";
     /** Request for the content transformer only : the copy is not a user action, so it is never recorded. */
     private static final String DIRECTORY_ADDRESS = "directory";
     private static final JsonObject TRANSFORM_REQUEST = new JsonObject().put("headers", new JsonObject()
@@ -66,13 +77,17 @@ public class ModerationBrokerListenerImpl extends ModerationEventBrokerListener 
     private final Sql sql;
     private final Vertx vertx;
     private final ConversationService conversationService;
+    private final Storage storage;
+    private final WorkspaceHelper workspaceHelper;
 
-    public ModerationBrokerListenerImpl(Sql sql, ConversationService conversationService,
+    public ModerationBrokerListenerImpl(Sql sql, ConversationService conversationService, Storage storage,
                                         Vertx vertx, Parameters parameters) {
         super(vertx, parameters);
         this.sql = sql;
         this.vertx = vertx;
         this.conversationService = conversationService;
+        this.storage = storage;
+        this.workspaceHelper = new WorkspaceHelper(vertx.eventBus(), storage);
     }
 
     /**
@@ -176,14 +191,15 @@ public class ModerationBrokerListenerImpl extends ModerationEventBrokerListener 
     }
 
     /**
-     * Copies a message for moderation : subject, body as tiptap JSON, recipients, and its author with their structures.
-     * Attachments are not handed over yet. A senderless message (external application, deleted sender) has no author.
-     * Fails on a malformed request, an unsupported path, an unknown message, or when the read, the transformation or
-     * the author lookup fails.
+     * Copies a message for moderation : subject, body as tiptap JSON, recipients, its author with their structures, and
+     * its files (see {@link #copyFiles}). A senderless message (external application, deleted sender) has no author.
+     * Fails on a malformed request, an unsupported path, an unknown message, or when the read, the transformation,
+     * the author lookup or the copy of a file fails.
      */
     @Override
     protected Future<CopyResourceResponse> onCopyResource(CopyResourceRequest request) {
-        if (request == null || request.getResource() == null || request.getResource().getPath() == null) {
+        if (request == null || request.getResource() == null || request.getResource().getPath() == null
+                || request.getS3Destination() == null || request.getS3Destination().trim().isEmpty()) {
             return Future.failedFuture(MODERATION_INVALID_REQUEST);
         }
         final String path = request.getResource().getPath();
@@ -224,22 +240,120 @@ public class ModerationBrokerListenerImpl extends ModerationEventBrokerListener 
                                 return Future.failedFuture("moderation.copy.error");
                             }
                             final String authorId = message.getJsonObject("from", new JsonObject()).getString("id", "");
-                            return loadAuthor(authorId, messageId).map(author -> {
+                            return loadAuthor(authorId, messageId).compose(author ->
+                                    copyFiles(request.getS3Destination(), messageId, transformed.getJsonContent()).map(files -> {
                                 final Map<String, Object> metadata = new HashMap<>();
                                 metadata.put("from", message.getJsonObject("from"));
                                 metadata.put("to", message.getJsonObject("to"));
                                 metadata.put("cc", message.getJsonObject("cc"));
                                 metadata.put("cci", message.getJsonObject("cci"));
                                 return new CopyResourceResponse(new Resource(path, message.getString("hash")),
-                                        message.getString("subject"), metadata, transformed.getJsonContent().getMap(),
-                                        Collections.emptyList(), structureIds(author),
+                                        message.getString("subject"), metadata, files.body.getMap(),
+                                        files.attachments, structureIds(author),
                                         authorId.isEmpty() ? null : new AuthorBuilder().withUserId(authorId)
                                                 .withFirstName(author.getString("firstName"))
                                                 .withLastName(author.getString("lastName"))
                                                 .withDisplayName(author.getString("displayName"))
                                                 .build());
-                            });
+                            }));
                         }));
+    }
+
+    /**
+     * Copies under {@code <destination>/<fileId>}, the destination being chosen by moderation, the attachments of the
+     * message and the workspace documents its body embeds, and points the body to the moderation URL of the latter. An embedded document no longer in the
+     * workspace is left out and keeps its URL. Any other failure fails the copy : moderation can retry it, the keys
+     * do not change.
+     */
+    private Future<CopiedFiles> copyFiles(String destination, String messageId, JsonObject body) {
+        final Future<List<Attachment>> attached = messageAttachments(messageId);
+        final Future<Map<String, Attachment>> embedded = embeddedDocuments(EmbeddedDocuments.documentIds(body), messageId);
+        return Future.all(attached, embedded).compose(v -> {
+            final Map<String, Attachment> files = new LinkedHashMap<>();
+            attached.result().forEach(file -> files.put(file.getId(), file));
+            embedded.result().values().forEach(file -> files.putIfAbsent(file.getId(), file));
+            final Map<String, String> urls = new HashMap<>();
+            embedded.result().forEach((documentId, file) -> urls.put(documentId, MODERATION_ATTACHMENT_URL + file.getId()));
+            return Future.all(files.keySet().stream()
+                            .map(fileId -> copyFile(destination, messageId, fileId))
+                            .collect(Collectors.toList()))
+                    .map(copied -> new CopiedFiles(new ArrayList<>(files.values()), EmbeddedDocuments.replaceUrls(body, urls)));
+        });
+    }
+
+    private Future<List<Attachment>> messageAttachments(String messageId) {
+        final Promise<List<Attachment>> promise = Promise.promise();
+        sql.prepared(ATTACHMENTS_QUERY, new JsonArray().add(messageId), SqlResult.validResultHandler(result -> {
+            if (result.isLeft()) {
+                log.error(String.format("Moderation copy failed reading the attachments of message %s : %s", messageId, result.left().getValue()));
+                promise.fail("moderation.copy.error");
+            } else {
+                promise.complete(result.right().getValue().stream()
+                        .map(JsonObject.class::cast)
+                        .map(row -> new Attachment(row.getString("id"), row.getString("contentType"), false, row.getString("filename")))
+                        .collect(Collectors.toList()));
+            }
+        }));
+        return promise.future();
+    }
+
+    /** The stored file of each embedded document, by document id, without the documents the workspace no longer has. */
+    private Future<Map<String, Attachment>> embeddedDocuments(Collection<String> documentIds, String messageId) {
+        final List<String> ids = new ArrayList<>(documentIds);
+        final List<Future<Attachment>> files = ids.stream().map(documentId -> embeddedDocument(documentId, messageId))
+                .collect(Collectors.toList());
+        return Future.all(files).map(v -> {
+            final Map<String, Attachment> byDocumentId = new LinkedHashMap<>();
+            for (int i = 0; i < ids.size(); i++) {
+                if (files.get(i).result() != null) {
+                    byDocumentId.put(ids.get(i), files.get(i).result());
+                }
+            }
+            return byDocumentId;
+        });
+    }
+
+    /** The stored file of the document, named as in the workspace, {@code null} when the workspace no longer has it. */
+    private Future<Attachment> embeddedDocument(String documentId, String messageId) {
+        final Promise<Attachment> promise = Promise.promise();
+        workspaceHelper.getDocument(documentId, event -> {
+            if (event.failed() || !"ok".equals(event.result().body().getString("status"))) {
+                log.error(String.format("Moderation copy failed loading the document %s embedded in message %s : %s", documentId, messageId,
+                        event.failed() ? event.cause().getMessage() : event.result().body().getString("message")));
+                promise.fail("moderation.copy.error");
+                return;
+            }
+            final JsonObject document = event.result().body().getJsonObject("result");
+            if (document == null || document.getString("file") == null) {
+                log.warn(String.format("Moderation copy of message %s : embedded document %s not found, left out", messageId, documentId));
+                promise.complete(null);
+            } else {
+                promise.complete(new Attachment(document.getString("file"),
+                        document.getJsonObject("metadata", new JsonObject()).getString("content-type"), true,
+                        document.getString("name")));
+            }
+        });
+        return promise.future();
+    }
+
+    private Future<Void> copyFile(String destination, String messageId, String fileId) {
+        return storage.copyFileToKey(fileId, destination + "/" + fileId)
+                .<Void>mapEmpty()
+                .recover(th -> {
+                    log.error(String.format("Moderation copy of message %s failed copying file %s : %s", messageId, fileId, th.getMessage()));
+                    return Future.failedFuture("moderation.copy.error");
+                });
+    }
+
+    /** The files handed over with the copy, and the body pointing to their moderation URL. */
+    private static final class CopiedFiles {
+        private final List<Attachment> attachments;
+        private final JsonObject body;
+
+        private CopiedFiles(List<Attachment> attachments, JsonObject body) {
+            this.attachments = attachments;
+            this.body = body;
+        }
     }
 
     /**
