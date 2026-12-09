@@ -13,6 +13,7 @@ const PROXY_CONFIG = [
       "/admin/public/dist/assets/trumbowyg",
       "/admin/reports",
       "/admin/public/dist/moderation",
+      "/moderation",
       "/admin/i18n",
       "/i18n",
       "/languages",

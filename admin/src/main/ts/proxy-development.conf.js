@@ -18,6 +18,7 @@ const PROXY_CONFIG = {
     "/admin/public/dist/assets/trumbowyg",
     "/admin/reports",
     "/admin/public/dist/moderation",
+    "/moderation",
     "/i18n",
     "/languages",
     "/zendeskGuide",
