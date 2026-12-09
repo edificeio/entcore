@@ -544,7 +544,10 @@ public class SamlController extends AbstractFederateController {
 			String rs = URLEncoder.encode(relayState, StandardCharsets.UTF_8.toString());
 			String callback = URLEncoder.encode(String.format(path, authnRequestB64, rs), StandardCharsets.UTF_8.toString());
 			String cookieCallback = getScheme(request) + "://" + getHost(request) + String.format(path, authnRequestB64, rs);
-			if (config.containsKey("samlLoginUri")) {
+			if (config.containsKey("samlWayfBypass") && config.getJsonObject("samlWayfBypass", new JsonObject()).containsKey(serviceProviderId)) {
+				final String authLocation =  config.getJsonObject("samlWayfBypass").getString(serviceProviderId);
+				location = extractLocation(authLocation, request, callback, cookieCallback, serviceProviderId);
+			} else if (config.containsKey("samlLoginUri")) {
 				final String authLocation;
 				final String host = Renders.getHost(request);
 				if (config.getValue("samlLoginUri") instanceof String) authLocation = config.getString("samlLoginUri");
