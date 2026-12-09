@@ -45,5 +45,10 @@
             <scope>runtime</scope>
             <classifier>fat</classifier>
         </dependency>
+        <dependency>
+            <groupId>io.edifice</groupId>
+            <artifactId>timeline-vertx-server</artifactId>
+            <version>${timelineServer.version}</version>
+        </dependency>
     </dependencies>
 </project>

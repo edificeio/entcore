@@ -27,7 +27,6 @@ import io.vertx.core.Promise;
 import io.vertx.core.json.JsonArray;
 import io.vertx.core.json.JsonObject;
 import io.vertx.core.shareddata.AsyncMap;
-import org.entcore.broker.api.utils.BrokerProxyUtils;
 import org.entcore.common.http.BaseServer;
 import org.entcore.common.notification.ws.OssFcm;
 import org.entcore.common.user.DefaultPreferenceHelper;
@@ -58,6 +57,8 @@ public class Timeline extends BaseServer {
 
 	private static final long DELAY_REFRESH_NOTIFICATION_CACHE = 60_000L;
 
+	private TimelineBrokerListenerImpl brokerListener;
+
 	@Override
 	public void start(final Promise<Void> startPromise) throws Exception {
 		final Promise<Void> promise = Promise.promise();
@@ -66,6 +67,14 @@ public class Timeline extends BaseServer {
 				.compose(init -> SharedDataHelper.getInstance().<String, Object>getLocalMulti("server", "skins", "skin-levels"))
 				.compose(timelineConfigMap -> initTimeline(timelineConfigMap))
 				.onComplete(startPromise);
+	}
+
+	@Override
+	public void stop(final Promise<Void> promise) throws Exception {
+		if (brokerListener != null) {
+			brokerListener.stop().onFailure(err -> log.error("Failed to stop the timeline broker listener", err));
+		}
+		super.stop(promise);
 	}
 
 	public Future<Void> initTimeline(final Map<String, Object> timelineMap) {
@@ -121,7 +130,8 @@ public class Timeline extends BaseServer {
 		addController(customizeController);
 		
 		addController(timelineController);
-		BrokerProxyUtils.addBrokerProxy(new TimelineBrokerListenerImpl(vertx), vertx);
+		brokerListener = new TimelineBrokerListenerImpl(vertx);
+		brokerListener.start().onFailure(err -> log.error("Could not start the timeline broker listener", err));
 
 		PeriodicTimelineMailerService periodicTimelineMailerService = new PeriodicTimelineMailerService(vertx, config);
 		periodicTimelineMailerService.setConfigService(configService);

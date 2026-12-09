@@ -6,20 +6,22 @@ import io.vertx.core.json.JsonObject;
 import io.vertx.core.logging.Logger;
 import io.vertx.core.logging.LoggerFactory;
 import io.vertx.core.shareddata.AsyncMap;
-import org.entcore.broker.api.dto.timeline.*;
-import org.entcore.broker.proxy.TimelineBrokerListener;
+import io.edifice.timeline.events.TimelineBrokerListener;
+import io.edifice.timeline.v1.*;
 import org.entcore.common.http.request.JsonHttpServerRequest;
 import org.entcore.common.notification.TimelineHelper;
 import org.entcore.common.user.UserInfos;
 import org.entcore.common.utils.MapFactory;
+import org.entcore.timeline.util.TimelineBrokerValidator;
 
 import java.util.*;
 import java.util.stream.Collectors;
 
 /**
  * Implementation of TimelineBrokerListener that handles notification registration and sending.
+ * The generated DTOs have no defaults: the ones of the previous broker contract are applied here.
  */
-public class TimelineBrokerListenerImpl implements TimelineBrokerListener {
+public class TimelineBrokerListenerImpl extends TimelineBrokerListener {
 
     private static final Logger log = LoggerFactory.getLogger(TimelineBrokerListenerImpl.class);
     private static final String NOTIFICATIONS_MAP = "notificationsMap";
@@ -33,34 +35,39 @@ public class TimelineBrokerListenerImpl implements TimelineBrokerListener {
     private static final String ERR_I18N_INVALID = "timeline.i18n.register.invalid";
     private static final String ERR_I18N_REGISTER = "timeline.i18n.register.error";
 
+    private static final String DEFAULT_APP_ADDRESS = "/";
+    private static final Frequency DEFAULT_FREQUENCY = Frequency.WEEKLY;
+    private static final Restriction DEFAULT_RESTRICTION = Restriction.NONE;
+
     private final Vertx vertx;
     private final TimelineHelper timelineHelper;
 
     public TimelineBrokerListenerImpl(Vertx vertx) {
+        super(vertx);
         this.vertx = vertx;
         this.timelineHelper = new TimelineHelper(vertx, vertx.eventBus(), new JsonObject());
     }
 
     @Override
-    public Future<RegisterNotificationResponseDTO> registerNotification(RegisterNotificationRequestDTO request) {
+    protected Future<RegisterNotificationResponse> onRegisterNotification(RegisterNotificationRequest request) {
         // Create a list with a single notification and use the batch method
-        return registerNotifications(new RegisterNotificationBatchRequestDTO(Collections.singletonList(request)));
+        return onRegisterNotifications(new RegisterNotificationBatchRequest(Collections.singletonList(request)));
     }
 
     @Override
-    public Future<RegisterNotificationResponseDTO> registerNotifications(RegisterNotificationBatchRequestDTO batchRequest) {
+    protected Future<RegisterNotificationResponse> onRegisterNotifications(RegisterNotificationBatchRequest batchRequest) {
         // Validate the batch request
-        if (batchRequest == null || !batchRequest.isValid()) {
+        if (!TimelineBrokerValidator.isValid(batchRequest)) {
             log.error(ERR_INVALID_REQUEST + ": Batch request is null or empty");
             return Future.failedFuture(ERR_INVALID_REQUEST);
         }
 
-        final List<RegisterNotificationRequestDTO> requests = batchRequest.getNotifications();
+        final List<RegisterNotificationRequest> requests = batchRequest.getNotifications();
 
         // Validate all individual requests
         final List<String> invalidRequests = requests.stream()
-                .filter(req -> !req.isValid())
-                .map(req -> req.getType() + "." + req.getEventType())
+                .filter(req -> !TimelineBrokerValidator.isValid(req))
+                .map(req -> req == null ? "null" : req.getType() + "." + req.getEventType())
                 .collect(Collectors.toList());
 
         if (!invalidRequests.isEmpty()) {
@@ -68,7 +75,7 @@ public class TimelineBrokerListenerImpl implements TimelineBrokerListener {
             return Future.failedFuture(ERR_INVALID_REQUEST);
         }
 
-        final Promise<RegisterNotificationResponseDTO> promise = Promise.promise();
+        final Promise<RegisterNotificationResponse> promise = Promise.promise();
 
         MapFactory.getClusterMap(NOTIFICATIONS_MAP, vertx, (final AsyncMap<String, String> notificationsMap) -> {
             if (notificationsMap == null) {
@@ -82,7 +89,7 @@ public class TimelineBrokerListenerImpl implements TimelineBrokerListener {
             // Wait for all registrations to complete
             CompositeFuture.join(registrationFutures).onComplete(ar -> {
                 if (ar.succeeded()) {
-                    promise.complete(new RegisterNotificationResponseDTO(requests.size()));
+                    promise.complete(new RegisterNotificationResponse(requests.size()));
                 } else {
                     log.error(ERR_REGISTRATION + ": " + ar.cause().getMessage());
                     promise.fail(ERR_REGISTRATION);
@@ -94,8 +101,8 @@ public class TimelineBrokerListenerImpl implements TimelineBrokerListener {
     }
 
     @Override
-    public Future<SendNotificationResponseDTO> sendNotification(final SendNotificationRequestDTO request) {
-        if (!request.isValid()) {
+    protected Future<SendNotificationResponse> onSendNotification(final SendNotificationRequest request) {
+        if (!TimelineBrokerValidator.isValid(request)) {
             log.error(ERR_SEND_INVALID + ": Missing required fields");
             return Future.failedFuture(ERR_SEND_INVALID);
         }
@@ -111,16 +118,16 @@ public class TimelineBrokerListenerImpl implements TimelineBrokerListener {
             final List<String> recipients = processRecipients(request.getRecipientIds(), sender.getUserId());
             if (recipients.isEmpty()) {
                 log.warn("No recipients for notification: " + request.getNotificationName());
-                return Future.succeededFuture(new SendNotificationResponseDTO(0));
+                return Future.succeededFuture(new SendNotificationResponse(0));
             }
 
             // Prepare notification parameters
             final JsonObject params = prepareNotificationParams(request);
 
-            // Convert NotificationPreviewDTO to JsonObject if provided
-            final JsonObject previewJson = request.getPreview() != null ? request.getPreview().toJson() : null;
+            // Convert NotificationPreview to JsonObject if provided
+            final JsonObject previewJson = request.getPreview() != null ? toJson(request.getPreview()) : null;
 
-            final Promise<SendNotificationResponseDTO> promise = Promise.promise();
+            final Promise<SendNotificationResponse> promise = Promise.promise();
 
             // Send notification using the Future-returning method
             timelineHelper.notifyTimeline(
@@ -135,7 +142,7 @@ public class TimelineBrokerListenerImpl implements TimelineBrokerListener {
                     previewJson
             ).onSuccess(result -> {
                 log.debug("Successfully sent notification: " + request.getNotificationName() + " to " + recipients.size() + " recipients");
-                promise.complete(new SendNotificationResponseDTO(recipients.size()));
+                promise.complete(new SendNotificationResponse(recipients.size()));
             }).onFailure(err -> {
                 log.error(ERR_SEND_ERROR + ": " + err.getMessage(), err.getCause());
                 promise.fail(ERR_SEND_ERROR);
@@ -149,8 +156,8 @@ public class TimelineBrokerListenerImpl implements TimelineBrokerListener {
     }
 
     @Override
-    public Future<RegisterTimelineI18nResponseDTO> registerTimelineI18n(RegisterTimelineI18nRequestDTO request) {
-        if (request == null || !request.isValid()) {
+    protected Future<RegisterTimelineI18nResponse> onRegisterTimelineI18n(RegisterTimelineI18nRequest request) {
+        if (!TimelineBrokerValidator.isValid(request)) {
             log.error(ERR_I18N_INVALID + ": Request is null or invalid");
             return Future.failedFuture(ERR_I18N_INVALID);
         }
@@ -187,7 +194,7 @@ public class TimelineBrokerListenerImpl implements TimelineBrokerListener {
         return TimelineHelper.appendTimelineEventsI18n(vertx, i18ns)
                 .map(v -> {
                     log.info("Successfully registered timeline i18n for application: " + application);
-                    return new RegisterTimelineI18nResponseDTO(application, langsCount, totalKeys);
+                    return new RegisterTimelineI18nResponse(application, langsCount, totalKeys);
                 })
                 .onFailure(err -> {
                     log.error(ERR_I18N_REGISTER + ": " + err.getMessage(), err);
@@ -201,11 +208,11 @@ public class TimelineBrokerListenerImpl implements TimelineBrokerListener {
      * @param notificationsMap Map to store notifications in
      * @return List of futures representing individual registration operations
      */
-    private List<Future> registerNotificationsInMap(List<RegisterNotificationRequestDTO> requests,
+    private List<Future> registerNotificationsInMap(List<RegisterNotificationRequest> requests,
                                                     AsyncMap<String, String> notificationsMap) {
         final List<Future> registrationFutures = new ArrayList<>();
-        for (RegisterNotificationRequestDTO request : requests) {
-            final String notificationName = request.getFullNotificationName();
+        for (RegisterNotificationRequest request : requests) {
+            final String notificationName = (request.getType() + "." + request.getEventType()).toLowerCase();
             final JsonObject notification = createNotificationObject(request);
 
             final Promise<Void> registrationPromise = Promise.promise();
@@ -230,16 +237,27 @@ public class TimelineBrokerListenerImpl implements TimelineBrokerListener {
      * @param request Notification request
      * @return JsonObject containing notification configuration
      */
-    private JsonObject createNotificationObject(RegisterNotificationRequestDTO request) {
+    private JsonObject createNotificationObject(RegisterNotificationRequest request) {
         return new JsonObject()
                 .put("type", request.getType().toUpperCase())
                 .put("event-type", request.getEventType().toUpperCase())
                 .put("app-name", request.getType())
-                .put("app-address", request.getAppAddress())
+                .put("app-address", request.getAppAddress() != null ? request.getAppAddress() : DEFAULT_APP_ADDRESS)
                 .put("template", request.getTemplate())
-                .put("defaultFrequency", request.getDefaultFrequency().name())
-                .put("restriction", request.getRestriction().name())
+                .put("defaultFrequency", (request.getDefaultFrequency() != null ? request.getDefaultFrequency() : DEFAULT_FREQUENCY).name())
+                .put("restriction", (request.getRestriction() != null ? request.getRestriction() : DEFAULT_RESTRICTION).name())
                 .put("push-notif", request.isPushNotif());
+    }
+
+    private static JsonObject toJson(final NotificationPreview preview) {
+        final JsonObject json = new JsonObject();
+        if (preview.getText() != null) {
+            json.put("text", preview.getText());
+        }
+        if (preview.getImages() != null && !preview.getImages().isEmpty()) {
+            json.put("images", new JsonArray(preview.getImages()));
+        }
+        return json;
     }
 
     /**
@@ -248,7 +266,7 @@ public class TimelineBrokerListenerImpl implements TimelineBrokerListener {
      * @param request Notification request
      * @return JsonObject containing notification parameters
      */
-    private JsonObject prepareNotificationParams(final SendNotificationRequestDTO request) {
+    private JsonObject prepareNotificationParams(final SendNotificationRequest request) {
         final JsonObject params = new JsonObject();
 
         // Add all parameters from the request
@@ -268,14 +286,16 @@ public class TimelineBrokerListenerImpl implements TimelineBrokerListener {
             params.put("resourceUri", request.getResourceUri());
         }
 
-        // Add publish date if provided
-        if (request.getPublishDate() != -1l) {
+        // Add publish date if provided: an absent date is read as 0 by the generated DTO
+        if (request.getPublishDate() > 0) {
             params.put("timeline-publish-date", request.getPublishDate());
         }
 
         // Add push notification parameters if available
         if (request.getPushNotif() != null) {
-            params.put("pushNotif", request.getPushNotif().toJson());
+            params.put("pushNotif", new JsonObject()
+                    .put("title", request.getPushNotif().getTitle())
+                    .put("body", request.getPushNotif().getBody()));
         }
 
         // Add mail notification flag if needed

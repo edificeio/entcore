@@ -46,7 +46,7 @@ public class DefaultTimelineEventStore implements TimelineEventStore {
 	private static final String DELETED_FIELD = "deleted";
 	private static final String RECIPIENTS_USER_ID_FIELD = "recipients.userId";
 	private static final String CREATED_FIELD = "created";
-	private static final String SUB_RESOURCE_FIELD = "sub-resource";
+	public static final String SUB_RESOURCE_FIELD = "sub-resource";
 
 	protected MongoDb mongo = MongoDb.getInstance();
 
