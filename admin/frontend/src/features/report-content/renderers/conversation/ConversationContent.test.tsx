@@ -7,8 +7,10 @@ import { isConversationBody, recipientNames } from './types';
 
 // The real editor needs a browser layout engine: only check what it is given
 vi.mock('@edifice.io/react/editor', () => ({
-  Editor: ({ content }: { content: unknown }) => (
-    <div data-testid="editor-stub">{JSON.stringify(content)}</div>
+  Editor: ({ content, focus }: { content: unknown; focus?: unknown }) => (
+    <div data-testid="editor-stub" data-focus={String(focus)}>
+      {JSON.stringify(content)}
+    </div>
   ),
   EditorSkeleton: () => null,
   ConversationHistoryNodeView: vi.fn(),
@@ -56,7 +58,7 @@ const buildCase = (body: JsonObject = buildBody()): Case => ({
   reports: [],
 });
 
-const renderContent = (reportCase = buildCase()) =>
+const renderContent = (reportCase: Case = buildCase()) =>
   render(<ConversationContent reportCase={reportCase} />);
 
 describe('ConversationContent', () => {
@@ -120,6 +122,24 @@ describe('ConversationContent', () => {
     expect(await screen.findByTestId('editor-stub')).toHaveTextContent(
       'touloulou',
     );
+  });
+
+  it('does not move the focus into the message body', async () => {
+    renderContent();
+
+    // focus="start" (the editor default) scrolls the page to the body on load
+    expect(await screen.findByTestId('editor-stub')).toHaveAttribute(
+      'data-focus',
+      'false',
+    );
+  });
+
+  it('names a message without subject', async () => {
+    renderContent({ ...buildCase(), title: '' });
+
+    expect(
+      await screen.findByRole('heading', { level: 2, name: '(Aucun objet)' }),
+    ).toBeVisible();
   });
 
   it('falls back to the raw body when the body is not a message', async () => {

@@ -103,8 +103,8 @@ const historyDecisions = (n: number, status: Status): Decision[] => {
 };
 
 /**
- * Copy of a message, as the conversation module sends it: the sender name is
- * missing, as observed on the recette.
+ * Copy of a reply, as the conversation module sends it: the sender name is
+ * missing, as observed on the recette, and the quoted history follows the text.
  */
 const conversationBody = (authorId: string): JsonObject => ({
   body: {
@@ -113,6 +113,16 @@ const conversationBody = (authorId: string): JsonObject => ({
       {
         type: 'paragraph',
         content: [{ type: 'text', text: 'Contenu signalé' }],
+      },
+      {
+        // Node name of @edifice.io/tiptap-extensions, typo included
+        type: 'converstationHistory',
+        content: [
+          {
+            type: 'paragraph',
+            content: [{ type: 'text', text: 'Message cité dans la réponse' }],
+          },
+        ],
       },
     ],
   },

@@ -36,6 +36,17 @@ describe('ReportContent', () => {
     );
   });
 
+  it('presents the notice as a note, not as an urgent alert', async () => {
+    render(<ReportContent reportCase={buildCase()} />);
+
+    await screen.findByText('Copie du contenu au moment du signalement');
+    expect(screen.getByRole('note')).toHaveAttribute(
+      'data-testid',
+      'reports-content-notice',
+    );
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('shows when the copy was saved, from the case creation date', async () => {
     render(<ReportContent reportCase={buildCase()} />);
 

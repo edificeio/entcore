@@ -34,6 +34,8 @@ export function ReportContent({ reportCase }: ReportContentProps) {
       <Alert
         severity="info"
         variant="outlined"
+        // Static information, not an alert: must not be announced on each opening
+        role="note"
         data-testid="reports-content-notice"
       >
         <AlertTitle>{t('reports.detail.content.notice.title')}</AlertTitle>

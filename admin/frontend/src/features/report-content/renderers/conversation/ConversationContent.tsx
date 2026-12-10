@@ -1,10 +1,12 @@
 import { lazy, Suspense } from 'react';
 
 import { useDirectory } from '@edifice.io/react';
-import { EditorSkeleton } from '@edifice.io/react/editor';
 import Avatar from '@mui/material/Avatar';
+import Box from '@mui/material/Box';
+import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import visuallyHidden from '@mui/utils/visuallyHidden';
 
 import { useI18n } from '~/hooks/useI18n';
 import { RawContent } from '../RawContent';
@@ -19,6 +21,9 @@ const SUBJECT_LINE_HEIGHT = '28px';
 
 /** Size of the sender avatar in Figma. */
 const AVATAR_SIZE = 80;
+
+/** Placeholder lines shown while the editor chunk loads. */
+const LOADING_LINES = 3;
 
 /** Recipient lines, shown only when they list someone. */
 const RECIPIENT_FIELDS = ['to', 'cc', 'cci'] as const;
@@ -49,7 +54,7 @@ export const ConversationContent = ({ reportCase }: ContentRendererProps) => {
           fontWeight: theme.typography.fontWeightBold,
         })}
       >
-        {reportCase.title}
+        {reportCase.title || t('reports.detail.content.conversation.noSubject')}
       </Typography>
 
       <Stack direction="row" spacing={3} sx={{ alignItems: 'flex-start' }}>
@@ -80,7 +85,22 @@ export const ConversationContent = ({ reportCase }: ContentRendererProps) => {
         </Stack>
       </Stack>
 
-      <Suspense fallback={<EditorSkeleton mode="read" variant="ghost" />}>
+      {/*
+       * The Edifice EditorSkeleton needs the Edifice CSS, not loaded here:
+       * MUI placeholders, announced as a loading status (RGAA 7.5).
+       */}
+      <Suspense
+        fallback={
+          <Box role="status" data-testid="reports-content-body-loading">
+            <Box component="span" sx={visuallyHidden}>
+              {t('reports.detail.content.conversation.loading')}
+            </Box>
+            {Array.from({ length: LOADING_LINES }, (_, i) => (
+              <Skeleton key={i} variant="text" aria-hidden />
+            ))}
+          </Box>
+        }
+      >
         <ConversationBody content={body.body} />
       </Suspense>
     </Stack>
