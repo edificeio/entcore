@@ -120,6 +120,25 @@ public class CachedTimelineEventStoreDeleteTest {
     }
 
     @Test
+    public void testDeleteByModerationUri_RemovesItsNotificationsFromTheCache(TestContext context) {
+        final String uri = "/moderation/reports/" + UUID.randomUUID();
+        removals = context.async(2);
+        final Async done = context.async();
+        notification("moderationUri", uri, "d", "e")
+                .compose(id -> notification("moderationUri", "other", "d")
+                        .onSuccess(kept -> store.deleteByModerationUri(uri, res -> {
+                            context.assertEquals(1, res.getInteger("number"));
+                            removals.handler(ar -> {
+                                context.assertFalse(cached("d", id));
+                                context.assertFalse(cached("e", id));
+                                context.assertTrue(cached("d", kept), "another report stays cached");
+                                done.complete();
+                            });
+                        })))
+                .onFailure(context::fail);
+    }
+
+    @Test
     public void testDeleteSubResource_RemovesItsNotificationsFromTheCache(TestContext context) {
         final String subResource = UUID.randomUUID().toString();
         removals = context.async(1);

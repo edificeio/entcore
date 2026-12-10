@@ -150,6 +150,14 @@ public class CachedTimelineEventStore implements TimelineEventStore {
         removeByField("resource", resource, v -> original.delete(resource, result));
     }
 
+    @Override
+    public void deleteByModerationUri(String moderationUri, Handler<JsonObject> result) {
+        original.deleteByModerationUri(moderationUri, res -> {
+            result.handle(res);
+            removeFromCaches(res.getJsonArray("deleted", new JsonArray()));
+        });
+    }
+
     private Future<List<JsonObject>> getListFiltered(String userId, List<String> types){
         Promise<List<JsonObject>> future = Promise.promise();
         cacheService.getList(getKey(userId), res -> {
@@ -300,16 +308,21 @@ public class CachedTimelineEventStore implements TimelineEventStore {
                 logger.error("Could not read the notifications to remove from the cache : " + body.getString("message"));
                 return;
             }
-            final Map<String, Set<String>> idsByRecipient = new HashMap<>();
-            for (final Object notifObj : body.getJsonArray("results", new JsonArray())) {
-                final JsonObject notif = (JsonObject) notifObj;
-                for (final Object recipient : notif.getJsonArray("recipients", new JsonArray())) {
-                    final String recipientId = ((JsonObject) recipient).getString("userId");
-                    idsByRecipient.computeIfAbsent(recipientId, k -> new HashSet<>()).add(notif.getString("_id"));
-                }
-            }
-            idsByRecipient.forEach(this::removeFromCache);
+            removeFromCaches(body.getJsonArray("results", new JsonArray()));
         });
+    }
+
+    /** Removes the notifications (_id, recipients) from the cache of each of their recipients. */
+    private void removeFromCaches(JsonArray notifications){
+        final Map<String, Set<String>> idsByRecipient = new HashMap<>();
+        for (final Object notifObj : notifications) {
+            final JsonObject notif = (JsonObject) notifObj;
+            for (final Object recipient : notif.getJsonArray("recipients", new JsonArray())) {
+                final String recipientId = ((JsonObject) recipient).getString("userId");
+                idsByRecipient.computeIfAbsent(recipientId, k -> new HashSet<>()).add(notif.getString("_id"));
+            }
+        }
+        idsByRecipient.forEach(this::removeFromCache);
     }
 
     protected void removeFromCache(String recipient, String id){

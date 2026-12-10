@@ -85,6 +85,41 @@ public class DefaultTimelineEventStore implements TimelineEventStore {
 		}
 	}
 
+	/**
+	 * Deletes the notifications of a moderation report. moderationUri has no index: the collection is read once,
+	 * then the notifications found are deleted by _id. The reply adds them in "deleted" (_id, recipients) for the cache.
+	 */
+	@Override
+	public void deleteByModerationUri(String moderationUri, Handler<JsonObject> result) {
+		if (moderationUri == null || moderationUri.trim().isEmpty()) {
+			result.handle(invalidArguments());
+			return;
+		}
+		final JsonObject keys = new JsonObject().put("_id", 1).put("recipients.userId", 1);
+		mongo.find(timelineCollection, new JsonObject().put("moderationUri", moderationUri), null, keys, found -> {
+			final JsonObject body = found.body();
+			if (!"ok".equals(body.getString("status"))) {
+				result.handle(body);
+				return;
+			}
+			final JsonArray deleted = body.getJsonArray("results", new JsonArray());
+			if (deleted.isEmpty()) {
+				result.handle(new JsonObject().put("status", "ok").put("number", 0).put("deleted", deleted));
+				return;
+			}
+			final JsonArray ids = new JsonArray();
+			deleted.forEach(notification -> ids.add(((JsonObject) notification).getValue("_id")));
+			mongo.delete(timelineCollection, new JsonObject().put("_id", new JsonObject().put("$in", ids)), deletion -> {
+				final JsonObject reply = deletion.body();
+				if ("ok".equals(reply.getString("status"))) {
+					reply.put("deleted", deleted);
+				}
+				result.handle(reply);
+			});
+		});
+	}
+
+
 	@Override
 	public void get(final UserInfos user, List<String> types, int offset, int limit, JsonObject restrictionFilter,
 					boolean mine, boolean both, boolean receivedOnly, String version, final Handler<JsonObject> result) {

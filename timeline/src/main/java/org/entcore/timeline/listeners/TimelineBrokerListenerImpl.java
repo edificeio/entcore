@@ -12,6 +12,7 @@ import org.entcore.common.http.request.JsonHttpServerRequest;
 import org.entcore.common.notification.TimelineHelper;
 import org.entcore.common.user.UserInfos;
 import org.entcore.common.utils.MapFactory;
+import org.entcore.timeline.events.TimelineEventStore;
 import org.entcore.timeline.util.TimelineBrokerValidator;
 
 import java.util.*;
@@ -34,6 +35,7 @@ public class TimelineBrokerListenerImpl extends TimelineBrokerListener {
     private static final String ERR_SEND_ERROR = "timeline.notification.send.error";
     private static final String ERR_I18N_INVALID = "timeline.i18n.register.invalid";
     private static final String ERR_I18N_REGISTER = "timeline.i18n.register.error";
+    private static final String ERR_MODERATION_DELETE = "timeline.notification.moderation.delete.error";
 
     private static final String DEFAULT_APP_ADDRESS = "/";
     private static final Frequency DEFAULT_FREQUENCY = Frequency.WEEKLY;
@@ -41,11 +43,27 @@ public class TimelineBrokerListenerImpl extends TimelineBrokerListener {
 
     private final Vertx vertx;
     private final TimelineHelper timelineHelper;
+    private final TimelineEventStore store;
 
-    public TimelineBrokerListenerImpl(Vertx vertx) {
+    public TimelineBrokerListenerImpl(Vertx vertx, TimelineEventStore store) {
         super(vertx);
         this.vertx = vertx;
         this.timelineHelper = new TimelineHelper(vertx, vertx.eventBus(), new JsonObject());
+        this.store = store;
+    }
+
+    @Override
+    protected Future<DeleteByModerationNotificationResponse> onDeleteByModerationNotification(DeleteByModerationNotificationRequest deleteByModerationNotificationRequest) {
+        Promise<DeleteByModerationNotificationResponse> responsePromise = Promise.promise();
+        store.deleteByModerationUri(deleteByModerationNotificationRequest.getModerationUri(), h -> {
+            if ("ok".equals(h.getString("status"))) {
+                responsePromise.complete(new DeleteByModerationNotificationResponse(h.getInteger("number", 0)));
+            } else {
+                log.error(ERR_MODERATION_DELETE + ": " + h.getString("message"));
+                responsePromise.fail(ERR_MODERATION_DELETE);
+            }
+        });
+        return responsePromise.future();
     }
 
     @Override

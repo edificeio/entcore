@@ -129,9 +129,11 @@ public class Timeline extends BaseServer {
 		final CustomizeController customizeController = new CustomizeController();
 		addController(customizeController);
 		
-		addController(timelineController);
-		brokerListener = new TimelineBrokerListenerImpl(vertx);
-		brokerListener.start().onFailure(err -> log.error("Could not start the timeline broker listener", err));
+		addController(timelineController)
+				.onSuccess( h -> {
+					brokerListener = new TimelineBrokerListenerImpl(vertx, timelineController.getStore());
+					brokerListener.start().onFailure(err -> log.error("Could not start the timeline broker listener", err));
+				});
 
 		PeriodicTimelineMailerService periodicTimelineMailerService = new PeriodicTimelineMailerService(vertx, config);
 		periodicTimelineMailerService.setConfigService(configService);

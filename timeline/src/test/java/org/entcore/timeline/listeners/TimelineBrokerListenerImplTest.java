@@ -11,7 +11,9 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
+import org.entcore.timeline.events.TimelineEventStore;
 
 /**
  * Sends the JSON of the previous broker clients on the event bus addresses, as the NATS bridge forwards it,
@@ -22,20 +24,35 @@ public class TimelineBrokerListenerImplTest {
 
     private static final String REGISTER = "timeline.notification.register";
     private static final String SEND = "timeline.notification.send";
+    private static final String MODERATION_DELETE = "timeline.notification.moderation.delete";
 
     private Vertx vertx;
     private TimelineBrokerListenerImpl listener;
+    /** What the store answers to deleteByModerationUri. */
+    private JsonObject storeReply;
 
     @Before
     public void setUp(TestContext context) {
         vertx = Vertx.vertx();
-        listener = new TimelineBrokerListenerImpl(vertx);
+        listener = new TimelineBrokerListenerImpl(vertx, store());
         listener.start().onComplete(context.asyncAssertSuccess());
     }
 
     @After
     public void tearDown(TestContext context) {
         listener.stop().onComplete(ar -> vertx.close().onComplete(context.asyncAssertSuccess()));
+    }
+
+    /** Only deleteByModerationUri is used here: it answers {@link #storeReply}. */
+    private TimelineEventStore store() {
+        return (TimelineEventStore) Proxy.newProxyInstance(getClass().getClassLoader(), new Class[]{TimelineEventStore.class},
+                (proxy, method, args) -> {
+                    if (!"deleteByModerationUri".equals(method.getName())) {
+                        throw new UnsupportedOperationException(method.getName());
+                    }
+                    ((io.vertx.core.Handler<JsonObject>) args[1]).handle(storeReply);
+                    return null;
+                });
     }
 
     private static byte[] bytes(JsonObject json) {
@@ -83,5 +100,20 @@ public class TimelineBrokerListenerImplTest {
         vertx.eventBus().request(REGISTER, bytes(minimalRegistration()))
                 .compose(registered -> vertx.eventBus().request(SEND, bytes(send)))
                 .onFailure(context::fail);
+    }
+
+    @Test
+    public void testModerationDelete_StoreOk_AnswersTheDeletedCount(TestContext context) {
+        storeReply = new JsonObject().put("status", "ok").put("number", 2).put("deleted", new JsonArray());
+        vertx.eventBus().<String>request(MODERATION_DELETE, bytes(new JsonObject().put("moderationUri", "/moderation/reports/42")))
+                .onComplete(context.asyncAssertSuccess(reply -> context.assertEquals(2,
+                        new JsonObject(reply.body()).getJsonObject("response").getInteger("deleteCount"))));
+    }
+
+    @Test
+    public void testModerationDelete_StoreError_Fails(TestContext context) {
+        storeReply = new JsonObject().put("status", "error").put("message", "Invalid arguments.");
+        vertx.eventBus().request(MODERATION_DELETE, bytes(new JsonObject().put("moderationUri", " ")))
+                .onComplete(context.asyncAssertFailure());
     }
 }

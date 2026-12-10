@@ -1364,4 +1364,7 @@ public class TimelineController extends BaseController {
 		}
 	}
 
+	public TimelineEventStore getStore() {
+		return store;
+	}
 }
