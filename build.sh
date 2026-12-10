@@ -291,10 +291,6 @@ install () {
   maven_start=$SECONDS
   docker compose run $CI_OPTION --rm maven mvn $MVN_OPTS clean install -DskipTests $MVN_UPDATE_OPTION
   timing "backend maven clean install" $maven_start || die "maven build failed"
-  # The final `cd -` used to hide the result of the broker client build.
-  cd broker-parent/broker-client/quarkus || die "cannot enter broker-parent/broker-client/quarkus"
-  ./build.sh install || die "broker client build failed"
-  cd - > /dev/null
 }
 
 test () {
