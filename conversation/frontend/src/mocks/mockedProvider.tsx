@@ -1,4 +1,5 @@
 import { EdificeClientProvider } from '@edifice.io/react';
+import { ModerationProvider } from '@edifice.io/react/moderation';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -20,9 +21,11 @@ export const MockedProviders = ({
           app: 'conversation',
         }}
       >
-        <MemoryRouter initialEntries={initialEntries || ['']}>
-          {children}
-        </MemoryRouter>
+        <ModerationProvider>
+          <MemoryRouter initialEntries={initialEntries || ['']}>
+            {children}
+          </MemoryRouter>
+        </ModerationProvider>
       </EdificeClientProvider>
     </QueryClientProvider>
   );

@@ -1,5 +1,6 @@
 import { ERROR_CODE } from '@edifice.io/client';
 import { ConfirmModal, EdificeClientProvider } from '@edifice.io/react';
+import { ModerationProvider } from '@edifice.io/react/moderation';
 import {
   QueryCache,
   QueryClient,
@@ -38,10 +39,12 @@ export const Providers = ({ children }: { children: ReactNode }) => {
           app: 'conversation',
         }}
       >
-        <EdificeScreebProvider>
-          {children}
-          <ConfirmModal {...confirmModalProps} />
-        </EdificeScreebProvider>
+        <ModerationProvider>
+          <EdificeScreebProvider>
+            {children}
+            <ConfirmModal {...confirmModalProps} />
+          </EdificeScreebProvider>
+        </ModerationProvider>
       </EdificeClientProvider>
       <ReactQueryDevtools initialIsOpen={false} />
     </QueryClientProvider>
