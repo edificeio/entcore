@@ -1,10 +1,92 @@
-import { useI18n } from '~/hooks/useI18n';
+import { useDate } from '@edifice.io/react';
+import Alert from '@mui/material/Alert';
+import AlertTitle from '@mui/material/AlertTitle';
+import Box from '@mui/material/Box';
+import Paper from '@mui/material/Paper';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
 
-export function ReportContent() {
-  const { t } = useI18n();
+import { MODULE_ICONS } from '~/components/ReportCaseCard';
+import { useI18n } from '~/hooks/useI18n';
+import { type Case } from '~/models';
+import { CONTENT_RENDERERS, RawContent } from './renderers';
+
+/** Figma material/colors orange/500, background of the application badge. */
+const MODULE_BADGE_COLOR = '#FF9800';
+/** Size of the application badge in Figma. */
+const MODULE_BADGE_SIZE = 40;
+
+export interface ReportContentProps {
+  reportCase: Case;
+}
+
+/** Copy of the reported content, as it was when it was first reported. */
+export function ReportContent({ reportCase }: ReportContentProps) {
+  const { t, common_t } = useI18n();
+  const { formatDate } = useDate();
+  const Icon = MODULE_ICONS[reportCase.module];
+  const Renderer = CONTENT_RENDERERS[reportCase.module] ?? RawContent;
+
   return (
-    <div>
-      <h2>{t('reports.detail.tab.content')}</h2>
-    </div>
+    <Stack spacing={3}>
+      <Alert
+        severity="info"
+        variant="outlined"
+        data-testid="reports-content-notice"
+      >
+        <AlertTitle>{t('reports.detail.content.notice.title')}</AlertTitle>
+        {t('reports.detail.content.notice.text')}
+      </Alert>
+
+      <Paper
+        variant="outlined"
+        data-testid="reports-content-card"
+        sx={{ p: 2 }}
+      >
+        <Stack spacing={3}>
+          <Stack
+            direction="row"
+            spacing={2}
+            sx={{ alignItems: 'center', px: 2 }}
+          >
+            {Icon && (
+              <Box
+                aria-hidden
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  width: MODULE_BADGE_SIZE,
+                  height: MODULE_BADGE_SIZE,
+                  borderRadius: '50%',
+                  bgcolor: MODULE_BADGE_COLOR,
+                  color: 'common.white',
+                  flexShrink: 0,
+                }}
+              >
+                <Icon width={20} height={20} />
+              </Box>
+            )}
+            {/* Application names live in the platform common i18n bundle */}
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              data-testid="reports-content-module"
+            >
+              {common_t(reportCase.module)}
+            </Typography>
+          </Stack>
+
+          <Renderer reportCase={reportCase} />
+        </Stack>
+      </Paper>
+
+      <Typography variant="body2" data-testid="reports-content-saved-at">
+        {t('reports.detail.content.savedAt', {
+          date: formatDate(reportCase.createdAt, 'DD/MM/YYYY'),
+          time: formatDate(reportCase.createdAt, 'HH:mm'),
+        })}
+      </Typography>
+    </Stack>
   );
 }

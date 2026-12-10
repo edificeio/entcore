@@ -130,7 +130,9 @@ export function ReportCaseDetails({
                   {key === 'received' && (
                     <ReportList reports={reportCase.reports} />
                   )}
-                  {key === 'content' && <ReportContent />}
+                  {key === 'content' && (
+                    <ReportContent reportCase={reportCase} />
+                  )}
                   {key === 'history' && (
                     <DecisionsHistory decisions={reportCase.decisions ?? []} />
                   )}
