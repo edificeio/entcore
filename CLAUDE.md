@@ -33,13 +33,14 @@ Bundle de **15 modules Maven** déclarés à la racine (`pom.xml`) : `admin`, `a
 | Build complet | `./build.sh` (options réelles : `--module=<module>` / `-m=<module>`, `--springboard=<env>` / `-s=<env>` (défaut `recette`), `--no-docker`) |
 | Build d'un module | `./build.sh --module=<module>` ou `mvn clean install` dans le module |
 | Installer tous les fronts | `pnpm install` à la racine (une seule fois pour tout le workspace) |
-| Builder les fronts d'un module | `./build.sh -m=<module> buildFrontend`, ou `pnpm --filter ./<module>/frontend run build` |
+| Builder les fronts d'un module | `./build.sh -m=<module> buildFrontend` (n'installe que ce que le module construit), ou `pnpm --filter ./<module>/frontend run build` |
 | Front React d'un module (`auth`, `conversation`, `portal`, `timeline`) | `cd <module>/frontend && pnpm dev` |
 | Front Angular moderne (`admin`) | `cd admin/src/main/ts && pnpm dev` (`ng serve --host 0.0.0.0`) ; `pnpm build` / `pnpm build-prod` ; `pnpm test` (`ng test`) ; `pnpm lint` |
 | Front AngularJS legacy (`archive`, `workspace`, `directory`) | orchestré par `gulp` / `build.sh` à la racine (`gulpfile.js`) |
 
 > **Un seul workspace pnpm** (`pnpm-workspace.yaml`) réunit la racine (AngularJS), `admin/src/main/ts` et les 5 fronts React (`auth/frontend`, `conversation/frontend`, `portal/frontend`, `timeline/frontend`, `timeline/frontend-crna`), avec un seul `pnpm-lock.yaml` commité.
 > - Node 24 ; pnpm 10.34.5, imposé par `packageManager` (un pnpm ≥ 9.7 bascule dessus tout seul).
+> - Windows : pnpm repose sur des liens symboliques. Travailler sous WSL (Ubuntu) plutôt que dans Git Bash sur un disque monté dans Docker, où leur création peut échouer.
 > - La CI installe en `--frozen-lockfile` : tout changement de dépendance se commite **avec** `pnpm-lock.yaml`.
 > - `catalog:` porte les dépendances internes (`@edifice.io/*`, `entcore`, `ode-*`, `ngx-ode-*`) sur le tag de la branche d'équipe, que l'outillage de release réécrit. Au build, `pnpm run update:edifice` les passe à leur dernière publication sans modifier de fichier.
 > - `catalog:react-fronts` fixe vite, vitest, `@vitest/*` et `@types/react(-dom)` pour les 5 fronts React. Une montée se fait dans le catalog, jamais dans un seul front : deux versions dupliquent les types et cassent le typecheck.

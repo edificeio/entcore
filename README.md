@@ -86,6 +86,8 @@ Lancer depuis le projet racine :
 
 ## Front AngularJS legacy contre une recette (sans backend local)
 
+Sous Windows, travailler sous WSL : pnpm repose sur des liens symboliques, que Git Bash ne crée pas toujours sur un disque monté dans Docker.
+
 Pour les modules buildés par `gulpfile.js` (`directory`, `archive`, `workspace`...), `dev-server.js` sert le dossier `public/` du module depuis le disque et proxifie tout le reste (vues serveur, `ng-app.js`, thème, API, `/assets/version`) vers une recette, avec la session d'un utilisateur connecté.
 
 ```shell
