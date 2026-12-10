@@ -8,7 +8,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Folder, MessageMetadata, SYSTEM_FOLDER_ID } from '~/models';
 import { queryClient } from '~/providers';
@@ -236,14 +236,19 @@ export const useFolderMessages = (folderId: string, enabled = true) => {
     [query],
   );
 
-  let messages = query.data?.pages?.flatMap((page) => page || []) ?? [];
+  // Same array as long as the pages do not change: consumers use it as an
+  // effect dependency (the message list selection, its toolbar).
+  const messages = useMemo(() => {
+    const allMessages = query.data?.pages?.flatMap((page) => page || []) ?? [];
 
-  // #COCO-5434, do not display unread recalled messages in inbox folder
-  if (folderId === SYSTEM_FOLDER_ID.INBOX) {
-    messages = messages.filter(
-      (message) => message.state !== 'RECALL' || !message.unread,
-    );
-  }
+    // #COCO-5434, do not display unread recalled messages in inbox folder
+    if (folderId === SYSTEM_FOLDER_ID.INBOX) {
+      return allMessages.filter(
+        (message) => message.state !== 'RECALL' || !message.unread,
+      );
+    }
+    return allMessages;
+  }, [query.data, folderId]);
 
   return {
     ...query,
