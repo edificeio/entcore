@@ -147,7 +147,6 @@ export function useMessageActionDropdown({
   // Only a received message can be reported (absence replies included),
   // wherever it is stored, trash included.
   const canReportMessage = useMemo(() => {
-    alert(canReport);
     return canReport && message.state !== 'DRAFT' && !isFromMe;
   }, [canReport, message.state, isFromMe]);
 
