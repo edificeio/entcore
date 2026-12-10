@@ -133,15 +133,22 @@ describe('ConversationContent', () => {
 
 describe('isConversationBody', () => {
   it('accepts a body with a document and metadata', () => {
-    expect(isConversationBody({ body: {}, metadata: {} })).toBe(true);
+    expect(isConversationBody({ body: { type: 'doc' }, metadata: {} })).toBe(
+      true,
+    );
   });
 
-  it.each([null, {}, { body: 'text', metadata: {} }, { body: {} }])(
-    'rejects %j',
-    (value) => {
-      expect(isConversationBody(value)).toBe(false);
-    },
-  );
+  it.each([
+    null,
+    {},
+    { body: 'text', metadata: {} },
+    { body: { type: 'doc' } },
+    // Not a tiptap document: the editor would render it empty
+    { body: {}, metadata: {} },
+    { body: { type: 'paragraph' }, metadata: {} },
+  ])('rejects %j', (value) => {
+    expect(isConversationBody(value)).toBe(false);
+  });
 });
 
 describe('recipientNames', () => {
@@ -159,6 +166,15 @@ describe('recipientNames', () => {
         ],
       }),
     ).toEqual(['A', 'G1', 'G2']);
+  });
+
+  it('ignores recipient lists that are not arrays', () => {
+    expect(
+      recipientNames({
+        users: 'nobody',
+        groups: [null, { id: 'g1', name: 'G1' }],
+      } as unknown as Parameters<typeof recipientNames>[0]),
+    ).toEqual(['G1']);
   });
 
   it('returns no name for missing recipients', () => {

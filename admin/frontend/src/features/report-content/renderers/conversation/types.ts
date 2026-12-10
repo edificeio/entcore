@@ -33,15 +33,25 @@ export interface ConversationBody {
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** Whether a case body has the shape of a message copy. */
+/**
+ * Whether a case body has the shape of a message copy. The body must be a
+ * tiptap document: the editor would silently render anything else empty.
+ */
 export const isConversationBody = (value: unknown): value is ConversationBody =>
-  isObject(value) && isObject(value.body) && isObject(value.metadata);
+  isObject(value) &&
+  isObject(value.body) &&
+  value.body.type === 'doc' &&
+  isObject(value.metadata);
+
+/** Items of a list from the copy, which is not typed at runtime. */
+const asList = <T>(value: T[] | undefined): T[] =>
+  Array.isArray(value) ? value : [];
 
 /** Names of the recipients, users first then groups, empty names left out. */
 export const recipientNames = (recipients?: ConversationRecipients): string[] =>
   [
-    ...(recipients?.users ?? []).map((user) => user.displayName),
-    ...(recipients?.groups ?? []).map(
-      (group) => group.displayName ?? group.name,
+    ...asList(recipients?.users).map((user) => user?.displayName),
+    ...asList(recipients?.groups).map(
+      (group) => group?.displayName ?? group?.name,
     ),
-  ].filter((name): name is string => !!name);
+  ].filter((name): name is string => typeof name === 'string' && name !== '');
