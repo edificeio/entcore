@@ -1,0 +1,167 @@
+import { describe, expect, it, vi } from 'vitest';
+
+import { render, screen } from '~/mocks/setup';
+import { type Case, type JsonObject } from '~/models';
+import { ConversationContent } from './ConversationContent';
+import { isConversationBody, recipientNames } from './types';
+
+// The real editor needs a browser layout engine: only check what it is given
+vi.mock('@edifice.io/react/editor', () => ({
+  Editor: ({ content }: { content: unknown }) => (
+    <div data-testid="editor-stub">{JSON.stringify(content)}</div>
+  ),
+  EditorSkeleton: () => null,
+  ConversationHistoryNodeView: vi.fn(),
+  ConversationHistoryRenderer: vi.fn(),
+}));
+
+const TIPTAP_BODY = {
+  type: 'doc',
+  content: [
+    { type: 'paragraph', content: [{ type: 'text', text: 'touloulou' }] },
+  ],
+};
+
+const empty = { users: [], groups: [] };
+
+const buildBody = (metadata: JsonObject = {}): JsonObject => ({
+  body: TIPTAP_BODY,
+  metadata: {
+    from: { id: 'u-001', displayName: 'MOREL Alex' },
+    to: {
+      users: [{ id: 'u-002', displayName: 'Léa Martin' }],
+      groups: [{ id: 'g-1', name: 'Classe 6eA' }],
+    },
+    cc: empty,
+    cci: empty,
+    ...metadata,
+  },
+});
+
+const buildCase = (body: JsonObject = buildBody()): Case => ({
+  id: 'case-1',
+  module: 'conversation',
+  type: 'message',
+  path: '/conversation/messages/m-1',
+  createdAt: '2026-09-28T12:02:00.000Z',
+  modifiedAt: '2026-09-28T12:02:00.000Z',
+  status: 'PENDING',
+  title: 'Re : Travail de groupe',
+  authorId: 'u-001',
+  authorDisplayName: 'argus rusard',
+  authorFirstName: 'rusard',
+  authorLastName: 'argus',
+  references: '',
+  body,
+  reports: [],
+});
+
+const renderContent = (reportCase = buildCase()) =>
+  render(<ConversationContent reportCase={reportCase} />);
+
+describe('ConversationContent', () => {
+  it('shows the subject, sender and recipients', async () => {
+    renderContent();
+
+    expect(
+      await screen.findByText('À : Léa Martin, Classe 6eA'),
+    ).toHaveAttribute('data-testid', 'reports-content-to');
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Re : Travail de groupe' }),
+    ).toBeVisible();
+    expect(screen.getByTestId('reports-content-sender')).toHaveTextContent(
+      'MOREL Alex',
+    );
+  });
+
+  it('falls back to the case author when the sender has no display name', async () => {
+    renderContent(
+      buildCase(buildBody({ from: { id: 'u-001', displayName: null } })),
+    );
+
+    expect(
+      await screen.findByTestId('reports-content-sender'),
+    ).toHaveTextContent('argus rusard');
+  });
+
+  it('hides empty cc and cci lines', async () => {
+    renderContent();
+
+    await screen.findByText('À : Léa Martin, Classe 6eA');
+    expect(screen.queryByTestId('reports-content-cc')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('reports-content-cci')).not.toBeInTheDocument();
+  });
+
+  it('shows the cc line when there are cc recipients', async () => {
+    renderContent(
+      buildCase(
+        buildBody({
+          cc: { users: [{ id: 'u-3', displayName: 'Hugo Bernard' }] },
+        }),
+      ),
+    );
+
+    expect(await screen.findByText('Cc : Hugo Bernard')).toHaveAttribute(
+      'data-testid',
+      'reports-content-cc',
+    );
+  });
+
+  it('ignores a group without name', async () => {
+    renderContent(buildCase(buildBody({ to: { groups: [{ id: 'g' }] } })));
+
+    await screen.findByTestId('reports-content-sender');
+    expect(screen.queryByTestId('reports-content-to')).not.toBeInTheDocument();
+  });
+
+  it('renders the message body with the editor', async () => {
+    renderContent();
+
+    expect(await screen.findByTestId('editor-stub')).toHaveTextContent(
+      'touloulou',
+    );
+  });
+
+  it('falls back to the raw body when the body is not a message', async () => {
+    renderContent(buildCase({ foo: 1 }));
+
+    expect(await screen.findByTestId('reports-content-raw')).toHaveTextContent(
+      '"foo": 1',
+    );
+  });
+});
+
+describe('isConversationBody', () => {
+  it('accepts a body with a document and metadata', () => {
+    expect(isConversationBody({ body: {}, metadata: {} })).toBe(true);
+  });
+
+  it.each([null, {}, { body: 'text', metadata: {} }, { body: {} }])(
+    'rejects %j',
+    (value) => {
+      expect(isConversationBody(value)).toBe(false);
+    },
+  );
+});
+
+describe('recipientNames', () => {
+  it('lists users then groups, without empty names', () => {
+    expect(
+      recipientNames({
+        users: [
+          { id: '1', displayName: 'A' },
+          { id: '2', displayName: null },
+        ],
+        groups: [
+          { id: 'g1', displayName: 'G1' },
+          { id: 'g2', name: 'G2' },
+          { id: 'g3' },
+        ],
+      }),
+    ).toEqual(['A', 'G1', 'G2']);
+  });
+
+  it('returns no name for missing recipients', () => {
+    expect(recipientNames(undefined)).toEqual([]);
+  });
+});

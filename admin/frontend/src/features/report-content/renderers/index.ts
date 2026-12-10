@@ -1,5 +1,6 @@
 import { type ComponentType } from 'react';
 
+import { ConversationContent } from './conversation';
 import { type ContentRendererProps } from './types';
 
 export * from './RawContent';
@@ -13,4 +14,6 @@ export * from './types';
 export const CONTENT_RENDERERS: Record<
   string,
   ComponentType<ContentRendererProps>
-> = {};
+> = {
+  conversation: ConversationContent,
+};

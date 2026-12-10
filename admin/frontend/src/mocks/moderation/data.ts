@@ -1,4 +1,10 @@
-import { type Case, type Decision, type Reason, type Status } from '~/models';
+import {
+  type Case,
+  type Decision,
+  type JsonObject,
+  type Reason,
+  type Status,
+} from '~/models';
 
 /** Structure of the mocked connected user (see `mocks/handlers.ts`). */
 export const MOCK_STRUCTURE_ID = 'd4c3b2a1';
@@ -96,6 +102,31 @@ const historyDecisions = (n: number, status: Status): Decision[] => {
   ];
 };
 
+/**
+ * Copy of a message, as the conversation module sends it: the sender name is
+ * missing, as observed on the recette.
+ */
+const conversationBody = (authorId: string): JsonObject => ({
+  body: {
+    type: 'doc',
+    content: [
+      {
+        type: 'paragraph',
+        content: [{ type: 'text', text: 'Contenu signalé' }],
+      },
+    ],
+  },
+  metadata: {
+    from: { id: authorId, displayName: null },
+    to: {
+      users: [{ id: 'r-001', displayName: 'NOKA Louis' }],
+      groups: [{ id: 'g-001', name: 'Classe 6eA' }],
+    },
+    cc: { users: [], groups: [] },
+    cci: { users: [], groups: [] },
+  },
+});
+
 /** Build a deterministic fake case, so the mock data is stable between reloads. */
 const buildCase = (n: number): Case => {
   const author = AUTHORS[n % AUTHORS.length];
@@ -117,7 +148,10 @@ const buildCase = (n: number): Case => {
     authorFirstName: author.firstName,
     authorLastName: author.lastName,
     references: `${source.module.toUpperCase()}-${String(n).padStart(3, '0')}`,
-    body: { type: 'doc', content: [{ type: 'text', text: 'Contenu signalé' }] },
+    body:
+      source.module === 'conversation'
+        ? conversationBody(author.id)
+        : { type: 'doc', content: [{ type: 'text', text: 'Contenu signalé' }] },
     reports: Array.from({ length: reportsCount }, (_, i) => {
       const reporter = REPORTERS[(n + i) % REPORTERS.length];
       return {
