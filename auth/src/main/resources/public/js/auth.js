@@ -1,4 +1,4 @@
-// Copyright. Tous droits réservés. WebServices pour l’Education.
+// Copyright. Tous droits réservés. Edifice.
 
 routes.define(function($routeProvider) {
 	$routeProvider

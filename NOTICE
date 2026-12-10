@@ -3,11 +3,11 @@ developed by Vert.X  (http://vertx.io/)
 License: The Apache Software License, Version 2.0  (http://www.apache.org/licenses/LICENSE-2.0.txt)
 
 This product includes/uses software, web-utils (https://github.com/web-education/web-utils),
-developed by WebServices pour l'Éducation  (http://web-education.net)
+developed by Edifice  (https://edifice.io)
 License: The Apache Software License, Version 2.0  (http://www.apache.org/licenses/LICENSE-2.0.txt)
 
 This product includes/uses software, vertx-cron-timer (https://github.com/web-education/vertx-cron-timer),
-developed by WebServices pour l'Éducation  (http://web-education.net)
+developed by Edifice  (https://edifice.io)
 License: The Apache Software License, Version 2.0  (http://www.apache.org/licenses/LICENSE-2.0.txt)
 
 This product includes/uses software, opencsv (https://code.google.com/p/opencsv/)
@@ -17,7 +17,7 @@ This product includes/uses software, juniversalchardet (https://code.google.com/
 License: The Mozilla Public License, Version 1.1  (https://www.mozilla.org/MPL/1.1/)
 
 This product includes/uses software, mongodb-helper (https://github.com/web-education/mongodb-helper),
-developed by WebServices pour l'Éducation  (http://web-education.net)
+developed by Edifice  (https://edifice.io)
 License: The Apache Software License, Version 2.0  (http://www.apache.org/licenses/LICENSE-2.0.txt)
 
 This product includes/uses software, AngularJS (https://angularjs.org/),
@@ -48,7 +48,7 @@ This product includes/uses software, bootstrap-datepicker (https://github.com/et
 License: The Apache Software License, Version 2.0  (http://www.apache.org/licenses/LICENSE-2.0.txt)
 
 This product includes/uses software, mod-neo4j-persistor (https://github.com/web-education/mod-neo4j-persistor),
-developed by WebServices pour l'Éducation  (http://web-education.net)
+developed by Edifice  (https://edifice.io)
 License: The GNU General Public License, Version 3.0 (http://www.gnu.org/licenses/gpl-3.0.txt)
 
 This product includes/uses software, json-schema-validator (https://github.com/campudus/vertx-json-schema-validator),
@@ -64,19 +64,19 @@ developed by Vert.X  (https://github.com/vert-x)
 License: The Apache Software License, Version 2.0  (http://www.apache.org/licenses/LICENSE-2.0.txt)
 
 This product includes/uses software, mod-zip (https://github.com/web-education/mod-zip),
-developed by WebServices pour l'Éducation  (http://web-education.net)
+developed by Edifice  (https://edifice.io)
 License: The Apache Software License, Version 2.0  (http://www.apache.org/licenses/LICENSE-2.0.txt)
 
 This product includes/uses software, mod-image-resizer (https://github.com/web-education/mod-image-resizer),
-developed by WebServices pour l'Éducation  (http://web-education.net)
+developed by Edifice  (https://edifice.io)
 License: The Apache Software License, Version 2.0  (http://www.apache.org/licenses/LICENSE-2.0.txt)
 
 This product includes/uses software, mod-gridfs-persistor (https://github.com/web-education/mod-gridfs-persistor),
-developed by WebServices pour l'Éducation  (http://web-education.net)
+developed by Edifice  (https://edifice.io)
 License: The Apache Software License, Version 2.0  (http://www.apache.org/licenses/LICENSE-2.0.txt)
 
 This product includes/uses software, http-proxy (https://github.com/web-education/http-proxy),
-developed by WebServices pour l'Éducation  (http://web-education.net)
+developed by Edifice  (https://edifice.io)
 License: The Apache Software License, Version 2.0  (http://www.apache.org/licenses/LICENSE-2.0.txt)
 
 This product includes/uses software, Gatling (http://gatling.io/),

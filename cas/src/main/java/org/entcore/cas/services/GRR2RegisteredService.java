@@ -1,10 +1,10 @@
 /*
- * Copyright © "Open Digital Education", 2016
+ * Copyright © "Edifice", 2016
  *
- * This program is published by "Open Digital Education".
+ * This program is published by "Edifice".
  * You must indicate the name of the software and the company in any production /contribution
  * using the software and indicate on the home page of the software industry in question,
- * "powered by Open Digital Education" with a reference to the website: https://opendigitaleducation.com/.
+ * "powered by Edifice" with a reference to the website: https://edifice.io/.
  *
  * This program is free software, licensed under the terms of the GNU Affero General Public License
  * as published by the Free Software Foundation, version 3 of the License.

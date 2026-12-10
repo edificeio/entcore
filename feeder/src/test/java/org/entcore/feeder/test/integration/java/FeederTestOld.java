@@ -1,10 +1,10 @@
 /*
- * Copyright © "Open Digital Education", 2018
+ * Copyright © "Edifice", 2018
  *
- * This program is published by "Open Digital Education".
+ * This program is published by "Edifice".
  * You must indicate the name of the software and the company in any production /contribution
  * using the software and indicate on the home page of the software industry in question,
- * "powered by Open Digital Education" with a reference to the website: https://opendigitaleducation.com/.
+ * "powered by Edifice" with a reference to the website: https://edifice.io/.
  *
  * This program is free software, licensed under the terms of the GNU Affero General Public License
  * as published by the Free Software Foundation, version 3 of the License.
@@ -16,7 +16,7 @@
  * If not, please see : <http://www.gnu.org/licenses/>. Full compliance requires reading the terms of this license and following its directives.
  */
 
-///* Copyright © "Open Digital Education", 2014
+///* Copyright © "Edifice", 2014
 // *
 // * This file is part of ENT Core. ENT Core is a versatile ENT engine based on the JVM.
 // *
