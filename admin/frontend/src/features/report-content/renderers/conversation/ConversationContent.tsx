@@ -13,6 +13,10 @@ import { isConversationBody, recipientNames } from './types';
 
 const ConversationBody = lazy(() => import('./ConversationBody'));
 
+/** Figma "title/M" text style of the subject. */
+const SUBJECT_FONT_SIZE = 22;
+const SUBJECT_LINE_HEIGHT = '28px';
+
 /** Size of the sender avatar in Figma. */
 const AVATAR_SIZE = 80;
 
@@ -34,11 +38,16 @@ export const ConversationContent = ({ reportCase }: ContentRendererProps) => {
   const senderId = from?.id ?? reportCase.authorId;
 
   return (
-    <Stack spacing={3}>
+    <Stack spacing={4}>
       <Typography
         component="h2"
         variant="h5"
         data-testid="reports-content-subject"
+        sx={(theme) => ({
+          fontSize: SUBJECT_FONT_SIZE,
+          lineHeight: SUBJECT_LINE_HEIGHT,
+          fontWeight: theme.typography.fontWeightBold,
+        })}
       >
         {reportCase.title}
       </Typography>
@@ -49,7 +58,7 @@ export const ConversationContent = ({ reportCase }: ContentRendererProps) => {
           alt=""
           sx={{ width: AVATAR_SIZE, height: AVATAR_SIZE }}
         />
-        <Stack spacing={1} sx={{ minWidth: 0 }}>
+        <Stack spacing={0.5} sx={{ minWidth: 0 }}>
           <Typography variant="body1" data-testid="reports-content-sender">
             {/* The copy may lack the sender name: the case knows its author */}
             {from?.displayName || reportCase.authorDisplayName}

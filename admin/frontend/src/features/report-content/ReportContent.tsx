@@ -15,6 +15,8 @@ import { CONTENT_RENDERERS, RawContent } from './renderers';
 const MODULE_BADGE_COLOR = '#FF9800';
 /** Size of the application badge in Figma. */
 const MODULE_BADGE_SIZE = 40;
+/** Figma shadow of the copy card ("Default" effect). */
+const COPY_CARD_SHADOW = '0px 2px 3px rgba(0, 0, 0, 0.2)';
 
 export interface ReportContentProps {
   reportCase: Case;
@@ -41,13 +43,13 @@ export function ReportContent({ reportCase }: ReportContentProps) {
       <Paper
         variant="outlined"
         data-testid="reports-content-card"
-        sx={{ p: 2 }}
+        sx={{ p: 2, boxShadow: COPY_CARD_SHADOW }}
       >
-        <Stack spacing={3}>
+        <Stack spacing={2}>
           <Stack
             direction="row"
             spacing={2}
-            sx={{ alignItems: 'center', px: 2 }}
+            sx={{ alignItems: 'center', p: 2 }}
           >
             {Icon && (
               <Box
@@ -68,11 +70,7 @@ export function ReportContent({ reportCase }: ReportContentProps) {
               </Box>
             )}
             {/* Application names live in the platform common i18n bundle */}
-            <Typography
-              variant="body2"
-              color="text.secondary"
-              data-testid="reports-content-module"
-            >
+            <Typography variant="body1" data-testid="reports-content-module">
               {common_t(reportCase.module)}
             </Typography>
           </Stack>
@@ -81,7 +79,7 @@ export function ReportContent({ reportCase }: ReportContentProps) {
         </Stack>
       </Paper>
 
-      <Typography variant="body2" data-testid="reports-content-saved-at">
+      <Typography variant="body1" data-testid="reports-content-saved-at">
         {t('reports.detail.content.savedAt', {
           date: formatDate(reportCase.createdAt, 'DD/MM/YYYY'),
           time: formatDate(reportCase.createdAt, 'HH:mm'),
