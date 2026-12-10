@@ -8,7 +8,10 @@
 # the tag of its branch when a lib publishes it, and the catalog tag otherwise.
 # FRONT_TAG (Jenkins parameter) replaces the branch name.
 #
-# Usage: scripts/front-legacy-tags.sh <tag>
+# PNPM_FILTERS (optional, e.g. "--filter ./portal/frontend"): limits the update to
+# the projects that build.sh installed for a single module.
+#
+# Usage: [PNPM_FILTERS=...] scripts/front-legacy-tags.sh <tag>
 
 tag="$1"
 if [ -z "$tag" ]; then
@@ -30,6 +33,6 @@ done
 
 if [ -n "$specs" ]; then
   echo "[front-legacy-tags] using:$specs"
-  # Word splitting of $specs is intended.
-  pnpm --recursive --include-workspace-root update $specs --no-save
+  # Word splitting of $specs and $PNPM_FILTERS is intended.
+  pnpm --recursive --include-workspace-root $PNPM_FILTERS update $specs --no-save
 fi

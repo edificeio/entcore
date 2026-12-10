@@ -187,17 +187,21 @@ syncReactFrontendBuildToResources() {
 #   latest publication, without touching package.json nor the catalog;
 # - the legacy libs take the dist-tag of the branch (or FRONT_TAG) when they
 #   publish one (scripts/front-legacy-tags.sh).
+# With a module (-m=), only the projects of the workspace that this build needs
+# are installed: the --filter arguments are given as parameters.
+# Usage: installFrontend [--filter <project>]...
 installFrontend () {
+  local filters="$*"
   install_start=$SECONDS
   # The pnpm store lives outside the workspace, which the Jenkins checkout
   # cleans (git clean -ffdx). Created here, so that docker does not create the
   # mounted directory as root.
   mkdir -p "${PNPM_STORE_DIR:-$HOME/.pnpm-store}" || die "cannot create the pnpm store"
-  node_run node . "pnpm install --frozen-lockfile && pnpm run update:edifice" || die "frontends: pnpm install failed"
+  node_run node . "pnpm install --frozen-lockfile $filters && pnpm run update:edifice $filters" || die "frontends: pnpm install failed"
   if [ "$BRANCH_NAME" = 'master' ] || [ "$BRANCH_NAME" = 'fix' ] || [ "$BRANCH_NAME" = 'release' ]; then
     echo "[buildNode] Use the catalog versions of the legacy libs ($BRANCH_NAME)"
   else
-    node_run node . "sh scripts/front-legacy-tags.sh $BRANCH_NAME" || die "frontends: cannot apply the '$BRANCH_NAME' tag to the legacy libs"
+    node_run node . "PNPM_FILTERS='$filters' sh scripts/front-legacy-tags.sh $BRANCH_NAME" || die "frontends: cannot apply the '$BRANCH_NAME' tag to the legacy libs"
   fi
   timing "front install (pnpm workspace)" $install_start
 }
@@ -230,7 +234,18 @@ buildFrontend () {
     return 0
   fi
 
-  installFrontend
+  # A build for the whole bundle installs the whole workspace; for one module,
+  # only what it builds: the workspace root (AngularJS), admin and/or its React
+  # frontends.
+  local install_filters=""
+  if [ "$MODULE" != "" ]; then
+    [ -n "$build_angularjs" ] && install_filters="$install_filters --filter ."
+    [ -n "$build_admin" ] && install_filters="$install_filters --filter ./admin/src/main/ts"
+    for dir in "${react_dirs[@]}"; do
+      install_filters="$install_filters --filter ./$dir"
+    done
+  fi
+  installFrontend $install_filters
 
   # --- AngularJS frontends (gulp)
   if [ -n "$build_angularjs" ]; then
