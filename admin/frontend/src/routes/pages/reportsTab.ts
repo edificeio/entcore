@@ -6,6 +6,13 @@ export const REPORTS_TAB_PARAM = 'tab';
 /** Query parameter of a direct link to a case: the list redirects to its detail page. */
 export const REPORTS_CASE_PARAM = 'case';
 
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Case id of a direct link, when it has the expected UUID format. */
+export const caseIdOfLink = (param: string | null) =>
+  param && UUID_PATTERN.test(param) ? param : undefined;
+
 /** Value of the tab parameter for each workflow state. */
 const TAB_PARAMS: Record<WorkflowState, string> = {
   PENDING: 'pending',

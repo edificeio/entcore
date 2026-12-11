@@ -15,9 +15,12 @@ import {
  * @returns A service to interact with moderation cases.
  */
 export const createModerationService = (baseURL: string) => ({
+  // Case ids come from the URL: encoded so that they cannot change the requested path
   /** Load a single case with its reports and decisions. */
   getCase(id: string) {
-    return odeServices.http().get<Case>(`${baseURL}/cases/${id}`);
+    return odeServices
+      .http()
+      .get<Case>(`${baseURL}/cases/${encodeURIComponent(id)}`);
   },
 
   /** Search a paginated list of cases. */
@@ -32,7 +35,7 @@ export const createModerationService = (baseURL: string) => ({
     return odeServices
       .http()
       .post<DecisionCreatedResponse>(
-        `${baseURL}/cases/${id}/decisions`,
+        `${baseURL}/cases/${encodeURIComponent(id)}/decisions`,
         payload,
       );
   },

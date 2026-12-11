@@ -8,7 +8,7 @@ import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
 import {
   type LoaderFunctionArgs,
-  redirect,
+  replace,
   useParams,
   useSearchParams,
 } from 'react-router-dom';
@@ -19,17 +19,23 @@ import { usePageTitle } from '~/hooks/usePageTitle';
 import { type WorkflowState } from '~/models';
 import { useSearchCases } from '~/services';
 import {
+  caseIdOfLink,
   REPORTS_CASE_PARAM,
   REPORTS_TAB_PARAM,
   reportsTabParam,
   workflowStateOfTab,
 } from './reportsTab';
 
-/** Direct link to a case (e.g. from the admin console): opens its detail page instead of the list. */
+/**
+ * Direct link to a case (e.g. from the admin console): opens its detail page instead of the list.
+ * The link entry is replaced, so that going back does not redirect to the case again.
+ */
 export const loader = ({ params, request }: LoaderFunctionArgs) => {
-  const caseId = new URL(request.url).searchParams.get(REPORTS_CASE_PARAM);
+  const caseId = caseIdOfLink(
+    new URL(request.url).searchParams.get(REPORTS_CASE_PARAM),
+  );
   if (caseId && params.structureid) {
-    return redirect(
+    return replace(
       `/reports/${encodeURIComponent(params.structureid)}/cases/${encodeURIComponent(caseId)}`,
     );
   }
