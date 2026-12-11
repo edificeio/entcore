@@ -61,6 +61,7 @@ import org.entcore.conversation.filters.FoldersFilter;
 import org.entcore.conversation.filters.FoldersMessagesFilter;
 import org.entcore.conversation.service.ConversationService;
 import org.entcore.conversation.service.impl.MailToExercizer;
+import org.entcore.conversation.service.impl.ModerationBrokerListenerImpl;
 import org.entcore.conversation.service.impl.Neo4jConversationService;
 
 import fr.wseduc.webutils.Either;
@@ -612,6 +613,7 @@ public class ConversationController extends BaseController {
 				.put("subject", subject)
 				.put("messageUri", pathPrefix + "/conversation#/read-mail/" + id);
 		params.put("resourceUri", params.getString("messageUri"));
+		params.put("moderationUri", ModerationBrokerListenerImpl.MESSAGE_PATH_PREFIX + id);
 		String body = sentMessage.getString("body", "");
 		String pushBody = body.isEmpty() ? subject : subject + "\n" + body;
 		params.put("pushNotif", new JsonObject().put("title", user.getUsername()).put("body", pushBody));
