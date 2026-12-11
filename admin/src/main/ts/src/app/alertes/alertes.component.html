@@ -7,7 +7,7 @@
           *ngFor="let tab of tabs"
           [routerLink]="tab.view"
           routerLinkActive="active" 
-          [routerLinkActiveOptions]="{exact: true}">
+          [routerLinkActiveOptions]="{paths: 'exact', queryParams: 'ignored', matrixParams: 'ignored', fragment: 'ignored'}">
     {{ tab.label | translate }}
   </button>
 </div>
