@@ -56,6 +56,15 @@
         <i class="fa fa-lock is-size-5"></i>
       </button>
     </ng-container>
+
+    <!-- only ADMC can export the members of a manual group -->
+    <button (click)="exportGroupUsers()"
+            *ngIf="groupsStore.group?.type === 'ManualGroup' && isAdmc"
+            class="lct-group-export-button"
+            type="button">
+      <s5l>group.export.button</s5l>
+      <i class="fa fa-upload is-size-5"></i>
+    </button>
   </div>
 </div>
 

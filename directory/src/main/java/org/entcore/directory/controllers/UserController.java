@@ -567,6 +567,7 @@ public class UserController extends BaseController {
 				if (user != null) {
 					final String structureId = request.params().get("structureId");
 					final String classId = request.params().get("classId");
+					final String groupId = request.params().get("groupId");
 					JsonArray types = new JsonArray();
 					List<String> profiles = request.params().getAll("profile");
 					if (profiles != null) {
@@ -635,7 +636,7 @@ public class UserController extends BaseController {
 							}
 						};
 					}
-					userService.listAdmin(structureId, false, classId, null, types, filterActive, TransversalSearchQuery.EMPTY, user, handler);
+					userService.listAdmin(structureId, false, classId, groupId, types, filterActive, TransversalSearchQuery.EMPTY, user, handler);
 				} else {
 					unauthorized(request);
 				}

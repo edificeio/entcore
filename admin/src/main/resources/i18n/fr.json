@@ -336,6 +336,7 @@
   "group.details.members.can.communicate": "Les membres du groupe <b>peuvent</b> communiquer entre eux",
   "group.details.members.cannot.communicate": "Les membres du groupe <b>ne peuvent pas</b> communiquer entre eux",
   "group.details.modified": "Modifié par {{user}} le {{date}}",
+  "group.export.button": "Exporter",
   "group.internal-communication-rule.add.confirm.content": "Le droit de communication que vous allez appliquer au groupe {{groupName}} <b>permettra à tous les membres de ce groupe</b> de communiquer entre eux.",
   "group.internal-communication-rule.change.confirm.title": "Confirmation requise",
   "group.internal-communication-rule.change.conflict.content": "Le droit de communication que vous souhaitez changer pour le groupe {{groupName}} implique des suppressions de droits en cascade. Pour effectuer cette modification vous devez contacter le service d'assistance.",

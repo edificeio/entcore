@@ -1,6 +1,7 @@
 {
     "admin.title": "Administration console",
     "cancel": "Cancel",
+    "group.export.button": "Export",
     "services.widget.bibliocollege.parameters.info": "Specific settings for the Bibliocollege widget.",
     "services.widget.bibliocollege.rss.sectionTitle": "RSS feeds",
     "services.widget.bibliocollege.rss.empty": "No RSS feed configured. Add a link to an RSS feed.",
