@@ -49,6 +49,8 @@ export class GroupDetailsComponent extends OdeComponent implements OnInit, OnDes
 
     public canLockGroup: boolean = true;
 
+    public isAdmc: boolean = false;
+
     constructor(public groupsStore: GroupsStore,
                 private notifyService: NotifyService,
                 private communicationRulesService: CommunicationRulesService,
@@ -276,7 +278,15 @@ export class GroupDetailsComponent extends OdeComponent implements OnInit, OnDes
     async setCanLockGroup() {
         const group = this.groupsStore.group;
         const session: Session = await SessionModel.getSession();
-        this.canLockGroup = group.type === "ManualGroup" && !group.subType && session.isADMC();
+        this.isAdmc = session.isADMC();
+        this.canLockGroup = group.type === "ManualGroup" && !group.subType && this.isAdmc;
+        this.changeDetector.markForCheck();
+    }
+
+    public exportGroupUsers(): void {
+        const tz = encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone);
+        const groupId = encodeURIComponent(this.groupsStore.group.id);
+        window.open(`/directory/export/users?format=csv&filterActive=&tz=${tz}&groupId=${groupId}`, '_blank');
     }
 
     public showManualGroupAutolink(): boolean {
