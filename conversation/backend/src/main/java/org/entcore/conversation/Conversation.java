@@ -61,6 +61,8 @@ public class Conversation extends BaseServer {
 
 	public final static int DEFAULT_CONVERSATION_BATCH_SIZE = 1000;
 
+	private ModerationEventBrokerListener moderationListener;
+
 	@Override
 	public void start(final Promise<Void> startPromise) throws Exception {
 		final Promise<Void> promise = Promise.promise();
@@ -69,6 +71,18 @@ public class Conversation extends BaseServer {
 				.compose(init -> StorageFactory.build(vertx, config, new ConversationStorage()))
 				.compose(this::initConversation)
 				.onComplete(startPromise);
+	}
+
+	@Override
+	public void stop(final Promise<Void> promise) throws Exception {
+		if(moderationListener != null) {
+			moderationListener.stop().onSuccess(e -> {
+				log.info("Broker client stopped successfully.");
+			}).onFailure(err -> {
+				log.error("Failed to stop broker client.", err);
+			});
+		}
+		super.stop(promise);
 	}
 
 	public Future<Void> initConversation(StorageFactory storageFactory) {
@@ -131,7 +145,7 @@ public class Conversation extends BaseServer {
 				log.error("Invalid purge messages cron expression.", e);
 			}
 		}
-		ModerationEventBrokerListener moderationListener = new ModerationBrokerListenerImpl(Sql.getInstance(), conversationService, storage,
+		moderationListener = new ModerationBrokerListenerImpl(Sql.getInstance(), conversationService, storage,
 				vertx, ModerationEventBrokerListener.Parameters.
 				builder()
 				.application("conversation")
