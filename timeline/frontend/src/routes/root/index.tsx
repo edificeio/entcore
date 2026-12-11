@@ -6,7 +6,6 @@ import {
   useEdificeClient,
 } from '@edifice.io/react';
 import {
-  AlloRegionContainer,
   FavoritesContainer,
   LastInfosContainer,
   MessageFlashListContainer,
@@ -90,8 +89,6 @@ export const Root = () => {
               </Masonry.Item>
             ))}
           </Masonry>
-          {/* Not a catalog widget: it shows itself from the alloregion.access workflow */}
-          <AlloRegionContainer />
         </div>
       </PageLayout.Content>
 

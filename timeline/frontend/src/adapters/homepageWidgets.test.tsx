@@ -4,6 +4,7 @@ vi.mock('@edifice.io/react/homepage', () => {
   const stub = () => null;
   return {
     AgendaContainer: stub,
+    AlloRegionContainer: stub,
     BriefMeContainer: stub,
     CantineContainer: stub,
     CommunitiesContainer: stub,
@@ -77,8 +78,9 @@ describe('resolveHomepageWidgets', () => {
   });
 
   it('gives the application rights a widget depends on', () => {
-    const [communities, agenda] = resolveHomepageWidgets([
+    const [communities, alloRegion, agenda] = resolveHomepageWidgets([
       { name: 'communities-widget' },
+      { name: 'allo-region-widget' },
       { name: 'agenda-widget' },
     ]);
 
@@ -86,6 +88,7 @@ describe('resolveHomepageWidgets', () => {
       'community.access',
       'community.create',
     ]);
+    expect(alloRegion.requiredWorkflows).toEqual(['alloregion.access']);
     expect(agenda.requiredWorkflows).toBeUndefined();
   });
 });

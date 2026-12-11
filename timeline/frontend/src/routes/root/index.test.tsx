@@ -19,6 +19,7 @@ const deployedWidgets = [
   'edumalin-widget',
   'screen-time-widget',
   'stop-3018-widget',
+  'allo-region-widget',
   'rss-widget',
 ].map((name) => ({ name }));
 
@@ -167,8 +168,9 @@ vi.mock(
 
 const preferences = (overrides: Record<string, unknown> = {}) => ({
   widgets: deployedWidgets,
-  // Right of the application behind `communities-widget`
-  workflows: ['community.access'],
+  // Rights of the applications behind `communities-widget` and
+  // `allo-region-widget`
+  workflows: ['community.access', 'alloregion.access'],
   isVisible: () => true,
   isLocked: () => false,
   ...overrides,
@@ -213,20 +215,6 @@ describe('Root - MessageFlashListContainer responsive placement', () => {
     expect(
       within(sidebarLeft).queryByTestId('message-flash-list-container'),
     ).not.toBeInTheDocument();
-  });
-});
-
-describe('Root - Allô Région widget', () => {
-  it('renders the Allô Région widget in the main content', () => {
-    mocks.useBreakpoint.mockReturnValue({ sm: true, md: true });
-
-    render(<Root />);
-
-    expect(
-      within(screen.getByTestId('content')).getByTestId(
-        'allo-region-container',
-      ),
-    ).toBeInTheDocument();
   });
 });
 
@@ -365,6 +353,7 @@ describe('Root - widgets', () => {
       'rss-container',
       'screen-time-container',
       'stop-3018-container',
+      'allo-region-container',
     ]);
   });
 

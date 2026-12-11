@@ -1,5 +1,6 @@
 import {
   AgendaContainer,
+  AlloRegionContainer,
   BriefMeContainer,
   CantineContainer,
   CarnetDeBordContainer,
@@ -49,6 +50,7 @@ const WIDGET_COMPONENTS: Record<string, ComponentType> = {
   'rss-widget': RssContainer,
   'screen-time-widget': ScreenTimeContainer,
   'stop-3018-widget': Stop3018Container,
+  'allo-region-widget': AlloRegionContainer,
 };
 
 /**
@@ -62,6 +64,8 @@ const WIDGET_COMPONENTS: Record<string, ComponentType> = {
 const WIDGET_REQUIRED_WORKFLOWS: Record<string, string[]> = {
   // Same rights as `CommunitiesContainer`
   'communities-widget': ['community.access', 'community.create'],
+  // Same right as `AlloRegionContainer`
+  'allo-region-widget': ['alloregion.access'],
 };
 
 /**

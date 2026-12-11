@@ -18,6 +18,7 @@ vi.mock('@edifice.io/react/homepage', () => {
   const stub = () => null;
   return {
     AgendaContainer: stub,
+    AlloRegionContainer: stub,
     BriefMeContainer: stub,
     CantineContainer: stub,
     CommunitiesContainer: stub,
@@ -251,6 +252,30 @@ describe('useHomepageWidgets', () => {
       const { result } = renderHook(() => useHomepageWidgets());
 
       expect(names(result.current.displayed)).toEqual(['agenda-widget']);
+    });
+
+    describe('Allô Région', () => {
+      beforeEach(() => setOrder(['allo-region-widget']));
+
+      const available = (deployed: string[], workflows: string[]) => {
+        setPreferences({ deployed, workflows });
+        const { result } = renderHook(() => useHomepageWidgets());
+        return names(result.current.available);
+      };
+
+      it('is listed with the widget and the application rights', () => {
+        expect(
+          available(['allo-region-widget'], ['alloregion.access']),
+        ).toEqual(['allo-region-widget']);
+      });
+
+      it('is left out with the widget right alone', () => {
+        expect(available(['allo-region-widget'], [])).toEqual([]);
+      });
+
+      it('is left out with the application right alone', () => {
+        expect(available([], ['alloregion.access'])).toEqual([]);
+      });
     });
   });
 

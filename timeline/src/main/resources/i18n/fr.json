@@ -384,6 +384,7 @@
   "timeline.weekly.mail.subject.end": "dans votre ENT",
   "timeline.weekly.mail.subject.header": "Quoi de neuf cette semaine ?",
   "timeline.weekly.mail.subject.start": "Bonjour {{displayName}}, voici les",
+  "timeline.widgets.allo-region-widget": "Allô Région",
   "timeline.widgets.communities-widget": "Communautés",
   "timeline.widgets.cursus-widget": "Génération #HDF",
   "timeline.widgets.stop-3018-widget": "3018 - stop au harcèlement !",
