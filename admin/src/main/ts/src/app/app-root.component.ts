@@ -119,6 +119,10 @@ export class AppRootComponent extends OdeComponent {
         }
 
         const replacerRegex = /^\/{0,1}admin(\/[^\/]+){0,1}/;
-        return window.location.pathname.replace(replacerRegex, `/admin/${structureId}`);
+        const currentPath = window.location.pathname;
+        const newPath = currentPath.replace(replacerRegex, `/admin/${structureId}`);
+        // Same structure (e.g. loading a direct link): keep the query params, they belong to the page
+        // (such as ?case= on the reported contents tab). They are dropped when the structure changes.
+        return newPath === currentPath ? newPath + window.location.search : newPath;
     }
 }
