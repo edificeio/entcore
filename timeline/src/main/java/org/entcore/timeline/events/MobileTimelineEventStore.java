@@ -128,6 +128,13 @@ public class MobileTimelineEventStore extends DefaultTimelineEventStore {
     }
 
     @Override
+    public void deleteByModerationUri(final String moderationUri, final Handler<JsonObject> originalResult) {
+        super.deleteByModerationUri(moderationUri, (res) -> {
+            this.original.deleteByModerationUri(moderationUri, originalResult);
+        });
+    }
+
+    @Override
     public void deleteSubResource(final String resource, final Handler<JsonObject> originalResult) {
         super.deleteSubResource(resource, (res) -> {
             this.original.deleteSubResource(resource, originalResult);
