@@ -46,7 +46,7 @@ public class DefaultTimelineEventStore implements TimelineEventStore {
 	private static final String DELETED_FIELD = "deleted";
 	private static final String RECIPIENTS_USER_ID_FIELD = "recipients.userId";
 	private static final String CREATED_FIELD = "created";
-	private static final String SUB_RESOURCE_FIELD = "sub-resource";
+	public static final String SUB_RESOURCE_FIELD = "sub-resource";
 
 	protected MongoDb mongo = MongoDb.getInstance();
 
@@ -84,6 +84,41 @@ public class DefaultTimelineEventStore implements TimelineEventStore {
 			result.handle(invalidArguments());
 		}
 	}
+
+	/**
+	 * Deletes the notifications of a moderation report. The collection is read once,
+	 * then the notifications found are deleted by _id. The reply adds them in "deleted" (_id, recipients) for the cache.
+	 */
+	@Override
+	public void deleteByModerationUri(String moderationUri, Handler<JsonObject> result) {
+		if (moderationUri == null || moderationUri.trim().isEmpty()) {
+			result.handle(invalidArguments());
+			return;
+		}
+		final JsonObject keys = new JsonObject().put("_id", 1).put("recipients.userId", 1);
+		mongo.find(timelineCollection, new JsonObject().put("moderationUri", moderationUri), null, keys, found -> {
+			final JsonObject body = found.body();
+			if (!MongoDb.isOk(body)) {
+				result.handle(body);
+				return;
+			}
+			final JsonArray deleted = body.getJsonArray("results", new JsonArray());
+			if (deleted.isEmpty()) {
+				result.handle(new JsonObject().put("status", "ok").put("number", 0).put("deleted", deleted));
+				return;
+			}
+			final JsonArray ids = new JsonArray();
+			deleted.forEach(notification -> ids.add(((JsonObject) notification).getValue("_id")));
+			mongo.delete(timelineCollection, new JsonObject().put("_id", new JsonObject().put("$in", ids)), deletion -> {
+				final JsonObject reply = deletion.body();
+				if ("ok".equals(reply.getString("status"))) {
+					reply.put("deleted", deleted);
+				}
+				result.handle(reply);
+			});
+		});
+	}
+
 
 	@Override
 	public void get(final UserInfos user, List<String> types, int offset, int limit, JsonObject restrictionFilter,

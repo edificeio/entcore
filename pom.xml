@@ -77,6 +77,7 @@
         <postgres-driver.version>42.2.26</postgres-driver.version>
         <hikari.version>2.4.2</hikari.version>
         <moderationServer.version>1.1.10</moderationServer.version>
+        <timelineServer.version>1.1.11</timelineServer.version>
     </properties>
 
     <dependencyManagement>

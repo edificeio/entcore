@@ -147,7 +147,15 @@ public class CachedTimelineEventStore implements TimelineEventStore {
 
     @Override
     public void delete(String resource, Handler<JsonObject> result) {
-        original.delete(resource, result);
+        removeByField("resource", resource, v -> original.delete(resource, result));
+    }
+
+    @Override
+    public void deleteByModerationUri(String moderationUri, Handler<JsonObject> result) {
+        original.deleteByModerationUri(moderationUri, res -> {
+            result.handle(res);
+            removeFromCaches(res.getJsonArray("deleted", new JsonArray()));
+        });
     }
 
     private Future<List<JsonObject>> getListFiltered(String userId, List<String> types){
@@ -248,7 +256,8 @@ public class CachedTimelineEventStore implements TimelineEventStore {
 
     @Override
     public void deleteSubResource(String resource, Handler<JsonObject> result) {
-        original.deleteSubResource(resource, result);
+        removeByField(DefaultTimelineEventStore.SUB_RESOURCE_FIELD, resource,
+                v -> original.deleteSubResource(resource, result));
     }
 
     @Override
@@ -281,13 +290,53 @@ public class CachedTimelineEventStore implements TimelineEventStore {
         });
     }
 
+    /**
+     * Removes from their recipients' cache the notifications whose field has this value, then runs the deletion:
+     * the notifications are read before they are deleted. A blank value matches nothing and runs the deletion only.
+     */
+    protected void removeByField(String field, String value, final Handler<Void> handler){
+        if (value == null || value.trim().isEmpty()) {
+            handler.handle(null);
+            return;
+        }
+        final JsonObject keys = new JsonObject().put("_id", 1).put("recipients.userId", 1);
+        mongo.find(DefaultTimelineEventStore.TIMELINE_COLLECTION, MongoQueryBuilder.build(Filters.eq(field, value)),
+                null, keys, message -> {
+            handler.handle(null);
+            final JsonObject body = message.body();
+            if (!"ok".equals(body.getString("status"))) {
+                logger.error("Could not read the notifications to remove from the cache : " + body.getString("message"));
+                return;
+            }
+            removeFromCaches(body.getJsonArray("results", new JsonArray()));
+        });
+    }
+
+    /** Removes the notifications (_id, recipients) from the cache of each of their recipients. */
+    private void removeFromCaches(JsonArray notifications){
+        final Map<String, Set<String>> idsByRecipient = new HashMap<>();
+        for (final Object notifObj : notifications) {
+            final JsonObject notif = (JsonObject) notifObj;
+            for (final Object recipient : notif.getJsonArray("recipients", new JsonArray())) {
+                final String recipientId = ((JsonObject) recipient).getString("userId");
+                idsByRecipient.computeIfAbsent(recipientId, k -> new HashSet<>()).add(notif.getString("_id"));
+            }
+        }
+        idsByRecipient.forEach(this::removeFromCache);
+    }
+
     protected void removeFromCache(String recipient, String id){
+        removeFromCache(recipient, Collections.singleton(id));
+    }
+
+    /** Reads the recipient's cache once, whatever the number of notifications to remove from it. */
+    protected void removeFromCache(String recipient, Set<String> ids){
         getListUnfiltered(recipient).onComplete(res->{
             if(res.succeeded()){
                 final List<JsonObject> jsons = res.result();
                 for(int i = 0 ; i < jsons.size(); i ++){
                     final JsonObject current = jsons.get(i);
-                    if(id.equals(current.getString("_id"))){
+                    if(ids.contains(current.getString("_id"))){
                         cacheService.removeFromList(getKey(recipient), current.encode(), resR->{});
                     }
                 }
