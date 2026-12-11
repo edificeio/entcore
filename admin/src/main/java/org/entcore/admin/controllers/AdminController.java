@@ -56,8 +56,13 @@ public class AdminController extends BaseController {
 		eventHelper.onAccess(request);
 	}
 
-	/** Catch-all for the Angular console routes ; /reports is served by the moderation React app. */
-	@Get(value = "(?!api|reports(/|$)).*", regex = true)
+	/**
+	 * Catch-all for the Angular console routes ; /reports is served by the moderation React app.
+	 * Groups must stay non-capturing : RouteMatcher copies every captured group into the request
+	 * params, and a group that captured nothing (always the case inside a negative lookahead) is
+	 * null, which makes the request hang without any response.
+	 */
+	@Get(value = "(?!api|reports(?:/|$)).*", regex = true)
 	@SecuredAction(type = ActionType.RESOURCE, value = "")
 	@ResourceFilter(AdminFilter.class)
 	@MfaProtected()
@@ -79,7 +84,7 @@ public class AdminController extends BaseController {
 	 * Requires both the workflow right and the ADMC/ADML functions : a WORKFLOW action does not
 	 * evaluate @ResourceFilter, so the AdminFilter check is done explicitly.
 	 */
-	@Get(value = "/reports(/.*)?", regex = true)
+	@Get(value = "/reports(?:/.*)?", regex = true)
 	@SecuredAction(REPORTS_TREAT_RIGHT)
 	@MfaProtected()
 	public void serveReports(HttpServerRequest request) {
