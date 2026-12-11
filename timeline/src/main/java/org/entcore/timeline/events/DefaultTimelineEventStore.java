@@ -86,7 +86,7 @@ public class DefaultTimelineEventStore implements TimelineEventStore {
 	}
 
 	/**
-	 * Deletes the notifications of a moderation report. moderationUri has no index: the collection is read once,
+	 * Deletes the notifications of a moderation report. The collection is read once,
 	 * then the notifications found are deleted by _id. The reply adds them in "deleted" (_id, recipients) for the cache.
 	 */
 	@Override
