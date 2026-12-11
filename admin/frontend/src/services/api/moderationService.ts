@@ -10,6 +10,7 @@ import {
 
 /**
  * Creates a moderation service with the specified base URL.
+ * Case ids are encoded in the paths: they come from the URL and must not change the requested path.
  *
  * @param baseURL The base URL of the moderation API.
  * @returns A service to interact with moderation cases.
@@ -17,7 +18,9 @@ import {
 export const createModerationService = (baseURL: string) => ({
   /** Load a single case with its reports and decisions. */
   getCase(id: string) {
-    return odeServices.http().get<Case>(`${baseURL}/cases/${id}`);
+    return odeServices
+      .http()
+      .get<Case>(`${baseURL}/cases/${encodeURIComponent(id)}`);
   },
 
   /** Search a paginated list of cases. */
@@ -32,7 +35,7 @@ export const createModerationService = (baseURL: string) => ({
     return odeServices
       .http()
       .post<DecisionCreatedResponse>(
-        `${baseURL}/cases/${id}/decisions`,
+        `${baseURL}/cases/${encodeURIComponent(id)}/decisions`,
         payload,
       );
   },
