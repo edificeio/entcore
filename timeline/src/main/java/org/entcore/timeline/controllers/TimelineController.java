@@ -983,6 +983,7 @@ public class TimelineController extends BaseController {
 			break;
 		case "deleteSubResource":
 			store.deleteSubResource(json.getString("sub-resource"), handler);
+			break;
 		case "list-types":
 			store.listTypes(new Handler<JsonArray>() {
 				@Override
@@ -1363,4 +1364,7 @@ public class TimelineController extends BaseController {
 		}
 	}
 
+	public TimelineEventStore getStore() {
+		return store;
+	}
 }

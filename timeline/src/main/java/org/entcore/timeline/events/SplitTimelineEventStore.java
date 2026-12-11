@@ -152,6 +152,11 @@ public class SplitTimelineEventStore implements TimelineEventStore {
     }
 
     @Override
+    public void deleteByModerationUri(String moderationUri, Handler<JsonObject> result) {
+        original.deleteByModerationUri(moderationUri, result);
+    }
+
+    @Override
     public void get(UserInfos recipient, List<String> types, int offset, int limit, JsonObject restrictionFilter,
             boolean mine, boolean both, boolean receivedOnly, String version, Handler<JsonObject> result) {
         original.get(recipient, types, offset, limit, restrictionFilter, mine, both, receivedOnly, version, result);
