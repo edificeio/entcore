@@ -3,6 +3,9 @@ import { type WorkflowState } from '~/models';
 /** Query parameter holding the open tab of the reports list. */
 export const REPORTS_TAB_PARAM = 'tab';
 
+/** Query parameter of a direct link to a case: the list redirects to its detail page. */
+export const REPORTS_CASE_PARAM = 'case';
+
 /** Value of the tab parameter for each workflow state. */
 const TAB_PARAMS: Record<WorkflowState, string> = {
   PENDING: 'pending',

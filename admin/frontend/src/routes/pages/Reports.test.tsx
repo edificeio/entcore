@@ -4,11 +4,17 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { resetModerationMocks } from '~/mocks/moderation/handlers';
 import { fireEvent, render, screen, waitFor } from '~/mocks/setup';
 import { queryClient } from '~/providers';
-import { Component } from './Reports';
+import { Component, loader } from './Reports';
 
 const renderPage = (url: string) => {
   const router = createMemoryRouter(
-    [{ path: 'reports/:structureid', element: <Component /> }],
+    [
+      { path: 'reports/:structureid', loader, element: <Component /> },
+      {
+        path: 'reports/:structureid/cases/:caseId',
+        element: <div data-testid="case-detail-page" />,
+      },
+    ],
     { initialEntries: [url] },
   );
   return { router, ...render(<RouterProvider router={router} />) };
@@ -50,5 +56,15 @@ describe('Reports page', () => {
       'aria-selected',
       'true',
     );
+  });
+
+  it('redirects a direct link to the case detail page', async () => {
+    const { router } = renderPage('/reports/structure-1?case=case-1');
+
+    expect(await screen.findByTestId('case-detail-page')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(
+      '/reports/structure-1/cases/case-1',
+    );
+    expect(router.state.location.search).toBe('');
   });
 });
