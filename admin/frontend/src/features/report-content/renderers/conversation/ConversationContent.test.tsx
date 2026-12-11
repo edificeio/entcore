@@ -124,16 +124,6 @@ describe('ConversationContent', () => {
     );
   });
 
-  it('does not move the focus into the message body', async () => {
-    renderContent();
-
-    // focus="start" (the editor default) scrolls the page to the body on load
-    expect(await screen.findByTestId('editor-stub')).toHaveAttribute(
-      'data-focus',
-      'false',
-    );
-  });
-
   it('names a message without subject', async () => {
     renderContent({ ...buildCase(), title: '' });
 

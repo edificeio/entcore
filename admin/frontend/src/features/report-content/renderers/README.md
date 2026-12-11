@@ -1,0 +1,90 @@
+# Rendus de la « Copie du contenu » par application
+
+L'onglet « Copie du contenu » d'un signalement affiche le contenu **tel qu'il était au moment du signalement**. `ReportContent` dessine le cadre commun à toutes les applications : l'encadré d'information, la carte avec le nom de l'application et la ligne « Copie enregistrée le … ». L'intérieur de la carte est délégué au rendu de l'application d'origine (`case.module`).
+
+Une application sans rendu dédié est affichée **en brut** (`RawContent`, JSON indenté) : rien ne casse tant que vous n'avez pas écrit le vôtre.
+
+Exemple complet : la Messagerie, dans [`conversation/`](./conversation).
+
+## Ajouter le rendu de votre application
+
+1. **Connaître la forme de la copie.** `case.body` est ce que **le backend de votre module** renvoie à la modération dans son `onCopyResource` (pour la Messagerie : `ModerationBrokerListenerImpl.java`). La modération ne le transforme pas. Partez de ce code, et vérifiez sur une vraie copie :
+   ```js
+   await (await fetch('/moderation/api/v1/cases/<caseId>')).json();
+   ```
+2. **Créer un dossier `<module>/`** à côté de ce fichier, avec :
+   - `types.ts` : le type de votre `case.body` et un **garde** `is<Module>Body(value: unknown)`. Le body n'est pas typé à l'exécution : vérifiez au minimum ce que vous lisez (objets, tableaux, `type: 'doc'` pour un document tiptap) ;
+   - `<Module>Content.tsx` : un composant `({ reportCase }: ContentRendererProps) => …`.
+3. **L'enregistrer** dans `CONTENT_RENDERERS` (`index.ts`), sous la clé `case.module` de votre application :
+   ```ts
+   export const CONTENT_RENDERERS = {
+     conversation: ConversationContent,
+     blog: BlogContent,
+   };
+   ```
+
+Le nom et l'icône de l'application dans l'en-tête viennent de `common_t(module)` et de `MODULE_ICONS` (`components/ReportCaseCard/moduleIcons.ts`) : ajoutez-y votre icône si elle manque.
+
+## Règles
+
+- **Toujours retomber sur le brut.** Si le garde échoue, rendez `<RawContent reportCase={reportCase} />` plutôt que rien : le modérateur doit voir ce qui a été copié. Un champ absent ou vide se masque (ex. la ligne « Cc : » vide) ou a un repli explicite (ex. objet vide → « (Aucun objet) »), jamais « undefined » ni un titre vide.
+- **Contenu riche → `RichContent`**, jamais l'`Editor` Edifice importé directement (voir ci-dessous).
+- **Textes** : clés `reports.detail.content.<module>.*`, uniquement dans `admin/src/main/resources/i18n/fr.json` ; interpolation `[[nom]]`, pas `{{nom}}`.
+- **`data-testid`** : `reports-content-<élément>`.
+- **Titres** : le cadre n'a pas de titre ; le titre de votre contenu (objet, nom du billet…) est un `h2`.
+
+## Contenu riche (document tiptap)
+
+```tsx
+import { RichContent } from '../rich-content';
+
+<RichContent content={body.content} />;
+```
+
+`RichContent` règle pour vous des pièges qui ne se voient pas dans le code :
+
+| Piège                                                                                                            | Ce que fait `RichContent`                                                                                                                                                                                                                  |
+| ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| L'éditeur pèse ~550 Ko (gzip)                                                                                    | Il est chargé à part, seulement à l'ouverture de l'onglet, avec un état de chargement annoncé aux lecteurs d'écran.                                                                                                                        |
+| Le CSS Edifice (`@edifice.io/bootstrap`) n'est **pas** chargé dans l'admin : il restylerait toute la console MUI | Les styles nécessaires (paragraphes, images, listes, tableaux, citations, historique de conversation) sont limités au cadre du contenu. Le squelette `EditorSkeleton` d'Edifice serait invisible : il est remplacé par des squelettes MUI. |
+| Par défaut, l'éditeur se place au début du contenu et fait défiler la page                                       | `focus={false}`.                                                                                                                                                                                                                           |
+
+### Extensions de l'éditeur (nœuds propres à votre application)
+
+Si votre contenu contient des nœuds que l'éditeur ne connaît pas par défaut, passez par un corps chargé à part, comme la Messagerie ([`conversation/ConversationBody.tsx`](./conversation/ConversationBody.tsx)) :
+
+```tsx
+// <module>/<Module>Body.tsx — export par défaut, pour React.lazy
+const EXTENSIONS = [MyNodeView(MyRenderer)]; // créées une seule fois
+
+export default function BlogBody({ content }: RichContentBodyProps) {
+  return (
+    <RichContentBody
+      content={content}
+      extensions={EXTENSIONS}
+      namespaces={['blog']}
+    />
+  );
+}
+
+// <module>/<Module>Content.tsx
+const BlogBody = lazy(() => import('./BlogBody'));
+<RichContent content={body.content} Body={BlogBody} />;
+```
+
+- **N'importez jamais `@edifice.io/react/editor` (hors `import type`) depuis `<Module>Content.tsx`** : tout l'éditeur repasserait dans le bundle principal. Seuls les fichiers chargés en lazy peuvent l'importer. Vérifiez avec `pnpm build` : l'éditeur reste dans le chunk partagé `RichContentBody-*.js`, votre `<Module>Body-*.js` ne pèse que quelques Ko et le chunk principal `index-*.js` ne grossit pas.
+- **`namespaces` : les traductions lues par vos extensions.** Les rendus de nœuds Edifice lisent souvent leurs libellés dans le namespace i18n de leur application (le bouton d'historique de la Messagerie lit `conversation`), que l'admin ne charge pas. S'ils le chargent eux-mêmes, depuis l'intérieur de l'éditeur, l'éditeur se suspend et se recrée en boucle : **la page gèle**, sans erreur. Listez ces namespaces : ils sont chargés avant le montage de l'éditeur.
+- **Un nœud inconnu de l'éditeur peut vider tout le document** (tiptap avertit dans la console et peut afficher un document vide, sans autre erreur). Déclarez toutes les extensions qu'utilise l'éditeur de votre application, et vérifiez le rendu sur une vraie copie.
+
+## Médias (images, vidéos, sons, fichiers)
+
+Le backend de l'application copie les fichiers dans le stockage de la modération et **réécrit leurs adresses** dans la copie vers `/moderation/api/v1/attachments/<fileId>` (voir `copyFiles` dans `ModerationBrokerListenerImpl`). Le rendu affiche ces adresses telles quelles : il n'y a rien à faire côté admin, et il ne faut pas les réécrire vers le document d'origine (le modérateur verrait le fichier actuel, plus la copie).
+
+## Tester
+
+- **Tests unitaires** (voir `conversation/*.test.tsx`) :
+  - simulez l'éditeur avec `vi.mock('@edifice.io/react/editor', …)` (jsdom ne sait pas le faire tourner) et vérifiez ce qu'il reçoit ;
+  - couvrez au moins : le rendu nominal, chaque champ absent ou vide, un body mal formé → `reports-content-raw` ;
+  - si vous passez des `namespaces`, servez-les dans les mocks (`mocks/moderation/handlers.ts`, comme `/conversation/i18n`).
+- **Données de démo** : ajoutez une copie réaliste de votre module dans `mocks/moderation/data.ts` (y compris ses cas limites observés en recette), puis vérifiez avec `pnpm dev:mock`.
+- **Sur une vraie copie** : `pnpm dev` (proxy vers la recette) et un signalement de votre module.
