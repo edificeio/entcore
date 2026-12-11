@@ -199,6 +199,7 @@ public class ModerationBrokerListenerImpl extends ModerationEventBrokerListener 
     @Override
     protected Future<CopyResourceResponse> onCopyResource(CopyResourceRequest request) {
         if (request == null || request.getResource() == null || request.getResource().getPath() == null
+                || request.getCaseId() == null || request.getCaseId().trim().isEmpty()
                 || request.getS3Destination() == null || request.getS3Destination().trim().isEmpty()) {
             return Future.failedFuture(MODERATION_INVALID_REQUEST);
         }
@@ -241,7 +242,7 @@ public class ModerationBrokerListenerImpl extends ModerationEventBrokerListener 
                             }
                             final String authorId = message.getJsonObject("from", new JsonObject()).getString("id", "");
                             return loadAuthor(authorId, messageId).compose(author ->
-                                    copyFiles(request.getS3Destination(), messageId, transformed.getJsonContent()).map(files -> {
+                                    copyFiles(request.getCaseId(), request.getS3Destination(), messageId, transformed.getJsonContent()).map(files -> {
                                 final Map<String, Object> metadata = new HashMap<>();
                                 metadata.put("from", message.getJsonObject("from"));
                                 metadata.put("to", message.getJsonObject("to"));
@@ -261,11 +262,12 @@ public class ModerationBrokerListenerImpl extends ModerationEventBrokerListener 
 
     /**
      * Copies under {@code <destination>/<fileId>}, the destination being chosen by moderation, the attachments of the
-     * message and the workspace documents its body embeds, and points the body to the moderation URL of the latter. An embedded document no longer in the
+     * message and the workspace documents its body embeds, and points the body to the moderation URL of the latter,
+     * {@code <caseId>/<fileId>} : a file can be in several cases. An embedded document no longer in the
      * workspace is left out and keeps its URL. Any other failure fails the copy : moderation can retry it, the keys
      * do not change.
      */
-    private Future<CopiedFiles> copyFiles(String destination, String messageId, JsonObject body) {
+    private Future<CopiedFiles> copyFiles(String caseId, String destination, String messageId, JsonObject body) {
         final Future<List<Attachment>> attached = messageAttachments(messageId);
         final Future<Map<String, Attachment>> embedded = embeddedDocuments(EmbeddedDocuments.documentIds(body), messageId);
         return Future.all(attached, embedded).compose(v -> {
@@ -273,7 +275,7 @@ public class ModerationBrokerListenerImpl extends ModerationEventBrokerListener 
             attached.result().forEach(file -> files.put(file.getId(), file));
             embedded.result().values().forEach(file -> files.putIfAbsent(file.getId(), file));
             final Map<String, String> urls = new HashMap<>();
-            embedded.result().forEach((documentId, file) -> urls.put(documentId, MODERATION_ATTACHMENT_URL + file.getId()));
+            embedded.result().forEach((documentId, file) -> urls.put(documentId, MODERATION_ATTACHMENT_URL + caseId + "/" + file.getId()));
             return Future.all(files.keySet().stream()
                             .map(fileId -> copyFile(destination, messageId, fileId))
                             .collect(Collectors.toList()))

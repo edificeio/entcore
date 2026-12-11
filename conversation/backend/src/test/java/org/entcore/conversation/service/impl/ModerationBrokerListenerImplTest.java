@@ -489,8 +489,8 @@ public class ModerationBrokerListenerImplTest {
                 context.assertEquals(DESTINATION + "/" + DOCUMENT_FILE, copies.get(DOCUMENT_FILE));
 
                 final JsonArray content = new JsonObject(response.getBody()).getJsonArray("content");
-                context.assertEquals("/moderation/api/v1/attachments/" + DOCUMENT_FILE,
-                        content.getJsonObject(0).getJsonObject("attrs").getString("src"));
+                context.assertEquals("/moderation/api/v1/attachments/" + CASE + "/" + DOCUMENT_FILE,
+                        content.getJsonObject(0).getJsonObject("attrs").getString("src"), "The same file can be in several cases");
                 context.assertEquals("/workspace/document/" + MISSING_DOCUMENT,
                         content.getJsonObject(1).getJsonObject("attrs").getString("src"), "A missing document keeps its URL");
                 async.complete();
@@ -523,6 +523,15 @@ public class ModerationBrokerListenerImplTest {
     public void copyWithoutDestinationShouldFail(TestContext context) {
         for (String destination : new String[] {null, "", " "}) {
             listener.onCopyResource(new CopyResourceRequest(new Resource("/conversation/messages/" + MESSAGE, null), CASE, destination))
+                    .onComplete(context.asyncAssertFailure(th -> context.assertEquals("moderation.invalid.request", th.getMessage())));
+        }
+    }
+
+    /** Without a case, the body could not point to the copied files. */
+    @Test
+    public void copyWithoutCaseShouldFail(TestContext context) {
+        for (String caseId : new String[] {null, "", " "}) {
+            listener.onCopyResource(new CopyResourceRequest(new Resource("/conversation/messages/" + MESSAGE, null), caseId, DESTINATION))
                     .onComplete(context.asyncAssertFailure(th -> context.assertEquals("moderation.invalid.request", th.getMessage())));
         }
     }
