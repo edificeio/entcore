@@ -9,8 +9,8 @@
   "scripts": {
     "legacy:watch": "node node_modules/gulp/bin/gulp.js watch-dev",
     "legacy:server": "node dev-server.js",
-    "legacy:dev": "concurrently --kill-others-on-fail -n webpack,serve -c blue,green \"npm run legacy:watch\" \"npm run legacy:server\"",
-    "dev:directory": "cross-env MODULE=directory START_PATH=/userbook/mon-compte#/edit-me LOCAL_CSS=css/account.css npm run legacy:dev",
+    "legacy:dev": "concurrently --kill-others-on-fail -n webpack,serve -c blue,green \"pnpm run legacy:watch\" \"pnpm run legacy:server\"",
+    "dev:directory": "cross-env MODULE=directory START_PATH=/userbook/mon-compte#/edit-me LOCAL_CSS=css/account.css pnpm run legacy:dev",
     "prepare": "husky install",
     "update:edifice": "pnpm --recursive --include-workspace-root update \"@edifice.io/*\" entcore entcore-generic-icons entcore-toolkit ngx-ode-core ngx-ode-sijil ngx-ode-ui ode-ngjs-front ode-ts-client --no-save"
   },

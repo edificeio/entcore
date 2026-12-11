@@ -42,7 +42,7 @@ Bundle de **15 modules Maven** déclarés à la racine (`pom.xml`) : `admin`, `a
 > - Node 24 ; pnpm 10.34.5, imposé par `packageManager` (un pnpm ≥ 9.7 bascule dessus tout seul).
 > - Windows : pnpm repose sur des liens symboliques. Travailler sous WSL (Ubuntu) plutôt que dans Git Bash sur un disque monté dans Docker, où leur création peut échouer.
 > - La CI installe en `--frozen-lockfile` : tout changement de dépendance se commite **avec** `pnpm-lock.yaml`.
-> - `catalog:` porte les dépendances internes (`@edifice.io/*`, `entcore`, `ode-*`, `ngx-ode-*`) sur le tag de la branche d'équipe, que l'outillage de release réécrit. Au build, `pnpm run update:edifice` les passe à leur dernière publication sans modifier de fichier.
+> - `catalog:` porte les dépendances internes (`@edifice.io/*`, `entcore`, `ode-*`, `ngx-ode-*`) sur le tag de la branche d'équipe, que l'outillage de release réécrit. Au build, `pnpm run update:edifice` les passe à leur dernière publication : `--no-save` épargne les `package.json` mais **réécrit `pnpm-lock.yaml`**. Après un build local, ne pas commiter ce lockfile modifié (`git checkout -- pnpm-lock.yaml`) ; il ne se commite que pour un vrai changement de dépendance.
 > - `catalog:react-fronts` fixe vite, vitest, `@vitest/*` et `@types/react(-dom)` pour les 5 fronts React. Une montée se fait dans le catalog, jamais dans un seul front : deux versions dupliquent les types et cassent le typecheck.
 > - Les tests vitest des 5 fronts React tournent sur chaque PR (`.github/workflows/frontend-tests.yml`).
 
