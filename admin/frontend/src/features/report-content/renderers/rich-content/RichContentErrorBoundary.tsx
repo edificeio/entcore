@@ -1,8 +1,10 @@
-import { Component, type ReactNode } from 'react';
+import { Component, type ErrorInfo, type ReactNode } from 'react';
 
 interface Props {
   /** Shown instead of the children once they failed. */
   fallback: ReactNode;
+  /** Changing it (another copy) gives the children another chance. */
+  resetKey: unknown;
   children: ReactNode;
 }
 
@@ -20,6 +22,16 @@ export class RichContentErrorBoundary extends Component<Props, State> {
 
   static getDerivedStateFromError(): State {
     return { failed: true };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error('[RichContent] the copy could not be rendered', error, info);
+  }
+
+  componentDidUpdate(previous: Props) {
+    if (this.state.failed && previous.resetKey !== this.props.resetKey) {
+      this.setState({ failed: false });
+    }
   }
 
   render() {

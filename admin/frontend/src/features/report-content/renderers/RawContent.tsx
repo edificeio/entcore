@@ -1,4 +1,8 @@
 import Box from '@mui/material/Box';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
+
+import { useI18n } from '~/hooks/useI18n';
 
 import { type ContentRendererProps } from './types';
 
@@ -27,3 +31,20 @@ export const RawJson = ({ value }: { value: unknown }) => (
 export const RawContent = ({ reportCase }: ContentRendererProps) => (
   <RawJson value={reportCase.body} />
 );
+
+/**
+ * Raw copy, explained: for a copy a renderer was expected to format but could
+ * not (unexpected shape, editor failure, unreadable document).
+ */
+export const UnformattedContent = ({ value }: { value: unknown }) => {
+  const { t } = useI18n();
+
+  return (
+    <Stack spacing={1}>
+      <Typography variant="body1" data-testid="reports-content-render-error">
+        {t('reports.detail.content.renderError')}
+      </Typography>
+      <RawJson value={value} />
+    </Stack>
+  );
+};

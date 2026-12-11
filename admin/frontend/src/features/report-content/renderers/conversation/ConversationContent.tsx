@@ -6,10 +6,10 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
 import { useI18n } from '~/hooks/useI18n';
-import { RawContent } from '../RawContent';
+import { UnformattedContent } from '../RawContent';
 import { RichContent } from '../rich-content';
 import { type ContentRendererProps } from '../types';
-import { isConversationBody, recipientNames } from './types';
+import { isConversationBody, messageMetadata, recipientNames } from './types';
 
 const ConversationBody = lazy(() => import('./ConversationBody'));
 
@@ -31,10 +31,11 @@ export const ConversationContent = ({ reportCase }: ContentRendererProps) => {
 
   // Unexpected shape: still show what was copied
   if (!isConversationBody(body)) {
-    return <RawContent reportCase={reportCase} />;
+    return <UnformattedContent value={body} />;
   }
 
-  const { from } = body.metadata;
+  const metadata = messageMetadata(body);
+  const { from } = metadata;
   // A deleted sender is copied with an empty id
   const senderId = from?.id || reportCase.authorId;
   const senderName =
@@ -71,7 +72,7 @@ export const ConversationContent = ({ reportCase }: ContentRendererProps) => {
             {senderName}
           </Typography>
           {RECIPIENT_FIELDS.map((field) => {
-            const names = recipientNames(body.metadata[field]);
+            const names = recipientNames(metadata[field]);
             return names.length > 0 ? (
               <Typography
                 key={field}

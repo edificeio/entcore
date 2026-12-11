@@ -32,4 +32,22 @@ describe('RichContent while the editor loads', () => {
     const element = <RichContent content={DOC} extensions={[]} />;
     expect(element).toBeTruthy();
   });
+
+  it('hands a copy without dangerous URLs to the body', () => {
+    const Body = ({ content }: { content: unknown }) => (
+      <pre data-testid="body">{JSON.stringify(content)}</pre>
+    );
+
+    render(
+      <RichContent
+        Body={Body}
+        content={{
+          type: 'doc',
+          content: [{ type: 'iframe', attrs: { src: 'javascript:alert(1)' } }],
+        }}
+      />,
+    );
+
+    expect(screen.getByTestId('body')).not.toHaveTextContent('javascript');
+  });
 });

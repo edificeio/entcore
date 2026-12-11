@@ -28,13 +28,6 @@ export const resetModerationMocks = () => {
 };
 
 export const moderationHandlers = [
-  // Translations of the conversation history toggle, shown in the content copy
-  http.get('/conversation/i18n', () =>
-    HttpResponse.json({
-      'message.history.hide': "Masquer l'historique des messages",
-      'message.history.show': "Afficher l'historique des messages",
-    }),
-  ),
   http.get(`${moderationBaseUrl}/cases/:id`, ({ params }) => {
     const found = cases.find((c) => c.id === params.id);
     return found

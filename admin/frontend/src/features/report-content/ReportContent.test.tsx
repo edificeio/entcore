@@ -7,8 +7,7 @@ import { ReportContent } from './ReportContent';
 // The real editor needs a browser layout engine
 vi.mock('@edifice.io/react/editor', () => ({
   Editor: () => <div data-testid="editor-stub" />,
-  ConversationHistoryNodeView: vi.fn(),
-  ConversationHistoryRenderer: vi.fn(),
+  ConversationHistoryNodeView: () => ({ extend: () => ({}) }),
 }));
 
 const buildCase = (overrides: Partial<Case> = {}): Case => ({

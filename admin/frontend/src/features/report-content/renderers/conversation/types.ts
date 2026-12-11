@@ -22,7 +22,8 @@ export interface ConversationRecipients {
 export interface ConversationBody {
   /** Tiptap document of the message. */
   body: Content;
-  metadata: {
+  /** Missing or malformed: read as no metadata. */
+  metadata?: {
     from?: ConversationUser;
     to?: ConversationRecipients;
     cc?: ConversationRecipients;
@@ -36,12 +37,16 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 /**
  * Whether a case body has the shape of a message copy. The body must be a
  * tiptap document: the editor would silently render anything else empty.
+ * The metadata (sender, recipients) is optional.
  */
 export const isConversationBody = (value: unknown): value is ConversationBody =>
-  isObject(value) &&
-  isObject(value.body) &&
-  value.body.type === 'doc' &&
-  isObject(value.metadata);
+  isObject(value) && isObject(value.body) && value.body.type === 'doc';
+
+/** Metadata of a message copy, empty when missing or malformed. */
+export const messageMetadata = (
+  body: ConversationBody,
+): NonNullable<ConversationBody['metadata']> =>
+  isObject(body.metadata) ? body.metadata : {};
 
 /** Items of a list from the copy, which is not typed at runtime. */
 const asList = <T>(value: T[] | undefined): T[] =>

@@ -12,9 +12,7 @@ vi.mock('@edifice.io/react/editor', () => ({
       {JSON.stringify(content)}
     </div>
   ),
-  EditorSkeleton: () => null,
-  ConversationHistoryNodeView: vi.fn(),
-  ConversationHistoryRenderer: vi.fn(),
+  ConversationHistoryNodeView: () => ({ extend: () => ({}) }),
 }));
 
 const TIPTAP_BODY = {
@@ -160,27 +158,47 @@ describe('ConversationContent', () => {
     ).toBeVisible();
   });
 
-  it('falls back to the raw body when the body is not a message', async () => {
+  it('explains the raw body when the body is not a message', async () => {
     renderContent(buildCase({ foo: 1 }));
 
-    expect(await screen.findByTestId('reports-content-raw')).toHaveTextContent(
+    expect(
+      await screen.findByText(
+        "Le contenu n'a pas pu être mis en forme. Voici la copie brute :",
+      ),
+    ).toHaveAttribute('data-testid', 'reports-content-render-error');
+    expect(screen.getByTestId('reports-content-raw')).toHaveTextContent(
       '"foo": 1',
     );
+  });
+
+  it('renders the body of a copy without metadata', async () => {
+    renderContent(buildCase({ body: TIPTAP_BODY }));
+
+    expect(await screen.findByTestId('editor-stub')).toHaveTextContent(
+      'touloulou',
+    );
+    // Without sender in the copy, the case author is shown
+    expect(screen.getByTestId('reports-content-sender')).toHaveTextContent(
+      'argus rusard',
+    );
+    expect(screen.queryByTestId('reports-content-to')).not.toBeInTheDocument();
   });
 });
 
 describe('isConversationBody', () => {
-  it('accepts a body with a document and metadata', () => {
-    expect(isConversationBody({ body: { type: 'doc' }, metadata: {} })).toBe(
-      true,
-    );
+  it.each([
+    { body: { type: 'doc' }, metadata: {} },
+    // Recipients are optional: the message body is what matters
+    { body: { type: 'doc' } },
+    { body: { type: 'doc' }, metadata: 'oops' },
+  ])('accepts %j', (value) => {
+    expect(isConversationBody(value)).toBe(true);
   });
 
   it.each([
     null,
     {},
     { body: 'text', metadata: {} },
-    { body: { type: 'doc' } },
     // Not a tiptap document: the editor would render it empty
     { body: {}, metadata: {} },
     { body: { type: 'paragraph' }, metadata: {} },

@@ -1,8 +1,10 @@
-import { type ComponentProps } from 'react';
+import { useEffect, useRef, useState, type ComponentProps } from 'react';
 
-import { Editor, type Content } from '@edifice.io/react/editor';
+import { Editor, type Content, type EditorRef } from '@edifice.io/react/editor';
 import Box from '@mui/material/Box';
 import { useTranslation } from 'react-i18next';
+
+import { UnformattedContent } from '../RawContent';
 
 export interface RichContentBodyProps {
   /** Tiptap document of the copy. */
@@ -12,6 +14,22 @@ export interface RichContentBodyProps {
   /** i18n namespaces read by these extensions, loaded before the editor mounts. */
   namespaces?: string[];
 }
+
+/** Node types that may be empty without the copy being unreadable. */
+const BLANK_TYPES = new Set(['doc', 'paragraph', 'hardBreak']);
+
+/** Whether a tiptap document holds something to show (text, media…). */
+const hasVisibleContent = (node: unknown): boolean => {
+  if (typeof node !== 'object' || node === null) return false;
+  const { type, text, content } = node as {
+    type?: unknown;
+    text?: unknown;
+    content?: unknown;
+  };
+  if (type === 'text') return typeof text === 'string' && text.trim() !== '';
+  if (typeof type === 'string' && !BLANK_TYPES.has(type)) return true;
+  return Array.isArray(content) && content.some(hasVisibleContent);
+};
 
 /**
  * Read-only Edifice editor rendering the copy of a rich content.
@@ -28,6 +46,21 @@ export default function RichContentBody({
   // extensions are loaded. Loaded from a node view inside the editor, they
   // suspended it again and again and froze the page.
   useTranslation(namespaces);
+
+  // tiptap does not throw on a document it cannot read (node unknown to this
+  // editor…): it warns and renders it empty. A moderator would then believe
+  // the reported content was empty.
+  const editorRef = useRef<EditorRef>(null);
+  const [unreadable, setUnreadable] = useState(false);
+  useEffect(() => {
+    setUnreadable(
+      Boolean(editorRef.current?.isEmpty) && hasVisibleContent(content),
+    );
+  }, [content]);
+
+  if (unreadable) {
+    return <UnformattedContent value={content} />;
+  }
 
   return (
     <Box
@@ -51,28 +84,18 @@ export default function RichContentBody({
           pl: 2,
           ml: 0,
         },
-        // Quoted history of a conversation reply (Edifice editor node), folded
-        // by its toggle button: mirrors the Edifice CSS so the reported text
-        // stays apart from what it quotes
-        // (hidden from assistive technologies and the keyboard too while folded)
+        // Quoted history of a conversation reply, everything after a horizontal
+        // rule: shown unfolded, apart from the text above it
         '& .conversation-history': {
-          height: 0,
-          overflow: 'hidden',
-          visibility: 'hidden',
-        },
-        '& .conversation-history.show': {
-          height: 'auto',
-          visibility: 'visible',
-        },
-        '& .conversation-history-body': {
           ml: 1.5,
-          mt: 0.5,
+          mt: 1,
           pl: 2,
           borderLeft: `1px solid ${theme.palette.divider}`,
         },
       })}
     >
       <Editor
+        ref={editorRef}
         id="reports-content-body"
         content={content}
         mode="read"

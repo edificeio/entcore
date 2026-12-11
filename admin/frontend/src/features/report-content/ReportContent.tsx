@@ -35,7 +35,8 @@ export function ReportContent({ reportCase }: ReportContentProps) {
   const { formatDate } = useDate();
   const Icon = MODULE_ICONS[reportCase.module];
   const Renderer = CONTENT_RENDERERS[reportCase.module] ?? RawContent;
-  const savedAtValid = !Number.isNaN(Date.parse(reportCase.createdAt));
+  // Same parser as the display: empty when the date cannot be read
+  const savedDate = formatDate(reportCase.createdAt, 'DD/MM/YYYY');
 
   return (
     <Stack spacing={3}>
@@ -100,10 +101,10 @@ export function ReportContent({ reportCase }: ReportContentProps) {
       </Paper>
 
       {/* An invalid date would read "Copie enregistrée le  à " */}
-      {savedAtValid && (
+      {savedDate && (
         <Typography variant="body1" data-testid="reports-content-saved-at">
           {t('reports.detail.content.savedAt', {
-            date: formatDate(reportCase.createdAt, 'DD/MM/YYYY'),
+            date: savedDate,
             time: formatDate(reportCase.createdAt, 'HH:mm'),
           })}
         </Typography>
