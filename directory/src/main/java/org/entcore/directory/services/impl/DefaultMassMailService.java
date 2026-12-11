@@ -535,7 +535,7 @@ public class DefaultMassMailService extends Renders implements MassMailService {
 
     private Future<String> getTemplateName(UserInfos user, HttpServerRequest request, String basePath, String prefix, String suffix) {
         Future<String> defaultName = getDefaultFileName(prefix, suffix);
-        Future<String> i18Name = getI18FileName(user, request, prefix, suffix);
+        Future<String> i18Name = getI18FileName(request, prefix, suffix);
         return Future.all(defaultName, i18Name).compose(all -> {
             Promise<String> fullPath = Promise.promise();
             String i18Path = basePath + i18Name.result();
@@ -554,17 +554,15 @@ public class DefaultMassMailService extends Renders implements MassMailService {
         return Future.succeededFuture(String.format("%s.%s", prefix, suffix));
     }
 
-    private Future<String> getI18FileName(UserInfos user, HttpServerRequest request, String prefix, String suffix) {
-        return getLanguage(user, request).map(lang -> {
+    private Future<String> getI18FileName(HttpServerRequest request, String prefix, String suffix) {
+        return getLanguage(request).map(lang -> {
             return String.format("%s.%s.%s", prefix, lang, suffix);
         });
     }
 
-    private Future<String> getLanguage(UserInfos user, HttpServerRequest request) {
-        Promise<String> future = Promise.promise();
-        String navLang = getOrElse(I18n.acceptLanguage(request), "fr");
-        future.complete(navLang);
-        return future.future();
+    private Future<String> getLanguage(HttpServerRequest request) {
+        final String acceptLanguage = getOrElse(I18n.acceptLanguage(request), "fr");
+        return Future.succeededFuture(I18n.getLocale(acceptLanguage).getLanguage());
     }
 
 }
