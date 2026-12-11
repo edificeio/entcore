@@ -2,8 +2,8 @@ import Box from '@mui/material/Box';
 
 import { type ContentRendererProps } from './types';
 
-/** Copy of a content as raw JSON, for the modules without a dedicated renderer. */
-export const RawContent = ({ reportCase }: ContentRendererProps) => (
+/** Any value of a copy, as indented JSON. */
+export const RawJson = ({ value }: { value: unknown }) => (
   <Box
     component="pre"
     data-testid="reports-content-raw"
@@ -19,6 +19,11 @@ export const RawContent = ({ reportCase }: ContentRendererProps) => (
       borderRadius: 1,
     })}
   >
-    {JSON.stringify(reportCase.body, null, 2)}
+    {JSON.stringify(value, null, 2)}
   </Box>
+);
+
+/** Copy of a content as raw JSON, for the modules without a dedicated renderer. */
+export const RawContent = ({ reportCase }: ContentRendererProps) => (
+  <RawJson value={reportCase.body} />
 );

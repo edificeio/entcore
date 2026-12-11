@@ -52,6 +52,6 @@ export const recipientNames = (recipients?: ConversationRecipients): string[] =>
   [
     ...asList(recipients?.users).map((user) => user?.displayName),
     ...asList(recipients?.groups).map(
-      (group) => group?.displayName ?? group?.name,
+      (group) => group?.displayName || group?.name,
     ),
   ].filter((name): name is string => typeof name === 'string' && name !== '');

@@ -18,6 +18,13 @@ const MODULE_BADGE_SIZE = 40;
 /** Figma shadow of the copy card ("Default" effect). */
 const COPY_CARD_SHADOW = '0px 2px 3px rgba(0, 0, 0, 0.2)';
 
+/** Whether the case holds no copy (copy failed, not done yet, old case). */
+const isMissingCopy = (body: unknown): boolean =>
+  body === null ||
+  body === undefined ||
+  body === '' ||
+  (typeof body === 'object' && Object.keys(body).length === 0);
+
 export interface ReportContentProps {
   reportCase: Case;
 }
@@ -28,6 +35,7 @@ export function ReportContent({ reportCase }: ReportContentProps) {
   const { formatDate } = useDate();
   const Icon = MODULE_ICONS[reportCase.module];
   const Renderer = CONTENT_RENDERERS[reportCase.module] ?? RawContent;
+  const savedAtValid = !Number.isNaN(Date.parse(reportCase.createdAt));
 
   return (
     <Stack spacing={3}>
@@ -77,16 +85,29 @@ export function ReportContent({ reportCase }: ReportContentProps) {
             </Typography>
           </Stack>
 
-          <Renderer reportCase={reportCase} />
+          {isMissingCopy(reportCase.body) ? (
+            <Typography
+              variant="body1"
+              data-testid="reports-content-unavailable"
+              sx={{ px: 2, pb: 2 }}
+            >
+              {t('reports.detail.content.unavailable')}
+            </Typography>
+          ) : (
+            <Renderer reportCase={reportCase} />
+          )}
         </Stack>
       </Paper>
 
-      <Typography variant="body1" data-testid="reports-content-saved-at">
-        {t('reports.detail.content.savedAt', {
-          date: formatDate(reportCase.createdAt, 'DD/MM/YYYY'),
-          time: formatDate(reportCase.createdAt, 'HH:mm'),
-        })}
-      </Typography>
+      {/* An invalid date would read "Copie enregistrée le  à " */}
+      {savedAtValid && (
+        <Typography variant="body1" data-testid="reports-content-saved-at">
+          {t('reports.detail.content.savedAt', {
+            date: formatDate(reportCase.createdAt, 'DD/MM/YYYY'),
+            time: formatDate(reportCase.createdAt, 'HH:mm'),
+          })}
+        </Typography>
+      )}
     </Stack>
   );
 }

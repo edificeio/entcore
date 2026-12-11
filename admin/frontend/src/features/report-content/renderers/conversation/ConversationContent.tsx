@@ -35,7 +35,12 @@ export const ConversationContent = ({ reportCase }: ContentRendererProps) => {
   }
 
   const { from } = body.metadata;
-  const senderId = from?.id ?? reportCase.authorId;
+  // A deleted sender is copied with an empty id
+  const senderId = from?.id || reportCase.authorId;
+  const senderName =
+    from?.displayName ||
+    reportCase.authorDisplayName ||
+    t('reports.detail.content.conversation.unknownSender');
 
   return (
     <Stack spacing={4}>
@@ -54,14 +59,16 @@ export const ConversationContent = ({ reportCase }: ContentRendererProps) => {
 
       <Stack direction="row" spacing={3} sx={{ alignItems: 'flex-start' }}>
         <Avatar
-          src={getAvatarURL(senderId, 'user')}
+          data-testid="reports-content-sender-avatar"
+          // Without id, the default silhouette rather than a broken picture
+          src={senderId ? getAvatarURL(senderId, 'user') : undefined}
           alt=""
           sx={{ width: AVATAR_SIZE, height: AVATAR_SIZE }}
         />
         <Stack spacing={0.5} sx={{ minWidth: 0 }}>
           <Typography variant="body1" data-testid="reports-content-sender">
             {/* The copy may lack the sender name: the case knows its author */}
-            {from?.displayName || reportCase.authorDisplayName}
+            {senderName}
           </Typography>
           {RECIPIENT_FIELDS.map((field) => {
             const names = recipientNames(body.metadata[field]);

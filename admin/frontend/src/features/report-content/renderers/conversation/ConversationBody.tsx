@@ -3,9 +3,8 @@ import {
   ConversationHistoryRenderer,
 } from '@edifice.io/react/editor';
 
-import RichContentBody, {
-  type RichContentBodyProps,
-} from '../rich-content/RichContentBody';
+import { type RichContentBodyComponentProps } from '../rich-content/RichContent';
+import RichContentBody from '../rich-content/RichContentBody';
 
 /** i18n namespace of the history toggle rendered by ConversationHistoryRenderer. */
 const CONVERSATION_NAMESPACE = 'conversation';
@@ -17,7 +16,9 @@ const EXTENSIONS = [ConversationHistoryNodeView(ConversationHistoryRenderer)];
  * Body of a message, with the quoted history of a reply as in the conversation app.
  * Default export, for `React.lazy`: the editor stays out of the main bundle.
  */
-export default function ConversationBody({ content }: RichContentBodyProps) {
+export default function ConversationBody({
+  content,
+}: RichContentBodyComponentProps) {
   return (
     <RichContentBody
       content={content}

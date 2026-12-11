@@ -86,6 +86,34 @@ describe('ConversationContent', () => {
     ).toHaveTextContent('argus rusard');
   });
 
+  it('uses the case author avatar when the sender id is empty', async () => {
+    // A deleted sender is copied with an empty id
+    renderContent(
+      buildCase(buildBody({ from: { id: '', displayName: 'MOREL Alex' } })),
+    );
+
+    await screen.findByText('MOREL Alex');
+    expect(
+      screen.getByTestId('reports-content-sender-avatar').querySelector('img'),
+    ).toHaveAttribute('src', expect.stringContaining('u-001'));
+  });
+
+  it('names an unknown sender without avatar picture', async () => {
+    renderContent({
+      ...buildCase(buildBody({ from: { id: '', displayName: null } })),
+      authorId: '',
+      authorDisplayName: '',
+    });
+
+    expect(await screen.findByText('(Expéditeur inconnu)')).toHaveAttribute(
+      'data-testid',
+      'reports-content-sender',
+    );
+    expect(
+      screen.getByTestId('reports-content-sender-avatar').querySelector('img'),
+    ).not.toBeInTheDocument();
+  });
+
   it('hides empty cc and cci lines', async () => {
     renderContent();
 
@@ -176,6 +204,14 @@ describe('recipientNames', () => {
         ],
       }),
     ).toEqual(['A', 'G1', 'G2']);
+  });
+
+  it('uses the group name when its display name is empty', () => {
+    expect(
+      recipientNames({
+        groups: [{ id: 'g-1', displayName: '', name: 'Classe 6eA' }],
+      }),
+    ).toEqual(['Classe 6eA']);
   });
 
   it('ignores recipient lists that are not arrays', () => {

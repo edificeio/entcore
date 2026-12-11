@@ -27,6 +27,7 @@ Le nom et l'icône de l'application dans l'en-tête viennent de `common_t(module
 
 ## Règles
 
+- **Une copie absente ou vide** (`null`, `{}`) est déjà gérée par le cadre (« Aucune copie du contenu n'est disponible… ») : votre rendu n'est appelé qu'avec un body non vide.
 - **Toujours retomber sur le brut.** Si le garde échoue, rendez `<RawContent reportCase={reportCase} />` plutôt que rien : le modérateur doit voir ce qui a été copié. Un champ absent ou vide se masque (ex. la ligne « Cc : » vide) ou a un repli explicite (ex. objet vide → « (Aucun objet) »), jamais « undefined » ni un titre vide.
 - **Contenu riche → `RichContent`**, jamais l'`Editor` Edifice importé directement (voir ci-dessous).
 - **Textes** : clés `reports.detail.content.<module>.*`, uniquement dans `admin/src/main/resources/i18n/fr.json` ; interpolation `[[nom]]`, pas `{{nom}}`.
@@ -43,11 +44,13 @@ import { RichContent } from '../rich-content';
 
 `RichContent` règle pour vous des pièges qui ne se voient pas dans le code :
 
-| Piège                                                                                                            | Ce que fait `RichContent`                                                                                                                                                                                                                  |
-| ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| L'éditeur pèse ~550 Ko (gzip)                                                                                    | Il est chargé à part, seulement à l'ouverture de l'onglet, avec un état de chargement annoncé aux lecteurs d'écran.                                                                                                                        |
-| Le CSS Edifice (`@edifice.io/bootstrap`) n'est **pas** chargé dans l'admin : il restylerait toute la console MUI | Les styles nécessaires (paragraphes, images, listes, tableaux, citations, historique de conversation) sont limités au cadre du contenu. Le squelette `EditorSkeleton` d'Edifice serait invisible : il est remplacé par des squelettes MUI. |
-| Par défaut, l'éditeur se place au début du contenu et fait défiler la page                                       | `focus={false}`.                                                                                                                                                                                                                           |
+| Piège                                                                                                                         | Ce que fait `RichContent`                                                                                                                                                                                                                  |
+| ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| L'éditeur pèse ~550 Ko (gzip)                                                                                                 | Il est chargé à part, seulement à l'ouverture de l'onglet, avec un état de chargement annoncé aux lecteurs d'écran.                                                                                                                        |
+| Le CSS Edifice (`@edifice.io/bootstrap`) n'est **pas** chargé dans l'admin : il restylerait toute la console MUI              | Les styles nécessaires (paragraphes, images, listes, tableaux, citations, historique de conversation) sont limités au cadre du contenu. Le squelette `EditorSkeleton` d'Edifice serait invisible : il est remplacé par des squelettes MUI. |
+| Par défaut, l'éditeur se place au début du contenu et fait défiler la page                                                    | `focus={false}`.                                                                                                                                                                                                                           |
+| Le chunk de l'éditeur peut ne pas se charger (admin redéployé pendant que la page est ouverte), un nœud peut lever une erreur | Une protection locale affiche la copie brute à la place, sans remplacer toute la page du signalement par la page d'erreur.                                                                                                                 |
+| L'éditeur Edifice charge toujours la feuille de style KaTeX depuis `cdn.jsdelivr.net` (formules)                              | Rien : comportement de `@edifice.io/react`. À savoir si une CSP stricte est posée sur l'admin.                                                                                                                                             |
 
 ### Extensions de l'éditeur (nœuds propres à votre application)
 
@@ -57,7 +60,7 @@ Si votre contenu contient des nœuds que l'éditeur ne connaît pas par défaut,
 // <module>/<Module>Body.tsx — export par défaut, pour React.lazy
 const EXTENSIONS = [MyNodeView(MyRenderer)]; // créées une seule fois
 
-export default function BlogBody({ content }: RichContentBodyProps) {
+export default function BlogBody({ content }: RichContentBodyComponentProps) {
   return (
     <RichContentBody
       content={content}
@@ -72,6 +75,7 @@ const BlogBody = lazy(() => import('./BlogBody'));
 <RichContent content={body.content} Body={BlogBody} />;
 ```
 
+- `RichContent` n'accepte pas d'`extensions` : le type l'interdit, pour qu'elles ne soient déclarées que dans un fichier chargé en lazy.
 - **N'importez jamais `@edifice.io/react/editor` (hors `import type`) depuis `<Module>Content.tsx`** : tout l'éditeur repasserait dans le bundle principal. Seuls les fichiers chargés en lazy peuvent l'importer. Vérifiez avec `pnpm build` : l'éditeur reste dans le chunk partagé `RichContentBody-*.js`, votre `<Module>Body-*.js` ne pèse que quelques Ko et le chunk principal `index-*.js` ne grossit pas.
 - **`namespaces` : les traductions lues par vos extensions.** Les rendus de nœuds Edifice lisent souvent leurs libellés dans le namespace i18n de leur application (le bouton d'historique de la Messagerie lit `conversation`), que l'admin ne charge pas. S'ils le chargent eux-mêmes, depuis l'intérieur de l'éditeur, l'éditeur se suspend et se recrée en boucle : **la page gèle**, sans erreur. Listez ces namespaces : ils sont chargés avant le montage de l'éditeur.
 - **Un nœud inconnu de l'éditeur peut vider tout le document** (tiptap avertit dans la console et peut afficher un document vide, sans autre erreur). Déclarez toutes les extensions qu'utilise l'éditeur de votre application, et vérifiez le rendu sur une vraie copie.

@@ -1,8 +1,15 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { render, screen } from '~/mocks/setup';
 import { type Case } from '~/models';
 import { ReportContent } from './ReportContent';
+
+// The real editor needs a browser layout engine
+vi.mock('@edifice.io/react/editor', () => ({
+  Editor: () => <div data-testid="editor-stub" />,
+  ConversationHistoryNodeView: vi.fn(),
+  ConversationHistoryRenderer: vi.fn(),
+}));
 
 const buildCase = (overrides: Partial<Case> = {}): Case => ({
   id: 'case-1',
@@ -73,5 +80,51 @@ describe('ReportContent', () => {
     expect(
       await screen.findByTestId('reports-content-module'),
     ).toHaveTextContent('wiki');
+  });
+
+  it.each([
+    ['missing', null],
+    ['empty', {}],
+  ])('says that no copy is available when it is %s', async (_, body) => {
+    render(<ReportContent reportCase={buildCase({ body: body as never })} />);
+
+    expect(
+      await screen.findByText(
+        "Aucune copie du contenu n'est disponible pour ce signalement.",
+      ),
+    ).toHaveAttribute('data-testid', 'reports-content-unavailable');
+    expect(screen.queryByTestId('reports-content-raw')).not.toBeInTheDocument();
+  });
+
+  it('hides the saved line when the case date is invalid', async () => {
+    render(<ReportContent reportCase={buildCase({ createdAt: '' })} />);
+
+    await screen.findByText('Copie du contenu au moment du signalement');
+    expect(
+      screen.queryByTestId('reports-content-saved-at'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('renders a conversation copy with the conversation renderer', async () => {
+    render(
+      <ReportContent
+        reportCase={buildCase({
+          module: 'conversation',
+          title: 'Devoirs',
+          body: {
+            body: { type: 'doc', content: [] },
+            metadata: { from: { id: 'u-001', displayName: 'MOREL Alex' } },
+          },
+        })}
+      />,
+    );
+
+    expect(await screen.findByTestId('editor-stub')).toBeInTheDocument();
+    expect(screen.getByTestId('reports-content-subject')).toHaveTextContent(
+      'Devoirs',
+    );
+    expect(screen.getByTestId('reports-content-module')).toHaveTextContent(
+      'conversation',
+    );
   });
 });

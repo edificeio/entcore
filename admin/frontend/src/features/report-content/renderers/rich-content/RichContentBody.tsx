@@ -40,6 +40,8 @@ export default function RichContentBody({
         '& img, & video': { maxWidth: '100%', height: 'auto' },
         '& ul, & ol': { pl: 3 },
         '& table': { borderCollapse: 'collapse', maxWidth: '100%' },
+        // A wide table scrolls inside the copy instead of widening the page
+        '& .tableWrapper': { overflowX: 'auto' },
         '& td, & th': {
           border: `1px solid ${theme.palette.divider}`,
           p: 1,
@@ -52,8 +54,16 @@ export default function RichContentBody({
         // Quoted history of a conversation reply (Edifice editor node), folded
         // by its toggle button: mirrors the Edifice CSS so the reported text
         // stays apart from what it quotes
-        '& .conversation-history': { height: 0, overflow: 'hidden' },
-        '& .conversation-history.show': { height: 'auto' },
+        // (hidden from assistive technologies and the keyboard too while folded)
+        '& .conversation-history': {
+          height: 0,
+          overflow: 'hidden',
+          visibility: 'hidden',
+        },
+        '& .conversation-history.show': {
+          height: 'auto',
+          visibility: 'visible',
+        },
         '& .conversation-history-body': {
           ml: 1.5,
           mt: 0.5,
