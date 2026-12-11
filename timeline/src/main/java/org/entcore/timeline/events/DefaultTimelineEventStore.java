@@ -98,7 +98,7 @@ public class DefaultTimelineEventStore implements TimelineEventStore {
 		final JsonObject keys = new JsonObject().put("_id", 1).put("recipients.userId", 1);
 		mongo.find(timelineCollection, new JsonObject().put("moderationUri", moderationUri), null, keys, found -> {
 			final JsonObject body = found.body();
-			if (!"ok".equals(body.getString("status"))) {
+			if (!MongoDb.isOk(body)) {
 				result.handle(body);
 				return;
 			}
