@@ -299,7 +299,7 @@ public class CachedTimelineEventStore implements TimelineEventStore {
             handler.handle(null);
             return;
         }
-        final JsonObject keys = new JsonObject().put("_id", 1).put("recipients", 1);
+        final JsonObject keys = new JsonObject().put("_id", 1).put("recipients.userId", 1);
         mongo.find(DefaultTimelineEventStore.TIMELINE_COLLECTION, MongoQueryBuilder.build(Filters.eq(field, value)),
                 null, keys, message -> {
             handler.handle(null);

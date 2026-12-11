@@ -69,12 +69,19 @@ public class Timeline extends BaseServer {
 				.onComplete(startPromise);
 	}
 
+	/** Stops the broker listener first; its failure is logged and does not prevent the module from stopping. */
 	@Override
 	public void stop(final Promise<Void> promise) throws Exception {
-		if (brokerListener != null) {
-			brokerListener.stop().onFailure(err -> log.error("Failed to stop the timeline broker listener", err));
-		}
-		super.stop(promise);
+		final Future<Void> listenerStopped = brokerListener == null ? Future.succeededFuture() : brokerListener.stop()
+				.onFailure(err -> log.error("Failed to stop the timeline broker listener", err))
+				.recover(err -> Future.succeededFuture());
+		listenerStopped.onComplete(ar -> {
+			try {
+				super.stop(promise);
+			} catch (Exception e) {
+				promise.tryFail(e);
+			}
+		});
 	}
 
 	public Future<Void> initTimeline(final Map<String, Object> timelineMap) {
@@ -129,11 +136,12 @@ public class Timeline extends BaseServer {
 		final CustomizeController customizeController = new CustomizeController();
 		addController(customizeController);
 		
-		addController(timelineController)
-				.onSuccess( h -> {
+		final Future<Void> brokerStarted = addController(timelineController)
+				.compose(server -> {
 					brokerListener = new TimelineBrokerListenerImpl(vertx, timelineController.getStore());
-					brokerListener.start().onFailure(err -> log.error("Could not start the timeline broker listener", err));
-				});
+					return brokerListener.start();
+				})
+				.onFailure(err -> log.error("Could not start the timeline broker listener", err));
 
 		PeriodicTimelineMailerService periodicTimelineMailerService = new PeriodicTimelineMailerService(vertx, config);
 		periodicTimelineMailerService.setConfigService(configService);
@@ -165,7 +173,7 @@ public class Timeline extends BaseServer {
 				log.error("Invalid cron expression.", e);
 			}
 		}
-		return Future.succeededFuture();
+		return brokerStarted;
 	}
 
 	private void updateRegisteredNotificationsCache(final Map<String, String> registeredNotificationsCache) {
