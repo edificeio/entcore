@@ -16,18 +16,12 @@ import org.entcore.common.sql.SqlResult;
 import org.entcore.common.storage.Storage;
 import org.entcore.common.user.UserInfos;
 import org.entcore.common.utils.Config;
+import org.entcore.common.utils.DateUtils;
 import org.entcore.conversation.service.ConversationService;
 import org.entcore.conversation.util.EmbeddedDocuments;
 import org.entcore.conversation.util.QuotaUtil;
 
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -58,7 +52,7 @@ public class ModerationBrokerListenerImpl extends ModerationEventBrokerListener 
      */
     private static final String COPY_QUERY =
             "SELECT m.subject, m.body, m.language, m.\"from\", m.\"fromName\", m.\"to\", m.\"toName\", m.cc, m.\"ccName\", " +
-            "m.cci, m.\"cciName\", m.\"displayNames\", " +
+            "m.cci, m.\"cciName\", m.\"displayNames\", m.date, " +
             "encode(sha256(convert_to(coalesce(m.body, ''), 'UTF8')), 'hex') AS hash " +
             "FROM conversation.messages m WHERE m.id = ?";
     /** Attachments of the message, whoever's box they are in : their id is the id of the stored file. */
@@ -247,6 +241,7 @@ public class ModerationBrokerListenerImpl extends ModerationEventBrokerListener 
                                 metadata.put("to", message.getJsonObject("to"));
                                 metadata.put("cc", message.getJsonObject("cc"));
                                 metadata.put("cci", message.getJsonObject("cci"));
+                                metadata.put("sendingDate", DateUtils.formatUtcDateTime(message.getLong("date", 0L)));
                                 return new CopyResourceResponse(new Resource(path, message.getString("hash")),
                                         message.getString("subject"), metadata, files.body.getMap(),
                                         files.attachments, structureIds(author),
