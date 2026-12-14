@@ -4,12 +4,12 @@ import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
 import Grid from '@mui/material/Grid';
 import Stack from '@mui/material/Stack';
-import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import visuallyHidden from '@mui/utils/visuallyHidden';
 import { Navigate, Link as RouterLink } from 'react-router-dom';
 
 import { ReportCaseCard } from '~/components/ReportCaseCard';
+import { TextareaWithCounter } from '~/components/TextareaWithCounter';
 import { useI18n } from '~/hooks/useI18n';
 import { DecisionOptions } from './DecisionOptions';
 import { LeaveProcessDialog } from './LeaveProcessDialog';
@@ -18,6 +18,8 @@ import { useReportCaseProcess } from './useReportCaseProcess';
 
 /** Id of the "Décision" heading, which labels the radio group. */
 const DECISION_TITLE_ID = 'report-case-process-decision-title';
+/** Longest internal note the backend accepts. */
+const NOTE_MAX_LENGTH = 250;
 
 export interface ReportCaseProcessProps {
   caseId: string;
@@ -116,13 +118,13 @@ export function ReportCaseProcess({
               </Typography>
               {/* Only the internal note for now; messages to users come later */}
               {decision && (
-                <TextField
+                <TextareaWithCounter
                   label={t('reports.process.note.label')}
                   placeholder={t('reports.process.note.placeholder')}
                   helperText={t('reports.process.note.help')}
                   value={note}
-                  onChange={(event) => setNote(event.target.value)}
-                  multiline
+                  onChange={setNote}
+                  maxLength={NOTE_MAX_LENGTH}
                   minRows={2}
                   fullWidth
                   sx={{ mt: 3 }}
