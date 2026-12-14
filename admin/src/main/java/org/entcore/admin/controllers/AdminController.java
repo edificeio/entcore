@@ -71,7 +71,7 @@ public class AdminController extends BaseController {
 	}
 
 	@Get(value = "/fake-moderation-feature")
-	@SecuredAction(type = ActionType.WORKFLOW, value = "moderation.user.create.feature")
+	@SecuredAction(type = ActionType.WORKFLOW, value = "moderation.user.create.feature", right = "admin.moderation.report")
 	public void fakeModerationFeature(HttpServerRequest request) {
 		render(request, new JsonObject());
 	}
