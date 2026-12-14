@@ -12,7 +12,10 @@
   },
   "include": [
     "it/scenarios/feeder/**/*.ts",
-    "it/scenarios/directory/_aaf-*.ts"
+    "it/scenarios/directory/_aaf-*.ts",
+    "it/scenarios/workspace/_workspace.ts",
+    "it/scenarios/workspace/non-regression-*.ts",
+    "types/*.d.ts"
   ],
   "exclude": [
     "it/scenarios/feeder/**/*.test.ts"
