@@ -59,7 +59,7 @@ describe('ReportContent', () => {
     // The time depends on the time zone the tests run in: not asserted
     expect(
       await screen.findByText(
-        /^Copie enregistrée le 28\/09\/2026 à \d{2}:\d{2}$/,
+        /^Copie enregistrée le 28\/09\/2026 \d{2}:\d{2}$/,
       ),
     ).toHaveAttribute('data-testid', 'reports-content-saved-at');
   });

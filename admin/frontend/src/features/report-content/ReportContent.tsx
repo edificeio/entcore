@@ -32,11 +32,11 @@ export interface ReportContentProps {
 /** Copy of the reported content, as it was when it was first reported. */
 export function ReportContent({ reportCase }: ReportContentProps) {
   const { t, common_t } = useI18n();
-  const { formatDate } = useDate();
+  const { formatRawDateTime } = useDate();
   const Icon = MODULE_ICONS[reportCase.module];
   const Renderer = CONTENT_RENDERERS[reportCase.module] ?? RawContent;
-  // Same parser as the display: empty when the date cannot be read
-  const savedDate = formatDate(reportCase.createdAt, 'DD/MM/YYYY');
+  // Empty when the date cannot be read
+  const savedAt = formatRawDateTime(reportCase.createdAt);
 
   return (
     <Stack spacing={3}>
@@ -100,13 +100,10 @@ export function ReportContent({ reportCase }: ReportContentProps) {
         </Stack>
       </Paper>
 
-      {/* An invalid date would read "Copie enregistrée le  à " */}
-      {savedDate && (
+      {/* An invalid date would read "Copie enregistrée le " */}
+      {savedAt && (
         <Typography variant="body1" data-testid="reports-content-saved-at">
-          {t('reports.detail.content.savedAt', {
-            date: savedDate,
-            time: formatDate(reportCase.createdAt, 'HH:mm'),
-          })}
+          {t('reports.detail.content.savedAt', { date: savedAt })}
         </Typography>
       )}
     </Stack>

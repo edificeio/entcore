@@ -106,7 +106,10 @@ const historyDecisions = (n: number, status: Status): Decision[] => {
  * Copy of a reply, as the conversation module sends it: the sender name is
  * missing, as observed on the recette, and the quoted history follows the text.
  */
-const conversationBody = (authorId: string): JsonObject => ({
+const conversationBody = (
+  authorId: string,
+  sendingDate: string,
+): JsonObject => ({
   body: {
     type: 'doc',
     content: [
@@ -128,6 +131,7 @@ const conversationBody = (authorId: string): JsonObject => ({
   },
   metadata: {
     from: { id: authorId, displayName: null },
+    sendingDate,
     to: {
       users: [{ id: 'r-001', displayName: 'NOKA Louis' }],
       groups: [{ id: 'g-001', name: 'Classe 6eA' }],
@@ -160,7 +164,7 @@ const buildCase = (n: number): Case => {
     references: `${source.module.toUpperCase()}-${String(n).padStart(3, '0')}`,
     body:
       source.module === 'conversation'
-        ? conversationBody(author.id)
+        ? conversationBody(author.id, isoDate(n + 1))
         : { type: 'doc', content: [{ type: 'text', text: 'Contenu signalé' }] },
     reports: Array.from({ length: reportsCount }, (_, i) => {
       const reporter = REPORTERS[(n + i) % REPORTERS.length];

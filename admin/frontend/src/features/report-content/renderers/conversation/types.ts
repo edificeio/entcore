@@ -25,6 +25,8 @@ export interface ConversationBody {
   /** Missing or malformed: read as no metadata. */
   metadata?: {
     from?: ConversationUser;
+    /** When the message was sent, ISO 8601 in UTC. */
+    sendingDate?: string;
     to?: ConversationRecipients;
     cc?: ConversationRecipients;
     cci?: ConversationRecipients;

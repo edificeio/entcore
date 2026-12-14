@@ -28,6 +28,8 @@ const buildBody = (metadata: JsonObject = {}): JsonObject => ({
   body: TIPTAP_BODY,
   metadata: {
     from: { id: 'u-001', displayName: 'MOREL Alex' },
+    // Midday UTC: the same day in every timezone of the test runners
+    sendingDate: '2026-09-28T11:54:00.000Z',
     to: {
       users: [{ id: 'u-002', displayName: 'Léa Martin' }],
       groups: [{ id: 'g-1', name: 'Classe 6eA' }],
@@ -72,6 +74,43 @@ describe('ConversationContent', () => {
     expect(screen.getByTestId('reports-content-sender')).toHaveTextContent(
       'MOREL Alex',
     );
+  });
+
+  it('shows when the message was sent', async () => {
+    renderContent();
+
+    const date = await screen.findByTestId('reports-content-sending-date');
+    // The time depends on the timezone of the runner
+    expect(date).toHaveTextContent(/^28 septembre 2026 à \d{2}:54$/);
+    expect(date).toHaveAttribute('datetime', '2026-09-28T11:54:00.000Z');
+  });
+
+  it('hides the sending date of copies made before it was recorded', async () => {
+    const body = buildBody();
+    delete (body.metadata as JsonObject).sendingDate;
+    renderContent(buildCase(body));
+
+    await screen.findByText('À : Léa Martin, Classe 6eA');
+    expect(
+      screen.queryByTestId('reports-content-sending-date'),
+    ).not.toBeInTheDocument();
+    expect(await screen.findByTestId('editor-stub')).toHaveTextContent(
+      'touloulou',
+    );
+  });
+
+  it.each([
+    ['null', null],
+    ['empty', ''],
+    ['invalid', 'not a date'],
+    ['not a string', 1_790_000_000_000],
+  ])('hides the sending date when it is %s', async (_, sendingDate) => {
+    renderContent(buildCase(buildBody({ sendingDate })));
+
+    await screen.findByText('À : Léa Martin, Classe 6eA');
+    expect(
+      screen.queryByTestId('reports-content-sending-date'),
+    ).not.toBeInTheDocument();
   });
 
   it('falls back to the case author when the sender has no display name', async () => {

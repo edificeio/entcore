@@ -1,6 +1,7 @@
 import { lazy } from 'react';
 
-import { useDirectory } from '@edifice.io/react';
+import { useDate, useDirectory } from '@edifice.io/react';
+import Box from '@mui/material/Box';
 import Avatar from '@mui/material/Avatar';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
@@ -27,6 +28,7 @@ const RECIPIENT_FIELDS = ['to', 'cc', 'cci'] as const;
 export const ConversationContent = ({ reportCase }: ContentRendererProps) => {
   const { t } = useI18n();
   const { getAvatarURL } = useDirectory();
+  const { formatLongDateTime } = useDate();
   const body = reportCase.body;
 
   // Unexpected shape: still show what was copied
@@ -42,6 +44,11 @@ export const ConversationContent = ({ reportCase }: ContentRendererProps) => {
     from?.displayName ||
     reportCase.authorDisplayName ||
     t('reports.detail.content.conversation.unknownSender');
+  // UTC in the copy, shown in the local time of the moderator. Copies made
+  // before the field existed have none: the date is then left out.
+  const sendingDate =
+    typeof metadata.sendingDate === 'string' ? metadata.sendingDate : '';
+  const sentAt = sendingDate ? formatLongDateTime(sendingDate) : '';
 
   return (
     <Stack spacing={4}>
@@ -66,11 +73,31 @@ export const ConversationContent = ({ reportCase }: ContentRendererProps) => {
           alt=""
           sx={{ width: AVATAR_SIZE, height: AVATAR_SIZE }}
         />
-        <Stack spacing={0.5} sx={{ minWidth: 0 }}>
-          <Typography variant="body1" data-testid="reports-content-sender">
-            {/* The copy may lack the sender name: the case knows its author */}
-            {senderName}
-          </Typography>
+        <Stack spacing={0.5} sx={{ minWidth: 0, flex: 1 }}>
+          <Box
+            sx={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              justifyContent: 'space-between',
+              columnGap: 2,
+            }}
+          >
+            <Typography variant="body1" data-testid="reports-content-sender">
+              {/* The copy may lack the sender name: the case knows its author */}
+              {senderName}
+            </Typography>
+            {sentAt ? (
+              <Typography
+                component="time"
+                variant="body1"
+                dateTime={sendingDate}
+                data-testid="reports-content-sending-date"
+                sx={{ whiteSpace: 'nowrap' }}
+              >
+                {sentAt}
+              </Typography>
+            ) : null}
+          </Box>
           {RECIPIENT_FIELDS.map((field) => {
             const names = recipientNames(metadata[field]);
             return names.length > 0 ? (
