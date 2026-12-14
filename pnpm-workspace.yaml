@@ -22,14 +22,14 @@ catalog:
   '@edifice.io/react': develop-enabling
   '@edifice.io/tiptap-extensions': develop-enabling
   '@edifice.io/utilities': develop-enabling
-  entcore: develop-enabling
+  entcore: dev
   entcore-generic-icons: https://github.com/edificeio/generic-icons.git
-  entcore-toolkit: develop-enabling
-  ngx-ode-core: develop-enabling
-  ngx-ode-sijil: develop-enabling
-  ngx-ode-ui: develop-enabling
-  ode-ngjs-front: develop-enabling
-  ode-ts-client: develop-enabling
+  entcore-toolkit: dev
+  ngx-ode-core: dev
+  ngx-ode-sijil: dev
+  ngx-ode-ui: dev
+  ode-ngjs-front: dev
+  ode-ts-client: dev
 
 # Third-party tooling shared by the 5 React frontends (`catalog:react-fronts`),
 # kept apart from the internal dependencies above, which the release tooling
