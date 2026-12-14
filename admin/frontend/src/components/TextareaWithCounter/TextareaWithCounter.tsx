@@ -42,7 +42,13 @@ export const TextareaWithCounter = ({
     }
     slotProps={{
       ...slotProps,
-      htmlInput: { ...slotProps?.htmlInput, maxLength },
+      // MUI also accepts slot props as a function of the owner state
+      htmlInput: (ownerState) => ({
+        ...(typeof slotProps?.htmlInput === 'function'
+          ? slotProps.htmlInput(ownerState)
+          : slotProps?.htmlInput),
+        maxLength,
+      }),
     }}
   />
 );

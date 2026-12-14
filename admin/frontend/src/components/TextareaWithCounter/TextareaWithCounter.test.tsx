@@ -42,4 +42,19 @@ describe('TextareaWithCounter', () => {
       await screen.findByRole('textbox', { name: 'Note' }),
     ).toHaveAttribute('maxlength', '250');
   });
+
+  it('keeps the input slot props of the caller, even given as a function', async () => {
+    render(
+      <TextareaWithCounter
+        label="Note"
+        value=""
+        onChange={() => {}}
+        maxLength={250}
+        slotProps={{ htmlInput: () => ({ 'data-testid': 'note-input' }) }}
+      />,
+    );
+
+    const field = await screen.findByTestId('note-input');
+    expect(field).toHaveAttribute('maxlength', '250');
+  });
 });

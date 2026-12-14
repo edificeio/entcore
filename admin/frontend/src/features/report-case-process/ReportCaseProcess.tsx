@@ -18,7 +18,7 @@ import { useReportCaseProcess } from './useReportCaseProcess';
 
 /** Id of the "Décision" heading, which labels the radio group. */
 const DECISION_TITLE_ID = 'report-case-process-decision-title';
-/** Longest internal note the backend accepts. */
+/** Longest internal note the ticket allows; the decisions API does not check it. */
 const NOTE_MAX_LENGTH = 250;
 
 export interface ReportCaseProcessProps {
