@@ -352,7 +352,7 @@ public class ModerationBrokerListenerImplTest {
         // No usermessages row : the copy must not depend on the box of whoever reported the message.
         raw("INSERT INTO conversation.messages (id, subject, body, \"from\", \"fromName\", \"to\", cc, cci, \"displayNames\", language, state, date) VALUES "
                 + "('" + COPIED_MESSAGE + "', 'Reported', '" + COPIED_BODY + "', '" + OWNER + "', 'Owner Name', "
-                + "'[\"" + STRANGER + "\", \"" + GROUP + "\"]', '[]', '[\"" + HIDDEN_RECIPIENT + "\"]', '" + displayNames + "', 'fr', 'SENT', 1)")
+                + "'[\"" + STRANGER + "\", \"" + GROUP + "\"]', '[]', '[\"" + HIDDEN_RECIPIENT + "\"]', '" + displayNames + "', 'fr', 'SENT', 1765445400123)")
             .compose(v -> listener.onCopyResource(copy("/conversation/messages/" + COPIED_MESSAGE)))
             .compose(response -> {
                 context.assertEquals("/conversation/messages/" + COPIED_MESSAGE, response.getResource().getPath());
@@ -385,6 +385,8 @@ public class ModerationBrokerListenerImplTest {
                 final JsonObject cci = (JsonObject) response.getMetadata().get("cci");
                 context.assertEquals(HIDDEN_RECIPIENT, cci.getJsonArray("users").getJsonObject(0).getString("id"),
                         "Read as its sender, the copy keeps the cci recipients");
+                context.assertEquals("2025-12-11T09:30:00.123Z", response.getMetadata().get("sendingDate"),
+                        "Sending date of the message, ISO 8601 in UTC");
                 // Same version as the one listed to moderation, so that it can tell whether the message changed.
                 return listener.onResourcesVersions(versions("/conversation/messages/" + COPIED_MESSAGE))
                         .map(versions -> byPath(versions).get("/conversation/messages/" + COPIED_MESSAGE));
