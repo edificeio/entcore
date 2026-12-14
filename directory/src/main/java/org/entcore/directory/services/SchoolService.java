@@ -83,6 +83,18 @@ public interface SchoolService {
 	
 	void userList(String structureId, boolean listRemovedUsersInsteadOfNormalUsers, boolean isAdmc, Handler<Either<String, JsonArray>> handler);
 
+	/**
+	 * Lists, page by page, the users created by an AAF import (sources AAF and AAF1D) on a given day,
+	 * in the structure and all its sub-structures.
+	 *
+	 * @param structureId the root structure
+	 * @param date the creation day, formatted as yyyy-MM-dd
+	 * @param offset index of the first user returned
+	 * @param limit maximum number of users returned
+	 * @return {@code {total, offset, limit, users: [{id, displayName, firstName, lastName, type, structures: [{id, name}]}]}}
+	 */
+	Future<JsonObject> listAafUsersCreatedAt(String structureId, String date, int offset, int limit);
+
 	void blockUsers(String structureId, String profile, boolean block, boolean isAdmc, Handler<JsonObject> handler);
 
 	void searchCriteria(List<String> structures, boolean getClassesForMonoEtabOnly, Handler<Either<String, JsonObject>> handler);

@@ -1,0 +1,27 @@
+.aaf-users-date {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.aaf-users-count {
+  margin-left: auto;
+}
+
+.aaf-users-empty {
+  font-style: italic;
+  margin: 12px 0;
+}
+
+.aaf-users-table {
+  width: 100%;
+}
+
+.aaf-users-row {
+  cursor: pointer;
+
+  &:hover {
+    background-color: rgba(0, 0, 0, 0.04);
+  }
+}

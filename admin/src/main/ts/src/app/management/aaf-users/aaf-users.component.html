@@ -1,0 +1,49 @@
+<div class="container has-shadow aaf-users">
+  <h2>
+    <s5l>management.aaf.users.title</s5l>
+  </h2>
+  <p>
+    <s5l>management.aaf.users.description</s5l>
+  </p>
+
+  <div class="aaf-users-date">
+    <label><s5l>management.aaf.users.date</s5l></label>
+    <ode-date-picker [ngModel]="date"
+                     (ngModelChange)="onDateChange($event)"
+                     data-testid="aaf-users-date"></ode-date-picker>
+    <strong class="badge aaf-users-count">
+      {{ total }} {{ 'management.aaf.users.count' | translate:{count: total} }}
+    </strong>
+  </div>
+
+  <div class="aaf-users-empty" *ngIf="!loading && users.length === 0">
+    <s5l>management.aaf.users.empty</s5l>
+  </div>
+
+  <table mat-table [dataSource]="users" class="aaf-users-table" [hidden]="users.length === 0">
+    <ng-container matColumnDef="displayName">
+      <th mat-header-cell *matHeaderCellDef><s5l>management.aaf.users.table.displayName</s5l></th>
+      <td mat-cell *matCellDef="let user">{{ user.displayName }}</td>
+    </ng-container>
+    <ng-container matColumnDef="type">
+      <th mat-header-cell *matHeaderCellDef><s5l>management.aaf.users.table.profile</s5l></th>
+      <td mat-cell *matCellDef="let user"><i class="profile" [ngClass]="user.type">{{ user.type | translate }}</i></td>
+    </ng-container>
+    <ng-container matColumnDef="structures">
+      <th mat-header-cell *matHeaderCellDef><s5l>management.aaf.users.table.structures</s5l></th>
+      <td mat-cell *matCellDef="let user">{{ structureNames(user) || '-' }}</td>
+    </ng-container>
+    <tr mat-header-row *matHeaderRowDef="columns"></tr>
+    <tr mat-row *matRowDef="let user; columns: columns"
+        class="aaf-users-row"
+        (click)="openUser(user)"
+        [attr.data-testid]="'aaf-users-row-' + user.id"></tr>
+  </table>
+
+  <mat-paginator [hidden]="total <= pageSize"
+                 [length]="total"
+                 [pageSize]="pageSize"
+                 [pageIndex]="pageIndex"
+                 [hidePageSize]="true"
+                 (page)="onPage($event)"></mat-paginator>
+</div>

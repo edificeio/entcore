@@ -49,6 +49,7 @@ import { StructureUserPositionsComponent } from './structure-user-positions/stru
 import { SharedModule } from '../_shared/shared.module';
 import { ConfigResolver } from '../core/resolvers/config.resolver';
 import { RenewalCodeComponent } from './renewal-code/renewal-code.component';
+import { AafUsersComponent } from './aaf-users/aaf-users.component';
 import {CommunicationRulesService} from "../communication/communication-rules.service";
 
 @NgModule({
@@ -104,6 +105,7 @@ import {CommunicationRulesService} from "../communication/communication-rules.se
         StructureUserPositionsComponent,
         StructureUserPositionComponent,
         RenewalCodeComponent,
+        AafUsersComponent,
     ],
     exports: [
         RouterModule

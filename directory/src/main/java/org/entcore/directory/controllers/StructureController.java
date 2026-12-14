@@ -58,6 +58,7 @@ import org.entcore.directory.security.AdminStructureFilter;
 import org.entcore.directory.security.AnyAdminOfUser;
 import org.entcore.directory.services.MassMailService;
 import org.entcore.directory.services.SchoolService;
+import org.entcore.directory.util.CreatedUsersParams;
 import org.vertx.java.core.http.RouteMatcher;
 
 import javax.xml.bind.JAXBContext;
@@ -708,6 +709,26 @@ public class StructureController extends BaseController {
 				unauthorized(request, "invalid.user");
 			}
 		});
+	}
+
+	@Get("/structure/:id/date/users")
+	@SecuredAction(type = ActionType.RESOURCE, value = "")
+	@ResourceFilter(SuperAdminFilter.class)
+	@MfaProtected()
+	public void listAafUsersCreatedAt(HttpServerRequest request) {
+		final String structureId = request.params().get("id");
+		final String date = request.params().get("date");
+		final String offset = request.params().get("offset");
+		final String limit = request.params().get("limit");
+		final String error = CreatedUsersParams.validate(date, offset, limit);
+		if (error != null) {
+			badRequest(request, error);
+			return;
+		}
+		this.structureService.listAafUsersCreatedAt(structureId, date,
+				CreatedUsersParams.parseOffset(offset), CreatedUsersParams.parseLimit(limit))
+				.onSuccess(page -> renderJson(request, page))
+				.onFailure(th -> renderError(request, new JsonObject().put("error", "list.aaf.users.cantload")));
 	}
 
 	@Get("/structure/:id/removedUsers")
