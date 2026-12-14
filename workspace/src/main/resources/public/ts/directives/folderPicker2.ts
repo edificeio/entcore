@@ -178,6 +178,11 @@ export const folderPicker2 = ng.directive("folderPicker2", [
             .map((source) => (source as any).parentId as string | null),
         );
 
+        const sourceFileIds: string[] = (scope.folderProps.sources || [])
+          .filter((source) => source.action === "copy-from-file" || source.action === "move-from-file")
+          .map((source) => (source as FolderPickerSourceFile).fileId)
+          .filter((fileId) => !!fileId);
+
         const canSelect = function (folder: models.Element | SyncDocument | GoogleDriveDocument) {
           // Synthetic label node (see setupCopyProps's ownerWrapper) grouping the owner trees under
           // "Mon espace personnel" — navigation/expand only, not a real folder to export/move into.
@@ -191,7 +196,10 @@ export const folderPicker2 = ng.directive("folderPicker2", [
             if ((folder as models.Tree).filter) {
               return (folder as models.Tree).filter == "owner";
             } else {
-              return true;
+              // Same rule as the legacy folderPicker: a "Partagés avec moi" sub-folder is a valid
+              // destination only with the contrib right, and never the moved/copied folder itself
+              // or one of its descendants.
+              return folder.canCopyFileIdsInto(sourceFileIds);
             }
           } else if (folder instanceof SyncDocument) {
             // isRootGroup: synthetic "Nextcloud" label node wrapping "Mes documents"/"Corbeille"
