@@ -44,6 +44,44 @@ describe('sanitizeContent', () => {
     );
   });
 
+  it('cleans the URLs nested in attributes, such as attachment links', () => {
+    const attachments = (...hrefs: string[]) => ({
+      type: 'attachments',
+      attrs: {
+        links: hrefs.map((href, i) => ({
+          href,
+          name: `piece-${i}.pdf`,
+          dataDocumentId: `d-${i}`,
+        })),
+      },
+    });
+
+    expect(
+      sanitizeContent(
+        doc(
+          attachments(
+            '/moderation/api/v1/attachments/5973b006',
+            'javascript:alert(document.domain)',
+          ),
+        ),
+      ),
+    ).toEqual(
+      doc({
+        type: 'attachments',
+        attrs: {
+          links: [
+            {
+              href: '/moderation/api/v1/attachments/5973b006',
+              name: 'piece-0.pdf',
+              dataDocumentId: 'd-0',
+            },
+            { href: null, name: 'piece-1.pdf', dataDocumentId: 'd-1' },
+          ],
+        },
+      }),
+    );
+  });
+
   it('drops the data URLs of frames and their style', () => {
     expect(
       sanitizeContent(

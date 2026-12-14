@@ -30,14 +30,25 @@ const sanitizeAttrs = (
   const clean: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(attrs)) {
     if (inFrame && key === 'style') continue;
-    clean[key] =
-      URL_ATTRIBUTES.has(key) &&
-      typeof value === 'string' &&
-      !isSafeUrl(value, inFrame)
-        ? null
-        : value;
+    clean[key] = sanitizeAttr(key, value, inFrame);
   }
   return clean;
+};
+
+/** An attribute value; URLs may be nested (e.g. `links[].href` of `attachments`). */
+const sanitizeAttr = (
+  key: string,
+  value: unknown,
+  inFrame: boolean,
+): unknown => {
+  if (Array.isArray(value))
+    return value.map((item) => sanitizeAttr(key, item, inFrame));
+  if (isObject(value)) return sanitizeAttrs(value, inFrame);
+  return URL_ATTRIBUTES.has(key) &&
+    typeof value === 'string' &&
+    !isSafeUrl(value, inFrame)
+    ? null
+    : value;
 };
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
