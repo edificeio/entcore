@@ -32,6 +32,7 @@ export class ManagementRootComponent extends OdeComponent implements OnInit, OnD
         { label: "management.structure.user-position.tab", view: "positions", active: "positions", testId: "management-tabs-user-position-button" },
         { label: "management.structure.notification.schedules.tab", view: "notification-schedules", active: "notification-schedules", testId: "management-tabs-notification-schedules-button" },
         { label: "management.renewal.code.tab", view: "renewal-code", active: "renewal-code", testId: "management-tabs-renewal-code-button" },
+        { label: "management.aaf.users.tab", view: "aaf-users", active: "aaf-users", testId: "management-tabs-aaf-users-button" },
     ];
 
     private structure: StructureModel;
@@ -61,6 +62,8 @@ export class ManagementRootComponent extends OdeComponent implements OnInit, OnD
         this.userPositionsTabEnable();
         this.renewalCodeTabEnable();
         this.tabEnable("gar", false);
+        // ADMC only: tabEnable removes a tab without right for any non-ADMC user
+        this.tabEnable("aaf-users", false);
         this.changeDetector.markForCheck();
         // Watch selected structure
         this.subscriptions.add(routing.observe(this.route, 'data').subscribe((data: Data) => {

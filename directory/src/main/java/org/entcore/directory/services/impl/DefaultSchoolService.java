@@ -75,6 +75,9 @@ public class DefaultSchoolService implements SchoolService {
 
 	static final String EXCLUDE_ADMC_QUERY_FILTER = " NOT((u)-[:HAS_FUNCTION]->(:Function {externalId:'SUPER_ADMIN'})) ";
 
+	/** Feeder sources of the accounts listed by {@link #listAafUsersCreatedAt}. */
+	private static final List<String> AAF_CREATED_USERS_SOURCES = Arrays.asList("AAF", "AAF1D");
+
 	public DefaultSchoolService(EventBus eventBus) {
 		this.eventBus = eventBus;
 	}
@@ -468,6 +471,72 @@ public class DefaultSchoolService implements SchoolService {
 		}
 		JsonObject params = new JsonObject().put("structureId", structureId);
 		neo.execute(query, params, Neo4jResult.validResultHandler(handler));
+	}
+
+	@Override
+	public Future<JsonObject> listAafUsersCreatedAt(String structureId, String date, String lastName, String firstName,
+													int offset, int limit) {
+		final JsonObject params = new JsonObject()
+				.put("structureId", structureId)
+				.put("date", date)
+				.put("sources", new JsonArray(new ArrayList<>(AAF_CREATED_USERS_SOURCES)))
+				.put("offset", offset)
+				.put("limit", limit);
+
+		final String baseQuery = "MATCH (:Structure {id: {structureId}})<-[:HAS_ATTACHMENT*0..]-(:Structure)<-[:DEPENDS]-(:ProfileGroup)<-[:IN]-(u:User) " +
+						"WHERE u.source IN {sources} AND u.created STARTS WITH {date} ";
+
+		final StringBuilder match = new StringBuilder(baseQuery);
+		// Same normalization as the feeder uses to fill lastNameSearchField / firstNameSearchField
+		final String lastNameSearch = StringUtils.isEmpty(lastName) ? "" : StringValidation.sanitize(lastName);
+		if (!lastNameSearch.isEmpty()) {
+			match.append("AND u.lastNameSearchField STARTS WITH {lastName} ");
+			params.put("lastName", lastNameSearch);
+		}
+		final String firstNameSearch = StringUtils.isEmpty(firstName) ? "" : StringValidation.sanitize(firstName);
+		if (!firstNameSearch.isEmpty()) {
+			match.append("AND u.firstNameSearchField STARTS WITH {firstName} ");
+			params.put("firstName", firstNameSearch);
+		}
+
+		final String countQuery = match + "RETURN count(DISTINCT u) as total";
+		// The page is cut before fetching the structures, so that only the users of the page are expanded.
+		// Ordering on the id after the names keeps the pages stable between two calls.
+		final String listQuery = match +
+				"WITH DISTINCT u " +
+				"ORDER BY u.lastName, u.firstName, u.id " +
+				"SKIP {offset} LIMIT {limit} " +
+				"OPTIONAL MATCH (u)-[:IN]->(:ProfileGroup)-[:DEPENDS]->(s:Structure) " +
+				"WITH u, COLLECT(DISTINCT CASE WHEN s IS NULL THEN NULL ELSE {id: s.id, name: s.name} END) as structures " +
+				"RETURN u.id as id, u.lastName as lastName, u.firstName as firstName, " +
+				"head(u.profiles) as type, structures " +
+				"ORDER BY lastName, firstName, id";
+
+		final Promise<JsonObject> countPromise = Promise.promise();
+		neo.execute(countQuery, params, validUniqueResultHandler(either -> {
+			if (either.isRight()) {
+				countPromise.complete(either.right().getValue());
+			} else {
+				countPromise.fail(either.left().getValue());
+			}
+		}));
+		final Promise<JsonArray> usersPromise = Promise.promise();
+		neo.execute(listQuery, params, validResultHandler(either -> {
+			if (either.isRight()) {
+				usersPromise.complete(either.right().getValue());
+			} else {
+				usersPromise.fail(either.left().getValue());
+			}
+		}));
+
+		return Future.all(countPromise.future(), usersPromise.future())
+				.map(all -> new JsonObject()
+						.put("total", countPromise.future().result().getInteger("total", 0))
+						.put("offset", offset)
+						.put("limit", limit)
+						.put("users", usersPromise.future().result()))
+				.onFailure(th -> log.error("[listAafUsersCreatedAt] Error listing the users created on " + date
+						+ " in structure " + structureId, th));
 	}
 
 	@Override

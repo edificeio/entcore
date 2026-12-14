@@ -29,5 +29,17 @@
     "services.widget.bibliocollege.rss.deleted": "RSS feed deleted.",
     "services.widget.bibliocollege.rss.deleted.title": "Deleted",
     "services.widget.bibliocollege.rss.alreadyAdded": "This RSS feed is already in the list.",
-    "services.widget.bibliocollege.rss.alreadyAdded.title": "Duplicate"
+    "services.widget.bibliocollege.rss.alreadyAdded.title": "Duplicate",
+    "management.aaf.users.count": "user(s)",
+    "management.aaf.users.date": "Creation date",
+    "management.aaf.users.description": "This list shows the users of all the attached structures.",
+    "management.aaf.users.empty": "No user created by the AAF on this date.",
+    "management.aaf.users.error": "Error while loading the users created by the AAF.",
+    "management.aaf.users.search": "Search",
+    "management.aaf.users.tab": "AAF users",
+    "management.aaf.users.table.firstName": "First name",
+    "management.aaf.users.table.lastName": "Last name",
+    "management.aaf.users.table.profile": "Profile",
+    "management.aaf.users.table.structures": "Structures",
+    "management.aaf.users.title": "List of the users created by the AAF on a given date"
 }

@@ -1,0 +1,67 @@
+<div class="container has-shadow aaf-users">
+  <h2>
+    <s5l>management.aaf.users.title</s5l>
+  </h2>
+  <p>
+    <s5l>management.aaf.users.description</s5l>
+  </p>
+
+  <div class="aaf-users-date">
+    <label><s5l>management.aaf.users.date</s5l></label>
+    <ode-date-picker [ngModel]="date"
+                     (ngModelChange)="onDateChange($event)"
+                     data-testid="aaf-users-date"></ode-date-picker>
+    <strong class="badge aaf-users-count">
+      {{ total }} {{ 'management.aaf.users.count' | translate:{count: total} }}
+    </strong>
+  </div>
+
+  <div class="aaf-users-search">
+    <!-- Same name fields as the users list. No debounce, so that the search gets the last typed letters.
+         Enter bubbles up from the fields: the shared form does not submit without its own search button. -->
+    <admin-user-search-input
+      [searchInput]="false"
+      [delay]="0"
+      (onChange)="onSearchTermsChange($event)"
+      (keydown.enter)="search()">
+    </admin-user-search-input>
+    <button type="button" (click)="search()" data-testid="aaf-users-search">
+      <s5l>management.aaf.users.search</s5l>
+    </button>
+  </div>
+
+  <div class="aaf-users-empty" *ngIf="!loading && users.length === 0">
+    <s5l>management.aaf.users.empty</s5l>
+  </div>
+
+  <table mat-table [dataSource]="users" class="aaf-users-table" [hidden]="users.length === 0">
+    <ng-container matColumnDef="lastName">
+      <th mat-header-cell *matHeaderCellDef><s5l>management.aaf.users.table.lastName</s5l></th>
+      <td mat-cell *matCellDef="let user">{{ user.lastName }}</td>
+    </ng-container>
+    <ng-container matColumnDef="firstName">
+      <th mat-header-cell *matHeaderCellDef><s5l>management.aaf.users.table.firstName</s5l></th>
+      <td mat-cell *matCellDef="let user">{{ user.firstName }}</td>
+    </ng-container>
+    <ng-container matColumnDef="type">
+      <th mat-header-cell *matHeaderCellDef><s5l>management.aaf.users.table.profile</s5l></th>
+      <td mat-cell *matCellDef="let user"><i class="profile" [ngClass]="user.type">{{ user.type | translate }}</i></td>
+    </ng-container>
+    <ng-container matColumnDef="structures">
+      <th mat-header-cell *matHeaderCellDef><s5l>management.aaf.users.table.structures</s5l></th>
+      <td mat-cell *matCellDef="let user">{{ structureNames(user) || '-' }}</td>
+    </ng-container>
+    <tr mat-header-row *matHeaderRowDef="columns"></tr>
+    <tr mat-row *matRowDef="let user; columns: columns"
+        class="aaf-users-row"
+        (click)="openUser(user)"
+        [attr.data-testid]="'aaf-users-row-' + user.id"></tr>
+  </table>
+
+  <mat-paginator [hidden]="total <= pageSize"
+                 [length]="total"
+                 [pageSize]="pageSize"
+                 [pageIndex]="pageIndex"
+                 [hidePageSize]="true"
+                 (page)="onPage($event)"></mat-paginator>
+</div>

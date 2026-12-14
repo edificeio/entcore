@@ -20,6 +20,7 @@ import {StructureGarComponent} from './structure-gar/structure-gar.component';
 import { StructureUserPositionsComponent } from './structure-user-positions/structure-user-positions.component';
 import { ConfigResolver } from '../core/resolvers/config.resolver';
 import { RenewalCodeComponent } from './renewal-code/renewal-code.component';
+import { AafUsersComponent } from './aaf-users/aaf-users.component';
 
 export let routes: Routes = [
      {
@@ -121,6 +122,10 @@ export let routes: Routes = [
                 resolve: {
                     config: ConfigResolver
                 }
+            },
+            {
+                path: 'aaf-users',
+                component: AafUsersComponent
             },
             {
                 path: 'positions',
