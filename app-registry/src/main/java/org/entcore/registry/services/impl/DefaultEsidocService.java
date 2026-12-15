@@ -98,7 +98,8 @@ public class DefaultEsidocService implements EsidocService {
     }
 
     /**
-     * e-sidoc response describing the loans of a borrower in a structure, empty when e-sidoc does not know him there.
+     * e-sidoc response describing the loans of a borrower in a structure, empty when e-sidoc does not know him there
+     * or when the structure has no e-sidoc.
      * The responses are cached since the library widget is displayed on the homepage.
      */
     private Future<JsonObject> fetchLoans(String uai, String borrowerId) {
@@ -115,10 +116,10 @@ public class DefaultEsidocService implements EsidocService {
     }
 
     /**
-     * @param retryOnUnauthorized whether to retry once with a new access token when e-sidoc rejects the current one,
-     *                            false on the retry itself to avoid an infinite loop
+     * @param retryOnRejectedToken whether to retry once with a new access token when e-sidoc rejects the current one
+     *                             (401 or 403), false on the retry itself to avoid an infinite loop
      */
-    private Future<JsonObject> requestLoans(String uai, String borrowerId, boolean retryOnUnauthorized) {
+    private Future<JsonObject> requestLoans(String uai, String borrowerId, boolean retryOnRejectedToken) {
         return getAccessToken().compose(token -> httpClient.request(new RequestOptions()
                         .setMethod(HttpMethod.GET)
                         .setAbsoluteURI(apiUrl + EsidocUtils.loansPath(uai, borrowerId))
@@ -128,13 +129,13 @@ public class DefaultEsidocService implements EsidocService {
                         .setIdleTimeout(timeout))
                 .compose(HttpClientRequest::send)
                 .compose(response -> response.body().compose(body -> {
-                    if (response.statusCode() == 401 && retryOnUnauthorized) {
-                        // The token may be revoked before its expiry
+                    if ((response.statusCode() == 401 || response.statusCode() == 403) && retryOnRejectedToken) {
+                        // The token may be revoked before its expiry: e-sidoc then responds 403 "invalid token"
                         invalidateAccessToken(token);
                         return requestLoans(uai, borrowerId, false);
                     }
-                    if (response.statusCode() == 404) {
-                        // e-sidoc does not know the borrower in this structure
+                    if (response.statusCode() == 404 || response.statusCode() == 400) {
+                        // 404: unknown borrower; 400: structure without e-sidoc ("invalid RNE", "interconnexion esidoc/ENT invalide")
                         return Future.succeededFuture(new JsonObject());
                     }
                     if (response.statusCode() != 200) {
