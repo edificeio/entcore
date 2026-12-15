@@ -249,6 +249,7 @@ const defaultHandlers = [
 const coreI18nHandlers = [
   http.get('/i18n', () =>
     HttpResponse.json({
+      'date.long.datetime': 'D MMMM YYYY [à] HH:mm',
       'date.raw.date': 'DD/MM/YYYY',
       'date.raw.datetime': 'DD/MM/YYYY HH:mm',
     }),

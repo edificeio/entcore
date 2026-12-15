@@ -1,22 +1,7 @@
-import { type ComponentType, type SVGProps } from 'react';
-
-import { IconMail } from '@edifice.io/react/icons';
-import {
-  IconActualites,
-  IconBlog,
-  IconWiki,
-} from '@edifice.io/react/icons/apps';
 import Chip from '@mui/material/Chip';
 
 import { useI18n } from '~/hooks/useI18n';
-
-/** Icon of the modules that can report content; other modules get no icon. */
-const MODULE_ICONS: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = {
-  conversation: IconMail,
-  blog: IconBlog,
-  news: IconActualites,
-  wiki: IconWiki,
-};
+import { MODULE_ICONS } from './moduleIcons';
 
 /** Figma material/colors orange/50 and orange/500, not part of the theme palette. */
 const MODULE_CHIP_BACKGROUND = '#FFF3E0';

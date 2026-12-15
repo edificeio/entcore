@@ -153,6 +153,7 @@ export const ReportCaseCard = ({
                   <Link
                     href={adminUserURL(structureId, reportCase.authorId)}
                     data-testid="reports-case-author-link"
+                    target="_top"
                   >
                     {reportCase.authorDisplayName}
                   </Link>
@@ -189,6 +190,7 @@ export const ReportCaseCard = ({
                       <Link
                         href={getUserbookURL(reporterId, 'user')}
                         data-testid="reports-case-reporter-link"
+                        target="_top"
                       >
                         {displayName}
                       </Link>
