@@ -226,6 +226,19 @@ describe('ReportCaseProcess decision', () => {
     ).toBeVisible();
   });
 
+  it('limits the internal note to 250 characters with a counter', async () => {
+    renderProcess();
+
+    await chooseDecision('Conserver le contenu');
+
+    const note = screen.getByRole('textbox', { name: 'Note interne' });
+    expect(note).toHaveAttribute('maxlength', '250');
+    fireEvent.change(note, { target: { value: 'Contenu conforme' } });
+    expect(screen.getByTestId('textarea-with-counter-count')).toHaveTextContent(
+      '16 / 250',
+    );
+  });
+
   it('enables submit once a decision is chosen', async () => {
     renderProcess();
 
