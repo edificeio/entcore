@@ -9,7 +9,7 @@
           [routerLink]="tab.view"
           routerLinkActive="active"
           [attr.data-testid]="tab.testId"
-          *ngIf="!(showMassMessage == false && tab.view == 'massmessage')">
+          *ngIf="!(showMassMessage == false && tab.view == 'massmessage') && !(!showEsidoc && tab.view == 'esidoc')">
     {{ tab.label | translate }}
   </button>
 </ng-container>
