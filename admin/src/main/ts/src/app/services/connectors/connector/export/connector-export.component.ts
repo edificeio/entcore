@@ -23,6 +23,8 @@ import { Profile } from '../../../_shared/services-types';
 export class ConnectorExportComponent extends OdeComponent {
     @Output()
     submit: EventEmitter<{ exportFormat: ExportFormat, profile: string }> = new EventEmitter<{ exportFormat: ExportFormat, profile: string }>();
+    @Output()
+    esidocPush: EventEmitter<Profile> = new EventEmitter<Profile>();
 
     format: ExportFormat;
     formats: ExportFormat[] = [

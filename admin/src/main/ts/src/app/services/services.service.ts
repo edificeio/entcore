@@ -111,6 +111,11 @@ export class ServicesService {
         return `${query}?${queryParams}`;
     }
 
+    public pushEsidoc(structureId: string, profile: Profile): Observable<{ message: string }> {
+        return this.httpClient.post<{ message: string }>(
+            `/directory/export/users/esidoc?structureId=${structureId}&profile=${profile}`, {});
+    }
+
     public uploadPublicImage(image: File | Blob): Observable<WorkspaceDocument> {
         const formData: FormData = new FormData();
         formData.append('file', image);
