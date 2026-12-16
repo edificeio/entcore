@@ -7,43 +7,43 @@ settings:
 catalogs:
   default:
     '@edifice.io/bootstrap':
-      specifier: 2.6.20
+      specifier: develop
       version: 2.6.16-develop-enabling.20261202164918
     '@edifice.io/client':
-      specifier: 2.6.20
+      specifier: develop
       version: 2.6.16-develop-enabling.20261202164918
     '@edifice.io/react':
-      specifier: 2.6.20
+      specifier: develop
       version: 2.6.16-develop-enabling.20261202164918
     '@edifice.io/tiptap-extensions':
-      specifier: 2.6.20
+      specifier: develop
       version: 2.6.16-develop-enabling.20261202164918
     '@edifice.io/utilities':
-      specifier: 2.6.20
+      specifier: develop
       version: 2.6.16-develop-enabling.20261202164918
     entcore:
-      specifier: 4.8.23
+      specifier: dev
       version: 4.8.22-dev.202611181430
     entcore-generic-icons:
       specifier: https://github.com/edificeio/generic-icons.git
       version: 1.5.1
     entcore-toolkit:
-      specifier: 2.0.0
+      specifier: dev
       version: 2.0.0-dev.4
     ngx-ode-core:
-      specifier: 4.9.0
+      specifier: dev
       version: 4.8.0-dev.2
     ngx-ode-sijil:
-      specifier: 4.9.0
+      specifier: dev
       version: 4.8.0-dev.2
     ngx-ode-ui:
-      specifier: 4.9.0
+      specifier: dev
       version: 4.8.0-dev.2
     ode-ngjs-front:
-      specifier: 1.4.32
+      specifier: dev
       version: 1.4.32-dev.202612091248
     ode-ts-client:
-      specifier: 1.2.8
+      specifier: dev
       version: 1.2.8-dev.202611061934
   react-fronts:
     '@types/react':
