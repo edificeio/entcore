@@ -118,6 +118,10 @@ public class DirectoryResourcesProvider implements ResourcesProvider {
 				case "export" :
 					isAdmin(user, true, handler);
 					break;
+				case "pushEsidoc" :
+					// Unlike export, the structure itself must be administered: its UAI receives the directory
+					isAdminOfStructure(request, user, handler);
+					break;
 				case "addGroup" :
 				case "removeGroup" :
 					isAdminOfUserAndGroup(request, user, handler);

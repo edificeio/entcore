@@ -20,6 +20,8 @@ public final class EsidocUtils {
 
     /** Path of the e-sidoc route returning the loans of a borrower, followed by the UAI and the borrower id. */
     private static final String LOANS_PATH = "/utilisateurs_externe/prets/edifice/";
+    /** Path of the e-sidoc route receiving the XML directory of a structure, followed by its UAI. */
+    private static final String DIRECTORY_PATH = "/utilisateurs_externe/interconnexion/annuaire/edifice/";
     /** e-sidoc bucket of the loans still borrowed and not yet due. */
     private static final String CURRENT_LOANS = "en_cours";
     /** e-sidoc bucket of the loans still borrowed after their return date. */
@@ -33,6 +35,13 @@ public final class EsidocUtils {
      */
     public static String loansPath(String uai, String borrowerId) {
         return LOANS_PATH + encodePathSegment(uai) + "/" + encodePathSegment(borrowerId);
+    }
+
+    /**
+     * @return the path of the e-sidoc route receiving the XML directory of a structure
+     */
+    public static String directoryPath(String uai) {
+        return DIRECTORY_PATH + encodePathSegment(uai);
     }
 
     /**

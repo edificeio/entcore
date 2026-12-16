@@ -97,6 +97,34 @@ public class DefaultEsidocService implements EsidocService {
         });
     }
 
+    @Override
+    public Future<JsonObject> pushDirectory(String uai, String xml) {
+        return requestPushDirectory(uai, xml, true);
+    }
+
+    /**
+     * @param retryOnRejectedToken see {@link #requestLoans}
+     */
+    private Future<JsonObject> requestPushDirectory(String uai, String xml, boolean retryOnRejectedToken) {
+        return getAccessToken().compose(token -> httpClient.request(new RequestOptions()
+                        .setMethod(HttpMethod.POST)
+                        .setAbsoluteURI(apiUrl + EsidocUtils.directoryPath(uai))
+                        .putHeader("Authorization", "Bearer " + token)
+                        .putHeader("Content-Type", "application/xml")
+                        .setConnectTimeout(timeout)
+                        .setIdleTimeout(timeout))
+                .compose(request -> request.send(xml))
+                .compose(response -> response.body().compose(body -> {
+                    if ((response.statusCode() == 401 || response.statusCode() == 403) && retryOnRejectedToken) {
+                        invalidateAccessToken(token);
+                        return requestPushDirectory(uai, xml, false);
+                    }
+                    return Future.succeededFuture(new JsonObject()
+                            .put("status", response.statusCode())
+                            .put("body", body.toString()));
+                })));
+    }
+
     /**
      * e-sidoc response describing the loans of a borrower in a structure, empty when e-sidoc does not know him there
      * or when the structure has no e-sidoc.

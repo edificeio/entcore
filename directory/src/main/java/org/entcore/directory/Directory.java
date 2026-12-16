@@ -184,6 +184,7 @@ public class Directory extends BaseServer {
 		userController.setNotification(timeline);
 		userController.setUserBookService(userBookService);
 		userController.setUserService(userService);
+		userController.setSchoolService(schoolService);
 		addController(userController);
 
 		ProfileController profileController = new ProfileController();

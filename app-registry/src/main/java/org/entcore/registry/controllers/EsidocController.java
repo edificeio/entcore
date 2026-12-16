@@ -1,15 +1,18 @@
 package org.entcore.registry.controllers;
 
+import fr.wseduc.bus.BusAddress;
 import fr.wseduc.rs.Get;
 import fr.wseduc.security.ActionType;
 import fr.wseduc.security.SecuredAction;
 import fr.wseduc.webutils.http.BaseController;
 import io.vertx.core.Future;
 import io.vertx.core.Vertx;
+import io.vertx.core.eventbus.Message;
 import io.vertx.core.http.HttpServerRequest;
 import io.vertx.core.json.JsonArray;
 import io.vertx.core.json.JsonObject;
 import org.entcore.common.user.UserUtils;
+import org.entcore.common.utils.StringUtils;
 import org.entcore.registry.services.EsidocService;
 import org.entcore.registry.services.impl.DefaultEsidocService;
 import org.vertx.java.core.http.RouteMatcher;
@@ -17,6 +20,9 @@ import org.vertx.java.core.http.RouteMatcher;
 import java.util.Map;
 
 public class EsidocController extends BaseController {
+
+    /** Event bus address receiving the directories to send to e-sidoc. */
+    private static final String PUSH_DIRECTORY_ADDRESS = "wse.app.registry.esidoc.push";
 
     private EsidocService esidocService;
 
@@ -51,6 +57,36 @@ public class EsidocController extends BaseController {
                         log.error("[e-sidoc] Failed to fetch the loans of user " + user.getUserId(), err);
                         renderJson(request, new JsonObject().put("error", "esidoc.loans.unavailable"), 502);
                     });
+        });
+    }
+
+    /**
+     * Sends the XML directory of a structure to e-sidoc, for the admin console (through the directory module).
+     * Replies {@code {status: "ok", message: <e-sidoc text>}}, or {@code {status: "error", message: <i18n key>}}:
+     * esidoc.push.rejected when e-sidoc refused the directory (4xx), esidoc.push.unavailable otherwise.
+     */
+    @BusAddress(PUSH_DIRECTORY_ADDRESS)
+    public void pushDirectory(final Message<JsonObject> message) {
+        final String uai = message.body().getString("uai");
+        final String xml = message.body().getString("xml");
+        if (StringUtils.isEmpty(uai) || StringUtils.isEmpty(xml)) {
+            message.reply(new JsonObject().put("status", "error").put("message", "invalid.parameters"));
+            return;
+        }
+        esidocService.pushDirectory(uai, xml).onComplete(ar -> {
+            if (ar.succeeded() && ar.result().getInteger("status") / 100 == 2) {
+                message.reply(new JsonObject().put("status", "ok").put("message", ar.result().getString("body")));
+                return;
+            }
+            final String error;
+            if (ar.succeeded()) {
+                log.error("[e-sidoc] Directory of structure " + uai + " refused: " + ar.result().encode());
+                error = ar.result().getInteger("status") / 100 == 4 ? "esidoc.push.rejected" : "esidoc.push.unavailable";
+            } else {
+                log.error("[e-sidoc] Failed to push the directory of structure " + uai, ar.cause());
+                error = "esidoc.push.unavailable";
+            }
+            message.reply(new JsonObject().put("status", "error").put("message", error));
         });
     }
 

@@ -35,6 +35,7 @@ import fr.wseduc.webutils.request.CookieHelper;
 import fr.wseduc.webutils.request.RequestUtils;
 import fr.wseduc.webutils.security.SecureHttpServerRequest;
 import io.vertx.core.*;
+import io.vertx.core.eventbus.DeliveryOptions;
 import io.vertx.core.http.HttpClient;
 import io.vertx.core.http.HttpClientOptions;
 import io.vertx.core.http.HttpClientRequest;
@@ -65,6 +66,7 @@ import org.entcore.directory.pojo.TransversalSearchQuery;
 import org.entcore.directory.pojo.TransversalSearchType;
 import org.entcore.directory.pojo.Users;
 import org.entcore.directory.security.*;
+import org.entcore.directory.services.SchoolService;
 import org.entcore.directory.services.UserBookService;
 import org.entcore.directory.services.UserService;
 import org.entcore.directory.util.ZoneUtils;
@@ -95,6 +97,7 @@ public class UserController extends BaseController {
 	static final String MOTTO_RESOURCE_NAME = "motto";
 	static final String MOOD_RESOURCE_NAME = "mood";
 	private UserService userService;
+	private SchoolService schoolService;
 	private UserBookService userBookService;
 	private TimelineHelper notification;
 	private static final int MOTTO_MAX_LENGTH = 75;
@@ -102,6 +105,10 @@ public class UserController extends BaseController {
 	private static final int HOBBY_VALUES_MAX_LENGTH = 80;
 	/** Format of the last login date in user exports, readable as a date by spreadsheets. */
 	private static final DateTimeFormatter EXPORT_LAST_LOGIN_FORMATTER = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm");
+	/** Event bus address of app-registry sending a directory to e-sidoc. */
+	private static final String ESIDOC_PUSH_ADDRESS = "wse.app.registry.esidoc.push";
+	/** Milliseconds to wait for e-sidoc, longer than the default bus timeout since a large directory is slow to receive. */
+	private static final long ESIDOC_PUSH_TIMEOUT = 60000L;
 	private final EventHelper eventHelper;
 	private JsonObject userBookData;
 	private JsonArray userBookMoods;
@@ -645,6 +652,56 @@ public class UserController extends BaseController {
 					unauthorized(request);
 				}
 			}
+		});
+	}
+
+	/**
+	 * Sends the e-sidoc export of a structure (same XML as the export route) to e-sidoc, for the BCDI of the structure.
+	 * Renders {@code {message}} with the e-sidoc text on success, or {@code {error}} with an i18n key otherwise.
+	 */
+	@Post("/export/users/esidoc")
+	@SecuredAction(value = "", type = ActionType.RESOURCE)
+	@MfaProtected()
+	public void pushEsidoc(final HttpServerRequest request) {
+		final String structureId = request.params().get("structureId");
+		final JsonArray types = new JsonArray(request.params().getAll("profile"));
+		UserUtils.getUserInfos(eb, request, user -> {
+			if (user == null) {
+				unauthorized(request);
+				return;
+			}
+			schoolService.get(structureId, structure -> {
+				final String uai = structure.isRight() ? structure.right().getValue().getString("UAI") : null;
+				if (StringUtils.isEmpty(uai)) {
+					badRequest(request, "esidoc.push.no.uai");
+					return;
+				}
+				userService.listAdmin(structureId, false, null, null, types, null, TransversalSearchQuery.EMPTY, user, users -> {
+					if (users.isLeft()) {
+						renderJson(request, new JsonObject().put("error", users.left().getValue()), 400);
+						return;
+					}
+					final JsonObject borrowers = new JsonObject().put("list", EsidocExportUtils.toBorrowers(users.right().getValue()));
+					processTemplate(request, borrowers, "text/exportEsidoc.id.txt", false, xml -> {
+						if (xml == null) {
+							renderError(request);
+							return;
+						}
+						eb.<JsonObject>request(ESIDOC_PUSH_ADDRESS, new JsonObject().put("uai", uai).put("xml", xml),
+								new DeliveryOptions().setSendTimeout(ESIDOC_PUSH_TIMEOUT)).onComplete(reply -> {
+							if (reply.failed()) {
+								// No handler when e-sidoc is not configured in app-registry
+								log.error("[e-sidoc] Failed to push the directory of structure " + uai, reply.cause());
+								renderJson(request, new JsonObject().put("error", "esidoc.push.unavailable"), 503);
+							} else if ("ok".equals(reply.result().body().getString("status"))) {
+								renderJson(request, new JsonObject().put("message", reply.result().body().getString("message")));
+							} else {
+								renderJson(request, new JsonObject().put("error", reply.result().body().getString("message")), 502);
+							}
+						});
+					});
+				});
+			});
 		});
 	}
 
@@ -1270,6 +1327,10 @@ public class UserController extends BaseController {
 
 	public void setUserService(UserService userService) {
 		this.userService = userService;
+	}
+
+	public void setSchoolService(SchoolService schoolService) {
+		this.schoolService = schoolService;
 	}
 
 	public void setUserBookService(UserBookService userBookService) {

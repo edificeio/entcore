@@ -2,6 +2,7 @@ package org.entcore.registry.services;
 
 import io.vertx.core.Future;
 import io.vertx.core.json.JsonArray;
+import io.vertx.core.json.JsonObject;
 
 import java.util.List;
 
@@ -24,4 +25,13 @@ public interface EsidocService {
      * @return {@code {id, firstName, loansCount}} for each child attached to a structure
      */
     Future<JsonArray> getChildrenLoansCount(List<String> childrenIds);
+
+    /**
+     * Sends the XML directory of a structure to e-sidoc, which makes it available to the BCDI of the structure.
+     *
+     * @param uai UAI of the structure
+     * @param xml directory in the e-sidoc format, without BOM
+     * @return the e-sidoc response {@code {status, body}} whatever its status, failed only when e-sidoc could not be reached
+     */
+    Future<JsonObject> pushDirectory(String uai, String xml);
 }
