@@ -68,6 +68,7 @@ import org.entcore.directory.security.*;
 import org.entcore.directory.services.UserBookService;
 import org.entcore.directory.services.UserService;
 import org.entcore.directory.util.ZoneUtils;
+import org.entcore.directory.util.EsidocExportUtils;
 import org.vertx.java.core.http.RouteMatcher;
 
 import javax.xml.bind.JAXBContext;
@@ -606,7 +607,8 @@ public class UserController extends BaseController {
 											} catch (ParseException pe) { /* Shouldn't prevent the export from going on */ }
 										}
 									}
-									processTemplate(request, new JsonObject().put("list", r.right().getValue()).put(profile,true),  "text/export" + exportType + ".id.txt", false, new Handler<String>() {
+									final JsonArray list = "Esidoc".equals(exportType) ? EsidocExportUtils.toBorrowers(users) : users;
+									processTemplate(request, new JsonObject().put("list", list).put(profile,true),  "text/export" + exportType + ".id.txt", false, new Handler<String>() {
 										@Override
 										public void handle(final String export) {
 											if (export != null) {
@@ -620,8 +622,9 @@ public class UserController extends BaseController {
 												request.response().putHeader("Content-Disposition",
 														"attachment; filename="+filename);
 
-												//hack Chamilo, PMB without bom
-												if ("Chamilo".equals(exportType) || "Pmb-teacher".equals(exportType) || "Pmb-student".equals(exportType)) {
+												//hack Chamilo, PMB, e-sidoc without bom
+												if ("Chamilo".equals(exportType) || "Pmb-teacher".equals(exportType) || "Pmb-student".equals(exportType)
+														|| "Esidoc".equals(exportType)) {
 													request.response().end(export);
 												} else {
 													request.response().end('\ufeff' + export);
