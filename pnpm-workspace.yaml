@@ -17,19 +17,19 @@ packages:
 # The build resolves them to their latest publication with
 # `pnpm run update:edifice` (see build.sh).
 catalog:
-  '@edifice.io/bootstrap': develop-enabling
-  '@edifice.io/client': develop-enabling
-  '@edifice.io/react': develop-enabling
-  '@edifice.io/tiptap-extensions': develop-enabling
-  '@edifice.io/utilities': develop-enabling
-  entcore: dev
+  '@edifice.io/bootstrap': 2.6.20
+  '@edifice.io/client': 2.6.20
+  '@edifice.io/react': 2.6.20
+  '@edifice.io/tiptap-extensions': 2.6.20
+  '@edifice.io/utilities': 2.6.20
+  entcore: 4.8.23
   entcore-generic-icons: https://github.com/edificeio/generic-icons.git
-  entcore-toolkit: dev
-  ngx-ode-core: dev
-  ngx-ode-sijil: dev
-  ngx-ode-ui: dev
-  ode-ngjs-front: dev
-  ode-ts-client: dev
+  entcore-toolkit: 2.0.0
+  ngx-ode-core: 4.9.0
+  ngx-ode-sijil: 4.9.0
+  ngx-ode-ui: 4.9.0
+  ode-ngjs-front: 1.4.32
+  ode-ts-client: 1.2.8
 
 # Third-party tooling shared by the 5 React frontends (`catalog:react-fronts`),
 # kept apart from the internal dependencies above, which the release tooling

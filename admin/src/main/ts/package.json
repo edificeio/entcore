@@ -1,6 +1,6 @@
 {
   "name": "admin-app",
-  "version": "7.0.2-%branch%.%generateVersion%",
+  "version": "7.0.3",
   "scripts": {
     "ng": "ng",
     "dev": "ng serve --host 0.0.0.0",
