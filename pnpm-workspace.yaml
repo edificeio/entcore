@@ -17,11 +17,11 @@ packages:
 # The build resolves them to their latest publication with
 # `pnpm run update:edifice` (see build.sh).
 catalog:
-  '@edifice.io/bootstrap': develop-enabling
-  '@edifice.io/client': develop-enabling
-  '@edifice.io/react': develop-enabling
-  '@edifice.io/tiptap-extensions': develop-enabling
-  '@edifice.io/utilities': develop-enabling
+  '@edifice.io/bootstrap': develop-integration
+  '@edifice.io/client': develop-integration
+  '@edifice.io/react': develop-integration
+  '@edifice.io/tiptap-extensions': develop-integration
+  '@edifice.io/utilities': develop-integration
   entcore: dev
   entcore-generic-icons: https://github.com/edificeio/generic-icons.git
   entcore-toolkit: dev
