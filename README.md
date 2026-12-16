@@ -23,66 +23,53 @@ Installer le [Git](http://git-scm.com/) et lancer la commande suivante dans un t
 
 	git clone https://github.com/edificeio/entcore
 
-## Installer les composants techniques
+## Prérequis
 
-* __JSE 7__
-* __Gralde 1.6__ (http://www.gradle.org/downloads)
-* __Vert.x 2.O.0__ final (http://vertx.io/downloads.html)
-* __Neo4j 2__ (http://www.neo4j.org/download/linux)
-* __MongoDB 2.4__ (http://docs.mongodb.org/manual/tutorial/install-mongodb-on-debian/)
+* [Git](https://git-scm.com/)
+* [Docker](https://docs.docker.com/get-docker/) avec le plugin `docker compose` : le build (Maven, Java 8, Node) tourne dans les conteneurs déclarés dans `docker-compose.yml`, aucune installation locale de Java, Maven ou Node n'est nécessaire.
+* Un springboard (par exemple [springboard](https://github.com/edificeio/springboard)) cloné **à côté** d'entcore : c'est lui qui génère la configuration et lance la plate-forme (Vert.x, Neo4j, MongoDB, PostgreSQL) en conteneurs.
 
-## Configurer
+La procédure complète, springboard compris, est décrite dans le [reference-manual](https://github.com/edificeio/reference-manual/blob/master/first-steps/install-with-docker.md).
 
-Reiseigner le dépôt mandataire de dépendances Maven d'entcore.
-Ajouter au fichier `{VERTX_HOME}/conf/repos.txt` la ligne suivante :
+## Compiler
 
-	maven:https://maven.opendigitaleducation.com/nexus/content/groups/public/
+Le projet est un multi-module Maven (parent `io.edifice:app-parent`), orchestré par `build.sh` :
 
-_Remarques_ : L'utilisateur qui lance ent-core doit avoir les droits sur le dossier d'installation de Vert.x,
-pour permettre l'installation de modules (Vert.x) systèmes.
+	./build.sh -s=springboard clean install
 
-Installer le schéma de base neo4j :
+L'option `-s=` / `--springboard=` désigne le dossier du springboard voisin (défaut : `recette`).
 
-	neo4j-shell < {VERSION_ENTCORE}/{NOM_SCHEMA}-schema.cypher
+## Lancer
 
-## Compiler et Lancer
-
-Lancer la commande de construction _gradle_ à la racine du dépôt _ent-core_ :
-
-	gradle copyMod
-
-Lancer la plate-forme avec _vert.x_
-
-	vertx runmod org.entcore~infra~{VERSION_ENTCORE}
-
-Accéder à l'application dans un navigateur à l'URL:
+Le lancement se fait depuis le springboard (`./build.sh init generateConf run` dans le dossier du springboard), puis l'application est accessible à l'URL :
 
 	http://localhost:8090
+
+Le schéma Neo4j est appliqué automatiquement au démarrage à partir des scripts de `infra/src/main/resources/neo4j/`.
 
 # Développer
 
 ## Configuration
 
-Le fichier de configuration général de la plate-forme est `{ENTCORE_HOME}/infra/src/main/resources/mod.json`
-Pour personnaliser la configuration et éviter les conflits procéder de la manière suivante :
-
-1. Éditer le ficher `{ENTCORE_HOME}/developer.id` avec votre identifiant de développeur `{devid}`.
-   Il doit être exclusivement composé de lettres ([a-z])
-2. Copier le fichier de configuration `{ENTCORE_HOME}/infra/src/main/resources/mod.json`
-   dans le fichier `{ENTCORE_HOME}/infra/src/main/resources/{devid}.mod.json`
-3. Personnaliser le fichier `{devid}.mod.json`
-
-Ent-Core utilisera prioritairement votre fichier de configuration développeur.
+La configuration de la plate-forme n'est pas dans ce dépôt : elle est générée par le springboard (`ent-core.json`) à partir de son `conf.properties` et du template `infra/src/main/resources/template.j2`. Pour la personnaliser, modifier le `conf.properties` du springboard puis relancer `./build.sh generateConf`.
 
 ## Cycle de vie
 
-Lancer depuis le projet racine :
+Commandes de `build.sh`, à lancer à la racine du dépôt (plusieurs commandes peuvent s'enchaîner) :
 
-* `gradle copyMod` : Construit et déploie dans `mods` tous les modules
-* `gradle clean` : Supprime tous les éléments créés par `copyMod`
-* `gradle :{nom_module}:copyMod` : `copyMod` juste pour `{nom_module}`
-* `gradle :{nom_module}:clean` : `clean` juste pour `{nom_module}`
-* `gradle integrationTest` : Éxécute les test d'intégrations
+* `clean` : `mvn clean`
+* `install` : build des fronts puis `mvn clean install` (tests ignorés)
+* `buildFrontend` / `buildBackend` : build des fronts seuls / du backend seul
+* `watch` : recompile en continu le front AngularJS d'un module et le copie dans le springboard (`-m=<module>` obligatoire)
+* `ngWatch` : serveur de développement du front `admin` (Angular) sur le port 4200
+* `test` : tests unitaires Maven (`mvn test`, en local)
+* `itTests` : tests d'intégration k6 de `tests/src/test/js/it/`
+
+Options :
+
+* `-m=<module>` / `--module=<module>` : limite le build à un module (ex. `-m=directory`)
+* `-s=<springboard>` / `--springboard=<springboard>` : springboard cible (défaut `recette`)
+* `--no-docker` : lance Maven en local au lieu du conteneur
 
 ## Front AngularJS legacy contre une recette (sans backend local)
 
@@ -105,22 +92,23 @@ Autre module ou autre page : `MODULE=workspace START_PATH=/workspace/workspace p
 
 ## Débugage
 
-Ajouter la variable d'environement suivante pour debugger sur le port 5000
-
-	export VERTX_OPTS='-Xdebug Xrunjdwp:transport=dt_socket,server=y,suspend=n,address=5000'
+Le springboard démarre Vert.x avec le débogage distant activé (`ENABLE_REMOTE_DEBUG=true`) et publie le port 5000 : il suffit d'attacher un débogueur Java distant sur `localhost:5000`.
 
 ## Tests de charge
 
 ### Description
 
-Les tests de charge sont exécutés par un container k6 qui est paramétré via les variables d'environnement passées au container `load-tester`.
+Les tests de charge sont exécutés par le conteneur `k6`, paramétré via les variables d'environnement déclarées dans `docker-compose.yml` :
 
 - `ROOT_URL`, URL de l'ENT à appeler
-- `DURATION`, duration of the test
+- `DURATION`, durée du test
 - `VUS`, nombre d'utilisateurs concurrents
-- `NB_USERS`, nombre d'utilisateurs dont les posts seront utilisés pour le jeu de test
-- `DATA_SCHOOL_NAME`, nom de l'école à créer
+- `ADMC_LOGIN` / `ADMC_PASSWORD`, compte ADMC utilisé pour préparer les données
+- `DEFAULT_PASSWORD`, mot de passe des utilisateurs créés
+- `RECREATE_STRUCTURES`, `true` pour rejouer les tests sur des structures neuves
 - `DATA_ROOT_PATH`, chemin absolu vers les jeux de test (ne devrait pas être changé)
+
+Certains scénarios lisent des variables supplémentaires (`NB_USERS`, `DATA_SCHOOL_NAME`, `NB_POST`…), à passer avec `-e` au lancement.
 
 ### Ajouter un test
 
@@ -129,5 +117,5 @@ Ajouter un fichier js de test dans `tests/src/test/js/stresstest/scenarios/impac
 ### Lancement
 
 ```shell
-docker compose run --rm load-tester run file:///home/k6/src/scenarios/impacted-module/my-scenario.js
+docker compose run --rm k6 run file:///home/k6/src/stresstest/scenarios/impacted-module/my-scenario.js
 ```

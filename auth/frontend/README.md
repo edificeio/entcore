@@ -1,6 +1,6 @@
 # auth/frontend — WAYF v2
 
-Frontend React (WAYF v2) du module d'authentification Edifice. Voir `/Volumes/Work/entcore/auth/CLAUDE.md` pour le contexte complet (structure, feature flag, i18n, configuration WAYF).
+Frontend React (WAYF v2) du module d'authentification Edifice. Voir [`auth/CLAUDE.md`](../CLAUDE.md) pour le contexte complet (structure, feature flag, i18n, configuration WAYF).
 
 ## Prérequis
 

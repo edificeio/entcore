@@ -1,6 +1,6 @@
 # Admin
 
-This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 8.3.19.
+Angular 14 application, built with [Angular CLI](https://angular.io/cli) and packaged by gulp.
 
 ## Development with proxy server
 
@@ -10,7 +10,7 @@ To connect to a remote server instead of your local springboard, create a `.env`
 
 **Option 1 — automatic (recommended):** use [dev-auth-fetcher](https://github.com/edificeio/dev-auth-fetcher) which handles authentication and generates the `.env` automatically.
 
-**Option 2 — manual:** copy `.env.template` to `.env` and fill in `VITE_RECETTE`, `VITE_XSRF_TOKEN` and `VITE_ONE_SESSION_ID`, then run `ng serve`.
+**Option 2 — manual:** copy `.env.template` to `.env` and fill in `VITE_RECETTE`, `VITE_XSRF_TOKEN` and `VITE_ONE_SESSION_ID`, then run `pnpm run dev`.
 
 ## Code scaffolding
 
@@ -18,15 +18,13 @@ Run `ng generate component component-name` to generate a new component. You can 
 
 ## Build
 
-Run `ng build` to build the project. The build artifacts will be stored in the `dist/` directory. Use the `--prod` flag for a production build.
+Run `pnpm run build` to build the project, or `pnpm run build-prod` for a production build (`ng build --configuration production`). Both commands then run `gulp build` to package the result into the module resources.
+
+From the root of entcore, `./build.sh ngWatch` starts the dev server in Docker (port 4200).
 
 ## Running unit tests
 
 Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io).
-
-## Running end-to-end tests
-
-Run `ng e2e` to execute the end-to-end tests via [Protractor](http://www.protractortest.org/).
 
 ## Further help
 
