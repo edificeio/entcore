@@ -1,0 +1,37 @@
+<div class="container has-shadow">
+  <h2>
+    <s5l>esidoc.title</s5l>
+  </h2>
+  <p>
+    <s5l>esidoc.description</s5l>
+  </p>
+
+  <form class="has-vertical-padding-10">
+    <ode-form-field label="profile">
+      <ode-mono-select class="is-block" [(ngModel)]="profile" name="profile" [options]="profileOptions">
+      </ode-mono-select>
+    </ode-form-field>
+
+    <div class="is-pulled-right">
+      <button type="button" class="cancel" (click)="download()">
+        <s5l>esidoc.download</s5l>
+      </button>
+      <button type="button" class="action" (click)="showPushConfirmation = true">
+        <s5l>esidoc.push</s5l>
+      </button>
+    </div>
+  </form>
+</div>
+
+<ode-lightbox-confirm lightboxTitle="esidoc.push.confirm.title"
+                      [show]="showPushConfirmation"
+                      (onCancel)="showPushConfirmation = false"
+                      (onConfirm)="push()">
+  <p>{{ 'esidoc.push.confirm.content' | translate: {structure: structure?.name, profile: (profile | translate)} }}</p>
+</ode-lightbox-confirm>
+
+<ode-lightbox [show]="pushMessage != null" (onClose)="pushMessage = null">
+  <h2><s5l>esidoc.push.success.title</s5l></h2>
+  <!-- e-sidoc text shown as is, line breaks kept (D7) -->
+  <p style="white-space: pre-line">{{ pushMessage }}</p>
+</ode-lightbox>

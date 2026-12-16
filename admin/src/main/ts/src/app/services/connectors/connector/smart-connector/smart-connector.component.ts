@@ -40,7 +40,6 @@ export class SmartConnectorComponent extends OdeComponent implements OnInit, OnD
     public MASS_ASSIGNMENT_TAB = 'massAssignment';
     public EXPORT_TAB = 'export';
     public currentTab: string = this.PROPERTIES_TAB;
-    public esidocPushMessage: string = null;
 
     constructor(private servicesService: ServicesService,
                 injector: Injector,
@@ -371,22 +370,6 @@ export class SmartConnectorComponent extends OdeComponent implements OnInit, OnD
             this.servicesService.getExportConnectorUrl(
                 $event.exportFormat, $event.profile, this.servicesStore.structure.id)
             , '_blank');
-    }
-
-    public onEsidocPush(profile: Profile): void {
-        this.spinnerService.perform('portal-content',
-            this.servicesService.pushEsidoc(this.servicesStore.structure.id, profile)
-              .pipe(
-                tap(res => this.esidocPushMessage = res.message),
-                catchError(error => {
-                  // The server answers an i18n key; anything else (e.g. a proxy error page) is shown as unavailable
-                  const key = error.error && error.error.error;
-                  this.notifyService.error(
-                    typeof key === 'string' && key.startsWith('esidoc.push.') ? key : 'esidoc.push.unavailable',
-                    'services.connector.export.esidoc.push.error.title');
-                  throw error;
-                })
-              ).toPromise());
     }
 
     public onIconFileChanged($event: File[]): void {

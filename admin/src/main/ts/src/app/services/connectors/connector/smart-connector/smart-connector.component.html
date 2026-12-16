@@ -138,15 +138,8 @@
 
 <ode-connector-export
   *ngIf="currentTab === EXPORT_TAB"
-  (submit)="onExportSubmit($event)"
-  (esidocPush)="onEsidocPush($event)">
+  (submit)="onExportSubmit($event)">
 </ode-connector-export>
-
-<ode-lightbox [show]="esidocPushMessage != null" (onClose)="esidocPushMessage = null">
-  <h2><s5l>services.connector.export.esidoc.push.success.title</s5l></h2>
-  <!-- e-sidoc text shown as is, line breaks kept (D7) -->
-  <p style="white-space: pre-line">{{ esidocPushMessage }}</p>
-</ode-lightbox>
 
 <ode-lightbox-confirm lightboxTitle="services.connector.delete.confirm.title"
                   [show]="showDeleteConfirmation"

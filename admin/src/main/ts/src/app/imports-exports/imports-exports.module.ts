@@ -11,6 +11,7 @@ import {MappingsTableComponent} from './import/mappings-table/mappings-table.com
 import {ExportComponent} from './export/export.component';
 import {MassMailComponent} from './mailing/mass-mail/mass-mail.component';
 import {MassMessageComponent} from './mailing/mass-message/mass-message.component';
+import {EsidocComponent} from './esidoc/esidoc.component';
 import {UserlistFiltersService} from '../core/services/userlist.filters.service';
 
 @NgModule({
@@ -27,7 +28,8 @@ import {UserlistFiltersService} from '../core/services/userlist.filters.service'
         MappingsTableComponent,
         ExportComponent,
         MassMailComponent,
-        MassMessageComponent
+        MassMessageComponent,
+        EsidocComponent
     ],
     providers: [
         UserlistFiltersService
