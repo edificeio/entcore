@@ -1,10 +1,15 @@
 package org.entcore.timeline.controllers.helper;
 
+import io.vertx.core.json.JsonArray;
 import io.vertx.core.json.JsonObject;
 import org.entcore.common.user.dto.QuietHoursPreference;
 import org.entcore.common.user.dto.TimezonePreference;
 import org.junit.Test;
 import java.time.*;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
 import static org.junit.Assert.*;
 
 public class NotificationHelperTest {
@@ -443,5 +448,50 @@ public class NotificationHelperTest {
         for (int i = 1; i < 7; i++) schedule[i] = new int[]{};
         Instant nextRun = WEEKLY_NOW.plus(Duration.ofHours(1));
         assertNull(QuietHoursHelper.computeWeeklyMailScheduleAt(WEEKLY_NOW, enabledPref(schedule), PARIS, nextRun));
+    }
+
+    // --- buildChunkUserList ---
+
+    private static JsonArray users(String... ids) {
+        final JsonArray users = new JsonArray();
+        for (String id : ids) users.add(new JsonObject().put("userId", id));
+        return users;
+    }
+
+    private static Set<String> userIds(JsonArray users) {
+        final Set<String> ids = new HashSet<>();
+        for (int i = 0; i < users.size(); i++) ids.add(users.getJsonObject(i).getString("userId"));
+        return ids;
+    }
+
+    private static JsonObject chunk(String... recipientIds) {
+        return new JsonObject().put("recipientsIds", new JsonArray(Arrays.asList(recipientIds)));
+    }
+
+    @Test
+    public void testBuildChunkUserList_EachChunkKeepsOnlyItsRecipients() {
+        final JsonArray fullUserList = users("u1", "u2", "u3", "u4");
+
+        final JsonArray firstChunk = NotificationHelper.buildChunkUserList(chunk("u1", "u2"), fullUserList, Collections.emptySet());
+        final JsonArray secondChunk = NotificationHelper.buildChunkUserList(chunk("u3", "u4"), fullUserList, Collections.emptySet());
+
+        assertEquals(new HashSet<>(Arrays.asList("u1", "u2")), userIds(firstChunk));
+        assertEquals(new HashSet<>(Arrays.asList("u3", "u4")), userIds(secondChunk));
+    }
+
+    @Test
+    public void testBuildChunkUserList_ExcludesGivenUsers() {
+        final JsonArray result = NotificationHelper.buildChunkUserList(
+                chunk("u1", "u2"), users("u1", "u2", "u3"), Collections.singleton("u2"));
+
+        assertEquals(Collections.singleton("u1"), userIds(result));
+    }
+
+    @Test
+    public void testBuildChunkUserList_NoRecipientsIds_Empty() {
+        final JsonArray result = NotificationHelper.buildChunkUserList(
+                new JsonObject(), users("u1"), Collections.emptySet());
+
+        assertTrue(result.isEmpty());
     }
 }
