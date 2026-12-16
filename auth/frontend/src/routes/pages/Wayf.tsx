@@ -1,3 +1,4 @@
+import EdificeDefaultBackground from '@edifice.io/bootstrap/dist/images/backgrounds/edifice2d.png';
 import { IconExternalLink } from '@edifice.io/react/icons';
 import { animated, useTransition } from '@react-spring/web';
 import { useEffect, useRef, useState } from 'react';
@@ -90,7 +91,7 @@ export const WayfPage = () => {
 
   const backgroundStyle = childTheme
     ? {
-        backgroundImage: `url(/assets/themes/${childTheme}/img/background-wayf.png), var(--wayf-editorial-fallback)`,
+        backgroundImage: `url(/assets/themes/${childTheme}/img/background-wayf.png), url(${EdificeDefaultBackground})`,
       }
     : undefined;
 
