@@ -42,6 +42,7 @@ import org.entcore.common.notification.TimelineNotificationsLoader;
 import java.time.*;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -188,7 +189,9 @@ public class NotificationHelper {
             return;
         }
 
-        final JsonArray notDeferredUserList = buildNotDeferredUserList(json, deferredUserIds, userList);
+        final JsonArray notDeferredUserList = buildChunkUserList(json, userList, deferredUserIds);
+        // deferred users are kept: they get a quiet-hours recap instead of an immediate push
+        final JsonArray chunkUserList = buildChunkUserList(json, userList, Collections.emptySet());
 
         configService.getNotificationProperties(notificationName, properties -> {
             if (properties.isLeft() || properties.right().getValue() == null) {
@@ -201,17 +204,21 @@ public class NotificationHelper {
             } else {
                 sendMails(request, json, notificationName, notDeferredUserList, notificationProperties);
             }
-            // we always use the full user list to send recap of deferred notifs
-            sendPushNotifications(json, notificationName, userList, notificationProperties);
+            sendPushNotifications(json, notificationName, chunkUserList, notificationProperties);
         });
     }
 
-    private JsonArray buildNotDeferredUserList(JsonObject json, Set<String> deferredUserIds, JsonArray userList) {
+    /**
+     * Restricts the full user list of a notification to the recipients of the given chunk
+     * ({@code json.recipientsIds}), minus {@code excludedUserIds}. Without it, every chunk would
+     * notify all the recipients of the notification.
+     */
+    static JsonArray buildChunkUserList(JsonObject json, JsonArray userList, Set<String> excludedUserIds) {
         final Set<String> activeRecipientIds = new HashSet<>();
         final JsonArray recipientIds = json.getJsonArray("recipientsIds", new JsonArray());
         for (int i = 0; i < recipientIds.size(); i++) {
             String uid = recipientIds.getString(i);
-            if (uid != null && !deferredUserIds.contains(uid)) {
+            if (uid != null && !excludedUserIds.contains(uid)) {
                 activeRecipientIds.add(uid);
             }
         }
