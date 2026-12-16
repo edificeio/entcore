@@ -19,6 +19,7 @@ vi.mock('@edifice.io/react/homepage', () => {
   return {
     AgendaContainer: stub,
     AlloRegionContainer: stub,
+    BookLoansContainer: stub,
     BriefMeContainer: stub,
     CantineContainer: stub,
     CommunitiesContainer: stub,

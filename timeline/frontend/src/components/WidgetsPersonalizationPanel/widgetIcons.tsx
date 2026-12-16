@@ -1,6 +1,7 @@
 import {
   IconAgenda,
   IconCommunities,
+  IconEsidoc,
   IconMaxicours,
   IconMediacentre,
   IconQwant,
@@ -42,6 +43,7 @@ const WIDGET_ICONS: Record<string, ReactNode> = {
   'carnet-de-bord': <IconBookmark />,
   'maxicours-widget': <IconMaxicours />,
   'mediacentre-widget': <IconMediacentre />,
+  'e-sidoc-widget': <IconEsidoc />,
 };
 
 export function getWidgetIcon(name: string): ReactNode {

@@ -1,6 +1,7 @@
 import {
   AgendaContainer,
   AlloRegionContainer,
+  BookLoansContainer,
   BriefMeContainer,
   CantineContainer,
   CarnetDeBordContainer,
@@ -51,6 +52,7 @@ const WIDGET_COMPONENTS: Record<string, ComponentType> = {
   'screen-time-widget': ScreenTimeContainer,
   'stop-3018-widget': Stop3018Container,
   'allo-region-widget': AlloRegionContainer,
+  'e-sidoc-widget': BookLoansContainer,
 };
 
 /**

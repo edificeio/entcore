@@ -118,6 +118,7 @@ vi.mock('@edifice.io/react/homepage', () => ({
   CommunitiesContainer: () => <div data-testid="communities-container" />,
   UsefulLinksContainer: () => <div data-testid="useful-links-container" />,
   AlloRegionContainer: () => <div data-testid="allo-region-container" />,
+  BookLoansContainer: () => <div data-testid="book-loans-container" />,
   BriefMeContainer: () => <div data-testid="briefme-container" />,
   QwantContainer: () => <div data-testid="qwant-container" />,
   UniversalisContainer: () => <div data-testid="universalis-container" />,
