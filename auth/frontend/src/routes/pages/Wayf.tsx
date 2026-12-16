@@ -89,11 +89,12 @@ export const WayfPage = () => {
     config: { tension: 280, friction: 28 },
   });
 
-  const backgroundStyle = childTheme
-    ? {
-        backgroundImage: `url(/assets/themes/${childTheme}/img/background-wayf.png), url(${EdificeDefaultBackground})`,
-      }
-    : undefined;
+  // The theme background wins when it exists; edifice2d is the default for every WAYF.
+  const backgroundStyle = {
+    backgroundImage: childTheme
+      ? `url(/assets/themes/${childTheme}/img/background-wayf.png), url(${EdificeDefaultBackground})`
+      : `url(${EdificeDefaultBackground})`,
+  };
 
   return (
     <div className="wayf-layout" style={backgroundStyle}>
