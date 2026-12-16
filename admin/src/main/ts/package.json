@@ -1,6 +1,6 @@
 {
   "name": "admin-app",
-  "version": "7.0.3",
+  "version": "7.0.3-%branch%.%generateVersion%",
   "scripts": {
     "ng": "ng",
     "ngcc": "ngcc --source node_modules --target ngx-trumbowyg --properties es2015 browser module main --first-only --create-ivy-entry-points",
