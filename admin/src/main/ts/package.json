@@ -3,11 +3,12 @@
   "version": "7.0.2-%branch%.%generateVersion%",
   "scripts": {
     "ng": "ng",
-    "dev": "ng serve --host 0.0.0.0",
-    "build": "ng build --delete-output-path=true && ./node_modules/gulp/bin/gulp.js build",
-    "build-prod": "ng build --configuration production --delete-output-path=true && ./node_modules/gulp/bin/gulp.js build",
-    "build-docker": "ng build --delete-output-path=true && ./node_modules/gulp/bin/gulp.js buildWithDockerPath",
-    "build-docker-prod": "ng build --configuration production --delete-output-path=true && ./node_modules/gulp/bin/gulp.js buildWithDockerPath",
+    "ngcc": "ngcc --source node_modules --target ngx-trumbowyg --properties es2015 browser module main --first-only --create-ivy-entry-points",
+    "dev": "pnpm run ngcc && ng serve --host 0.0.0.0",
+    "build": "pnpm run ngcc && ng build --delete-output-path=true && ./node_modules/gulp/bin/gulp.js build",
+    "build-prod": "pnpm run ngcc && ng build --configuration production --delete-output-path=true && ./node_modules/gulp/bin/gulp.js build",
+    "build-docker": "pnpm run ngcc && ng build --delete-output-path=true && ./node_modules/gulp/bin/gulp.js buildWithDockerPath",
+    "build-docker-prod": "pnpm run ngcc && ng build --configuration production --delete-output-path=true && ./node_modules/gulp/bin/gulp.js buildWithDockerPath",
     "test": "ng test",
     "lint": "ng lint",
     "e2e": "ng e2e"
