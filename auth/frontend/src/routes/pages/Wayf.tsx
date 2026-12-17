@@ -1,3 +1,4 @@
+import EdificeDefaultBackground from '@edifice.io/bootstrap/dist/images/backgrounds/edifice2d.png';
 import { IconExternalLink } from '@edifice.io/react/icons';
 import { animated, useTransition } from '@react-spring/web';
 import { useEffect, useRef, useState } from 'react';
@@ -88,11 +89,12 @@ export const WayfPage = () => {
     config: { tension: 280, friction: 28 },
   });
 
-  const backgroundStyle = childTheme
-    ? {
-        backgroundImage: `url(/assets/themes/${childTheme}/img/background-wayf.png), var(--wayf-editorial-fallback)`,
-      }
-    : undefined;
+  // The theme background wins when it exists; edifice2d is the default for every WAYF.
+  const backgroundStyle = {
+    backgroundImage: childTheme
+      ? `url(/assets/themes/${childTheme}/img/background-wayf.png), url(${EdificeDefaultBackground})`
+      : `url(${EdificeDefaultBackground})`,
+  };
 
   return (
     <div className="wayf-layout" style={backgroundStyle}>
