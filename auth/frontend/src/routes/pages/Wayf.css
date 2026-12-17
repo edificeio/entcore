@@ -2,12 +2,10 @@
    Layout principal — Grid deux colonnes
    ═══════════════════════════════════════════ */
 .wayf-layout {
-  --wayf-editorial-fallback: linear-gradient(111deg, #b9e3f8 0%, #2a9cc8 100%);
   display: grid;
   grid-template-columns: 2fr 1fr;
   grid-template-areas: 'editorial selection';
   min-height: 100vh;
-  background: var(--wayf-editorial-fallback);
   background-size: cover;
   background-position: center bottom;
   background-repeat: no-repeat;
