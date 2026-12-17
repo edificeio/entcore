@@ -34,4 +34,24 @@ public interface EsidocService {
      * @return the e-sidoc response {@code {status, body}} whatever its status, failed only when e-sidoc could not be reached
      */
     Future<JsonObject> pushDirectory(String uai, String xml);
+
+    /**
+     * @param structureId id of the structure
+     * @return URL of the RSS feed of the books selection of the structure, null when none is set
+     */
+    Future<String> getSelectionUrl(String structureId);
+
+    /**
+     * @param structureId id of the structure
+     * @param url         URL of the RSS feed of the books selection, null to remove it
+     */
+    Future<Void> setSelectionUrl(String structureId, String url);
+
+    /**
+     * RSS feed of the books selection of the first of these structures that has one, fetched from its URL.
+     *
+     * @param structureIds ids of the structures of the user
+     * @return the raw XML of the feed, null when no structure has a feed
+     */
+    Future<String> getSelection(List<String> structureIds);
 }

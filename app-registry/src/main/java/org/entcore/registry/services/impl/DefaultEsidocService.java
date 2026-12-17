@@ -38,9 +38,21 @@ public class DefaultEsidocService implements EsidocService {
             "MATCH (u:User)-[:IN]->(:ProfileGroup)-[:DEPENDS]->(s:Structure) " +
             "WHERE u.id IN {childrenIds} " +
             "RETURN u.id as id, u.firstName as firstName, u.externalId as externalId, COLLECT(distinct s.UAI) as uais";
+    /** Cache key prefix of the books selection feeds, followed by the feed URL. */
+    private static final String SELECTION_CACHE_PREFIX = "esidoc-selection:";
+    /** Seconds during which a books selection feed is cached, long since the librarian rarely changes it. */
+    private static final int SELECTION_CACHE_TTL = 3600;
+    private static final String SELECTION_URL_QUERY =
+            "MATCH (s:Structure {id: {structureId}}) RETURN s.esidocSelectionUrl as url";
+    // Setting a property to null removes it
+    private static final String SET_SELECTION_URL_QUERY =
+            "MATCH (s:Structure {id: {structureId}}) SET s.esidocSelectionUrl = {url}";
+    private static final String STRUCTURES_SELECTION_URL_QUERY =
+            "MATCH (s:Structure) WHERE s.id IN {structureIds} AND HAS(s.esidocSelectionUrl) " +
+            "RETURN s.esidocSelectionUrl as url ORDER BY s.name LIMIT 1";
 
     private final HttpClient httpClient;
-    private final CacheService cacheService;    // null when Redis is not configured: the loans are then not cached
+    private final CacheService cacheService;    // null when Redis is not configured: nothing is then cached
     private final Neo4j neo4j = Neo4j.getInstance();
     private final String authUrl;
     private final String apiUrl;
@@ -104,6 +116,56 @@ public class DefaultEsidocService implements EsidocService {
         return requestPushDirectory(uai, xml, true);
     }
 
+    @Override
+    public Future<String> getSelectionUrl(String structureId) {
+        return executeUnique(SELECTION_URL_QUERY, new JsonObject().put("structureId", structureId))
+                .map(structure -> structure.getString("url"));
+    }
+
+    @Override
+    public Future<Void> setSelectionUrl(String structureId, String url) {
+        return executeUnique(SET_SELECTION_URL_QUERY, new JsonObject().put("structureId", structureId).put("url", url))
+                .mapEmpty();
+    }
+
+    @Override
+    public Future<String> getSelection(List<String> structureIds) {
+        if (structureIds == null || structureIds.isEmpty()) {
+            return Future.succeededFuture();
+        }
+        return executeUnique(STRUCTURES_SELECTION_URL_QUERY, new JsonObject().put("structureIds", new JsonArray(structureIds)))
+                .compose(structure -> {
+                    final String url = structure.getString("url");
+                    if (StringUtils.isEmpty(url)) {
+                        return Future.succeededFuture();
+                    }
+                    final String cacheKey = SELECTION_CACHE_PREFIX + url;
+                    return getCached(cacheKey).compose(cachedSelection -> {
+                        if (cachedSelection != null) {
+                            return Future.succeededFuture(cachedSelection);
+                        }
+                        return requestSelection(url).onSuccess(selection -> cache(cacheKey, selection, SELECTION_CACHE_TTL));
+                    });
+                });
+    }
+
+    private Future<String> requestSelection(String url) {
+        return httpClient.request(new RequestOptions()
+                        .setMethod(HttpMethod.GET)
+                        .setAbsoluteURI(url)
+                        .setFollowRedirects(true)
+                        .putHeader("Accept", "application/rss+xml, application/xml, text/xml")
+                        .setConnectTimeout(timeout)
+                        .setIdleTimeout(timeout))
+                .compose(HttpClientRequest::send)
+                .compose(response -> response.body().compose(body -> {
+                    if (response.statusCode() != 200) {
+                        return Future.failedFuture("RSS feed " + url + " responded " + response.statusCode());
+                    }
+                    return Future.succeededFuture(body.toString());
+                }));
+    }
+
     /**
      * @param retryOnRejectedToken see {@link #requestLoans}
      */
@@ -139,7 +201,7 @@ public class DefaultEsidocService implements EsidocService {
                     if (cachedLoans != null) {
                         return Future.succeededFuture(cachedLoans);
                     }
-                    return requestLoans(uai, borrowerId, true).onSuccess(loans -> cacheLoans(cacheKey, loans));
+                    return requestLoans(uai, borrowerId, true).onSuccess(loans -> cache(cacheKey, loans.encode(), loansCacheTtl));
                 })
                 .onFailure(err -> log.error("[e-sidoc] Failed to fetch the loans of borrower " + borrowerId +
                         " in structure " + uai + ": " + err.getMessage()));
@@ -224,34 +286,57 @@ public class DefaultEsidocService implements EsidocService {
     }
 
     private Future<JsonObject> getCachedLoans(String cacheKey) {
+        return getCached(cacheKey).map(cachedLoans -> {
+            if (cachedLoans == null) {
+                return null;
+            }
+            try {
+                return new JsonObject(cachedLoans);
+            } catch (DecodeException e) {
+                log.warn("[e-sidoc] Ignored unreadable cached loans " + cacheKey);
+                return null;
+            }
+        });
+    }
+
+    /**
+     * @return the cached value, null when it is not cached
+     */
+    private Future<String> getCached(String cacheKey) {
         if (cacheService == null) {
             return Future.succeededFuture();
         }
-        final Promise<JsonObject> promise = Promise.promise();
-        cacheService.get(cacheKey, cached -> {
-            JsonObject cachedLoans = null;
-            if (cached.succeeded() && cached.result().isPresent()) {
-                try {
-                    cachedLoans = new JsonObject(cached.result().get());
-                } catch (DecodeException e) {
-                    log.warn("[e-sidoc] Ignored unreadable cached loans " + cacheKey);
-                }
-            }
-            // A cache failure only costs a call to e-sidoc
-            promise.complete(cachedLoans);
-        });
+        final Promise<String> promise = Promise.promise();
+        // A cache failure only costs a request
+        cacheService.get(cacheKey, cached ->
+                promise.complete(cached.succeeded() && cached.result().isPresent() ? cached.result().get() : null));
         return promise.future();
     }
 
-    private void cacheLoans(String cacheKey, JsonObject loans) {
+    private void cache(String cacheKey, String value, int ttl) {
         if (cacheService == null) {
             return;
         }
-        cacheService.upsert(cacheKey, loans.encode(), loansCacheTtl, cached -> {
+        cacheService.upsert(cacheKey, value, ttl, cached -> {
             if (cached.failed()) {
-                log.warn("[e-sidoc] Failed to cache loans " + cacheKey, cached.cause());
+                log.warn("[e-sidoc] Failed to cache " + cacheKey, cached.cause());
             }
         });
+    }
+
+    /**
+     * @return the single row of the query, empty when it returns no row
+     */
+    private Future<JsonObject> executeUnique(String query, JsonObject params) {
+        final Promise<JsonObject> promise = Promise.promise();
+        neo4j.execute(query, params, Neo4jResult.validUniqueResultHandler(result -> {
+            if (result.isRight()) {
+                promise.complete(result.right().getValue());
+            } else {
+                promise.fail(result.left().getValue());
+            }
+        }));
+        return promise.future();
     }
 
     private Future<JsonArray> findChildren(List<String> childrenIds) {
@@ -305,7 +390,7 @@ public class DefaultEsidocService implements EsidocService {
         try {
             return CacheService.create(vertx);
         } catch (IllegalStateException e) {
-            log.warn("[e-sidoc] Redis is not configured: the loans will not be cached");
+            log.warn("[e-sidoc] Redis is not configured: the loans and the books selection will not be cached");
             return null;
         }
     }

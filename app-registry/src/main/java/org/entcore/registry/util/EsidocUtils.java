@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * Stateless helpers to call the e-sidoc API and read its loans responses.
@@ -26,6 +27,8 @@ public final class EsidocUtils {
     private static final String CURRENT_LOANS = "en_cours";
     /** e-sidoc bucket of the loans still borrowed after their return date. */
     private static final String OVERDUE_LOANS = "en_retard";
+    /** URL of a books selection RSS feed, fetched by the server: only HTTP(S) to keep other protocols out. */
+    private static final Pattern SELECTION_URL = Pattern.compile("^https?://\\S+$", Pattern.CASE_INSENSITIVE);
 
     private EsidocUtils() {
     }
@@ -42,6 +45,13 @@ public final class EsidocUtils {
      */
     public static String directoryPath(String uai) {
         return DIRECTORY_PATH + encodePathSegment(uai);
+    }
+
+    /**
+     * @return whether the URL can be saved as the books selection RSS feed of a structure: HTTP(S), or empty to remove it
+     */
+    public static boolean isValidSelectionUrl(String url) {
+        return url == null || url.isEmpty() || SELECTION_URL.matcher(url).matches();
     }
 
     /**

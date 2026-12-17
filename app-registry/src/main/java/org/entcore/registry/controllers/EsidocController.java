@@ -2,6 +2,8 @@ package org.entcore.registry.controllers;
 
 import fr.wseduc.bus.BusAddress;
 import fr.wseduc.rs.Get;
+import fr.wseduc.rs.Put;
+import fr.wseduc.security.MfaProtected;
 import fr.wseduc.security.ActionType;
 import fr.wseduc.security.SecuredAction;
 import fr.wseduc.webutils.http.BaseController;
@@ -11,13 +13,18 @@ import io.vertx.core.eventbus.Message;
 import io.vertx.core.http.HttpServerRequest;
 import io.vertx.core.json.JsonArray;
 import io.vertx.core.json.JsonObject;
+import org.entcore.common.http.filter.AdmlOfStructure;
+import org.entcore.common.http.filter.ResourceFilter;
 import org.entcore.common.user.UserUtils;
 import org.entcore.common.utils.StringUtils;
 import org.entcore.registry.services.EsidocService;
 import org.entcore.registry.services.impl.DefaultEsidocService;
+import org.entcore.registry.util.EsidocUtils;
 import org.vertx.java.core.http.RouteMatcher;
 
 import java.util.Map;
+
+import static fr.wseduc.webutils.request.RequestUtils.bodyToJson;
 
 public class EsidocController extends BaseController {
 
@@ -82,6 +89,74 @@ public class EsidocController extends BaseController {
             request.response().setStatusCode(302)
                     .putHeader("Location", portalUrl.replace(UAI_PLACEHOLDER, uai))
                     .end();
+        });
+    }
+
+    /**
+     * URL of the RSS feed of the books selection of a structure, set by its ADML: {@code {url}}, url being null when none is set.
+     */
+    @Get("/esidoc/structures/:structureId/selection-url")
+    @SecuredAction(value = "", type = ActionType.RESOURCE)
+    @ResourceFilter(AdmlOfStructure.class)
+    @MfaProtected()
+    public void getSelectionUrl(final HttpServerRequest request) {
+        final String structureId = request.params().get("structureId");
+        esidocService.getSelectionUrl(structureId)
+                .onSuccess(url -> renderJson(request, new JsonObject().put("url", url)))
+                .onFailure(err -> {
+                    log.error("[e-sidoc] Failed to read the selection URL of structure " + structureId, err);
+                    renderError(request);
+                });
+    }
+
+    /**
+     * Sets the URL of the RSS feed of the books selection of a structure, from {@code {url}}. An empty url removes it.
+     */
+    @Put("/esidoc/structures/:structureId/selection-url")
+    @SecuredAction(value = "", type = ActionType.RESOURCE)
+    @ResourceFilter(AdmlOfStructure.class)
+    @MfaProtected()
+    public void setSelectionUrl(final HttpServerRequest request) {
+        final String structureId = request.params().get("structureId");
+        bodyToJson(request, body -> {
+            final String url = StringUtils.trimToNull(body.getString("url"));
+            if (!EsidocUtils.isValidSelectionUrl(url)) {
+                badRequest(request, "esidoc.selection.url.invalid");
+                return;
+            }
+            esidocService.setSelectionUrl(structureId, url)
+                    .onSuccess(v -> renderJson(request, new JsonObject().put("url", url)))
+                    .onFailure(err -> {
+                        log.error("[e-sidoc] Failed to set the selection URL of structure " + structureId, err);
+                        renderError(request);
+                    });
+        });
+    }
+
+    /**
+     * RSS feed of the books selection of the student's structure, relayed as is so that the widget reads it without
+     * being blocked by the browser (CORS). Responds 204 when the user is not a student or when his structures have no feed.
+     */
+    @Get("/esidoc/selection")
+    @SecuredAction(value = "", type = ActionType.AUTHENTICATED)
+    public void getSelection(final HttpServerRequest request) {
+        UserUtils.getAuthenticatedUserInfos(eb, request).onSuccess(user -> {
+            if (!"Student".equals(user.getType())) {
+                noContent(request);
+                return;
+            }
+            esidocService.getSelection(user.getStructures())
+                    .onSuccess(selection -> {
+                        if (selection == null) {
+                            noContent(request);
+                            return;
+                        }
+                        request.response().putHeader("Content-Type", "application/xml; charset=utf-8").end(selection);
+                    })
+                    .onFailure(err -> {
+                        log.error("[e-sidoc] Failed to fetch the books selection of user " + user.getUserId(), err);
+                        renderJson(request, new JsonObject().put("error", "esidoc.selection.unavailable"), 502);
+                    });
         });
     }
 
