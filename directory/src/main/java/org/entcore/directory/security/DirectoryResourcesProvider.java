@@ -236,7 +236,8 @@ public class DirectoryResourcesProvider implements ResourcesProvider {
 			return;
 		}
 		final UserInfos.Function adminLocal = functions.get(DefaultFunctions.ADMIN_LOCAL);
-		if (adminLocal.getScope().contains(structureId)) {
+		// A user may have functions without being ADML, e.g. a class admin
+		if (adminLocal != null && adminLocal.getScope() != null && adminLocal.getScope().contains(structureId)) {
 			handler.handle(true);
 			return;
 		}
