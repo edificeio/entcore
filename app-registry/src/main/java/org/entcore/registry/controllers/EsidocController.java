@@ -23,14 +23,18 @@ public class EsidocController extends BaseController {
 
     /** Event bus address receiving the directories to send to e-sidoc. */
     private static final String PUSH_DIRECTORY_ADDRESS = "wse.app.registry.esidoc.push";
+    /** Placeholder of the portal URL replaced by the UAI of the structure. */
+    private static final String UAI_PLACEHOLDER = "{uai}";
 
     private EsidocService esidocService;
+    private String portalUrl;
 
     @Override
     public void init(Vertx vertx, JsonObject config, RouteMatcher rm,
                      Map<String, fr.wseduc.webutils.security.SecuredAction> securedActions) {
         super.init(vertx, config, rm, securedActions);
         this.esidocService = new DefaultEsidocService(vertx, config.getJsonObject("esidoc-config"));
+        this.portalUrl = config.getJsonObject("esidoc-config").getString("portal-url");
     }
 
     /**
@@ -57,6 +61,27 @@ public class EsidocController extends BaseController {
                         log.error("[e-sidoc] Failed to fetch the loans of user " + user.getUserId(), err);
                         renderJson(request, new JsonObject().put("error", "esidoc.loans.unavailable"), 502);
                     });
+        });
+    }
+
+    /**
+     * Opens the e-sidoc portal of the structure of the connected user, where e-sidoc logs him in through the CAS
+     * of the ENT. The URL comes from the {@code portal-url} configuration, in which {@code {uai}} is replaced by the
+     * UAI of the user's first structure that has one.
+     */
+    @Get("/esidoc/portal")
+    @SecuredAction(value = "", type = ActionType.AUTHENTICATED)
+    public void openPortal(final HttpServerRequest request) {
+        UserUtils.getAuthenticatedUserInfos(eb, request).onSuccess(user -> {
+            final String uai = user.getUai() == null ? null
+                    : user.getUai().stream().filter(structureUai -> !StringUtils.isEmpty(structureUai)).findFirst().orElse(null);
+            if (StringUtils.isEmpty(portalUrl) || uai == null) {
+                notFound(request);
+                return;
+            }
+            request.response().setStatusCode(302)
+                    .putHeader("Location", portalUrl.replace(UAI_PLACEHOLDER, uai))
+                    .end();
         });
     }
 

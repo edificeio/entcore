@@ -83,6 +83,7 @@
         "api-url": "{{ esidocApiUrl | default('https://api-utilisateurs.esidoc.fr') }}",
         "client-id": "{{ esidocClientId }}",
         "client-secret": "{{ esidoc_pf_clientSecret }}",
+        {% if esidocPortalUrl is defined %}"portal-url": "{{ esidocPortalUrl }}",{% endif %}
         "loans-cache-ttl": {{ esidocLoansCacheTtl | default(300) }}
       },
     {% endif %}
