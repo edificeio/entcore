@@ -53,7 +53,7 @@
     </modules>
 
     <properties>
-        <revision>7.0.3</revision>
+        <revision>7.0.4</revision>
         <entCoreLibsVersion>6.16.14</entCoreLibsVersion>
         <junitVersion>4.13.2</junitVersion>
         <testContainerVersion>1.19.3</testContainerVersion>
