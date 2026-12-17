@@ -1,0 +1,19 @@
+<div class="message is-info has-margin-10">
+  <div class="message-body">
+    <s5l>esidoc.selection.info</s5l>
+  </div>
+</div>
+
+<ode-panel-section section-title="esidoc.selection.title" [folded]="false">
+  <form (ngSubmit)="save()">
+    <ode-form-field label="esidoc.selection.url">
+      <input type="url" class="input" style="width: 100%" [(ngModel)]="url" name="url" placeholder="https://..." />
+    </ode-form-field>
+
+    <div class="is-pulled-right">
+      <button type="submit" class="action">
+        <s5l>save</s5l>
+      </button>
+    </div>
+  </form>
+</ode-panel-section>

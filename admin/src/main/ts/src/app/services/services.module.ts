@@ -41,6 +41,7 @@ import { WidgetMassAssignmentComponent } from './widgets/mass-assignment/widget-
 import { WidgetRolesResolver } from './widgets/smart-widget/widget-roles.resolver';
 import { WidgetMyAppsParametersComponent } from './widgets/parameters/widget-myapps-parameters.component';
 import { WidgetBibliocollegeParametersComponent } from './widgets/parameters/widget-bibliocollege-parameters.component';
+import { WidgetEsidocParametersComponent } from './widgets/parameters/widget-esidoc-parameters.component';
 import { DefaultBookmarksResolver } from './widgets/parameters/default-bookmarks.resolver';
 import { ChannelsResolver } from './widgets/parameters/channels.resolver';
 
@@ -75,7 +76,8 @@ import { ChannelsResolver } from './widgets/parameters/channels.resolver';
         WidgetAssignmentComponent,
         WidgetMassAssignmentComponent,
         WidgetMyAppsParametersComponent,
-        WidgetBibliocollegeParametersComponent
+        WidgetBibliocollegeParametersComponent,
+        WidgetEsidocParametersComponent
     ],
     providers: [
         NgSwitch,

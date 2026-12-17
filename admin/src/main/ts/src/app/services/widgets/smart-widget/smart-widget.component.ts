@@ -15,6 +15,10 @@ import { Session } from 'src/app/core/store/mappings/session';
 
 type SmartWidgetTab = 'assignment' | 'massAssignment' | 'myappsParameters';
 
+const ESIDOC_WIDGET_NAME = 'e-sidoc-widget';
+/** Child routes of the "Paramétrage spécifique" tab. */
+const PARAMETERS_PATHS = ['myapps-params', 'bibliocollege-params', 'esidoc-params'];
+
 @Component({
     selector: 'ode-smart-widget',
     templateUrl: 'smart-widget-component.html',
@@ -35,9 +39,10 @@ export class SmartWidgetComponent extends OdeComponent {
             const widgetName = this.servicesStore.widget?.name || this.servicesStore.widget?.displayName || '';
             if (widgetName === 'my-apps') {
                 this.router.navigate( ['myapps-params'], {relativeTo: this.route});
-            } else if (this.isRssChannelsParamsWidget(widgetName)) {
-                const type = this.getRssChannelsType(widgetName);
-                this.router.navigate( ['bibliocollege-params'], { relativeTo: this.route, queryParams: { type } });
+            } else if (widgetName === ESIDOC_WIDGET_NAME) {
+                this.router.navigate( ['esidoc-params'], {relativeTo: this.route});
+            } else if (this.isBibliocollegeWidget(widgetName)) {
+                this.router.navigate( ['bibliocollege-params'], { relativeTo: this.route, queryParams: { type: 'bibliocollege' } });
             }
         } else {
             this.router.navigate( ['.'], {relativeTo: this.route});
@@ -72,7 +77,7 @@ export class SmartWidgetComponent extends OdeComponent {
                 this.servicesStore.widget = this.servicesStore.structure.widgets.data.find(a => a.id === params['widgetId']);
                 this.checkStructureLevelOfEducation();
                 const childPath = this.route.snapshot.firstChild?.routeConfig?.path;
-                if (childPath === 'myapps-params' || childPath === 'bibliocollege-params') {
+                if (PARAMETERS_PATHS.includes(childPath)) {
                     this._currentTab = 'myappsParameters';
                 } else {
                     this._currentTab = 'assignment';
@@ -87,7 +92,7 @@ export class SmartWidgetComponent extends OdeComponent {
                 this.checkStructureLevelOfEducation();
                 this.showMassAssignmentTab(this.currentStructure);
                 const childPath = this.route.snapshot.firstChild?.routeConfig?.path;
-                if (childPath !== 'myapps-params' && childPath !== 'bibliocollege-params') {
+                if (!PARAMETERS_PATHS.includes(childPath)) {
                     this._currentTab = 'assignment';
                 }
                 this.cdr.markForCheck();
@@ -133,7 +138,7 @@ export class SmartWidgetComponent extends OdeComponent {
         if (widgetName === 'my-apps') {
             return this.is2D && hasRights;
         }
-        if (this.isRssChannelsParamsWidget(widgetName)) {
+        if (this.isBibliocollegeWidget(widgetName) || widgetName === ESIDOC_WIDGET_NAME) {
             return hasRights;
         }
         return false;
@@ -144,20 +149,6 @@ export class SmartWidgetComponent extends OdeComponent {
         if (!name) return false;
         const n = name.trim().toLowerCase();
         return n === 'biblicollege-widget';
-    }
-
-    /** Widgets that use the RSS/channels "Paramétrage spécifique" (bibliocollege-params). */
-    private isRssChannelsParamsWidget(name: string): boolean {
-        if (!name) return false;
-        const n = name.trim().toLowerCase();
-        return this.isBibliocollegeWidget(name) || n === 'e-sidoc-widget';
-    }
-
-    /** Query param type for GET /rss/channels/structure/:id (e-sidoc-widget -> e-sidoc, bibliocollege -> bibliocollege). */
-    private getRssChannelsType(widgetName: string): string {
-        const n = (widgetName || '').trim().toLowerCase();
-        if ( n === 'e-sidoc-widget') return 'e-sidoc';
-        return 'bibliocollege';
     }
 
     private get is2D() {

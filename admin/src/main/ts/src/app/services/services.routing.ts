@@ -16,6 +16,7 @@ import { SmartWidgetComponent } from './widgets/smart-widget/smart-widget.compon
 import { WidgetRolesResolver } from './widgets/smart-widget/widget-roles.resolver';
 import { WidgetMyAppsParametersComponent } from './widgets/parameters/widget-myapps-parameters.component';
 import { WidgetBibliocollegeParametersComponent } from './widgets/parameters/widget-bibliocollege-parameters.component';
+import { WidgetEsidocParametersComponent } from './widgets/parameters/widget-esidoc-parameters.component';
 import { DefaultBookmarksResolver } from './widgets/parameters/default-bookmarks.resolver';
 import { ChannelsResolver } from './widgets/parameters/channels.resolver';
 
@@ -86,6 +87,10 @@ export let routes: Routes = [
                                 path: 'bibliocollege-params',
                                 component: WidgetBibliocollegeParametersComponent,
                                 resolve: { channels: ChannelsResolver }
+                            },
+                            {
+                                path: 'esidoc-params',
+                                component: WidgetEsidocParametersComponent
                             }
                         ]
                     }
