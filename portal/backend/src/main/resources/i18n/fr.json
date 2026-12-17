@@ -724,6 +724,7 @@
   "homepage.alloregion.title": "Allô Région",
   "homepage.book-loans.children.loan": "[[number]] livre emprunté",
   "homepage.book-loans.children.loans": "[[number]] livres empruntés",
+  "homepage.book-loans.children.overdue": "[[number]] en retard",
   "homepage.book-loans.children.title": "Prêts de mes enfants",
   "homepage.book-loans.empty": "Aucun prêt en cours.",
   "homepage.book-loans.error": "Vos prêts sont indisponibles pour le moment.",

@@ -19,10 +19,10 @@ public interface EsidocService {
     Future<JsonArray> getLoans(String borrowerId, List<String> uais);
 
     /**
-     * Number of books currently borrowed by each child, without any detail on the books.
+     * Number of books currently borrowed by each child, and how many of them are overdue, without any detail on the books.
      *
      * @param childrenIds ids of the children
-     * @return {@code {id, firstName, loansCount}} for each child attached to a structure
+     * @return {@code {id, firstName, loansCount, overdueCount}} for each child attached to a structure
      */
     Future<JsonArray> getChildrenLoansCount(List<String> childrenIds);
 

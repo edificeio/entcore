@@ -91,7 +91,9 @@ public class DefaultEsidocService implements EsidocService {
                         .map(loans -> new JsonObject()
                                 .put("id", child.getString("id"))
                                 .put("firstName", child.getString("firstName"))
-                                .put("loansCount", loans.size())));
+                                .put("loansCount", loans.size())
+                                .put("overdueCount", (int) loans.stream()
+                                        .filter(loan -> ((JsonObject) loan).getBoolean("overdue", false)).count())));
             }
             return succeededResults(childrenLoansCount).map(loansCount -> new JsonArray(new ArrayList<Object>(loansCount)));
         });
