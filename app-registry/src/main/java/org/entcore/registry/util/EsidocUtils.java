@@ -6,6 +6,11 @@ import io.vertx.core.json.Json;
 import io.vertx.core.json.JsonArray;
 import io.vertx.core.json.JsonObject;
 
+import javax.xml.stream.XMLInputFactory;
+import javax.xml.stream.XMLStreamConstants;
+import javax.xml.stream.XMLStreamException;
+import javax.xml.stream.XMLStreamReader;
+import java.io.StringReader;
 import java.io.UnsupportedEncodingException;
 import java.net.URLEncoder;
 import java.util.ArrayList;
@@ -28,6 +33,8 @@ public final class EsidocUtils {
     /** e-sidoc bucket of the loans still borrowed after their return date. */
     private static final String OVERDUE_LOANS = "en_retard";
     /** URL of a books selection RSS feed, fetched by the server: only HTTP(S) to keep other protocols out. */
+    /** Root element of an RSS 2.0 feed, the only format read by the library widget. */
+    private static final String RSS_ROOT_ELEMENT = "rss";
     private static final Pattern SELECTION_URL = Pattern.compile("^https?://\\S+$", Pattern.CASE_INSENSITIVE);
 
     private EsidocUtils() {
@@ -52,6 +59,33 @@ public final class EsidocUtils {
      */
     public static boolean isValidSelectionUrl(String url) {
         return url == null || url.isEmpty() || SELECTION_URL.matcher(url).matches();
+    }
+
+    /**
+     * Whether a response can be relayed to the students as their books selection: an XML document whose root is
+     * {@code <rss>}. The feed URL is chosen by an ADML, so this keeps the server from relaying any other resource
+     * it can reach, such as an internal service (SSRF).
+     */
+    public static boolean isRssFeed(String xml) {
+        final XMLInputFactory factory = XMLInputFactory.newInstance();
+        // No DTD nor external entity, which could read files or call URLs from the server (XXE)
+        factory.setProperty(XMLInputFactory.SUPPORT_DTD, false);
+        factory.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, false);
+        try {
+            final XMLStreamReader reader = factory.createXMLStreamReader(new StringReader(xml.replaceFirst("^\uFEFF", "")));
+            try {
+                while (reader.hasNext()) {
+                    if (reader.next() == XMLStreamConstants.START_ELEMENT) {
+                        return RSS_ROOT_ELEMENT.equals(reader.getLocalName());
+                    }
+                }
+                return false;
+            } finally {
+                reader.close();
+            }
+        } catch (XMLStreamException e) {
+            return false;
+        }
     }
 
     /**

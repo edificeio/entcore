@@ -162,7 +162,11 @@ public class DefaultEsidocService implements EsidocService {
                     if (response.statusCode() != 200) {
                         return Future.failedFuture("RSS feed " + url + " responded " + response.statusCode());
                     }
-                    return Future.succeededFuture(body.toString());
+                    final String selection = body.toString();
+                    if (!EsidocUtils.isRssFeed(selection)) {
+                        return Future.failedFuture("URL " + url + " is not an RSS feed");
+                    }
+                    return Future.succeededFuture(selection);
                 }));
     }
 

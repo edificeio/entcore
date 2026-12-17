@@ -51,7 +51,7 @@ public interface EsidocService {
      * RSS feed of the books selection of the first of these structures that has one, fetched from its URL.
      *
      * @param structureIds ids of the structures of the user
-     * @return the raw XML of the feed, null when no structure has a feed
+     * @return the raw XML of the feed, null when no structure has a feed; failed when its URL does not return an RSS feed
      */
     Future<String> getSelection(List<String> structureIds);
 }
