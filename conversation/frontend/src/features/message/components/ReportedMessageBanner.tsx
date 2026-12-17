@@ -1,10 +1,10 @@
 import { Alert, useDate } from '@edifice.io/react';
 import { useHasReported } from '@edifice.io/react/moderation';
 import { useI18n } from '~/hooks/useI18n';
+import './ReportedMessageBanner.css';
 
 export interface ReportedMessageBannerProps {
   messageId: string;
-  className?: string;
 }
 
 /**
@@ -13,7 +13,6 @@ export interface ReportedMessageBannerProps {
  */
 export function ReportedMessageBanner({
   messageId,
-  className,
 }: ReportedMessageBannerProps) {
   const { t, common_t } = useI18n();
   const { formatRawDateTime } = useDate();
@@ -29,14 +28,14 @@ export function ReportedMessageBanner({
   if (!report?.exists || !report.createdAt) return null;
 
   return (
-    <Alert type="warning" className={className}>
-      <p className="fw-bold mb-0">
+    <Alert type="warning" className="reported-message-banner">
+      <p className="reported-message-banner__text">
         {t('conversation.message.reported.pending', {
           date: formatRawDateTime(report.createdAt),
         })}
       </p>
       {report.reason && (
-        <p className="fw-bold mb-0">
+        <p className="reported-message-banner__text">
           {t('conversation.message.reported.reason', {
             reason: common_t(`moderation.report.reason.${report.reason}`),
           })}
