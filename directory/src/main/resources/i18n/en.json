@@ -323,6 +323,8 @@
     "userBook.class.title": "Class",
     "userBook.class.write-message": "Send a message",
     "userBook.directory.title": "Directory",
+    "userBook.field.characters": "characters",
+    "userBook.field.too.long": "This text exceeds the maximum number of characters. Shorten it so that your changes can be saved.",
     "userBook.header": "My account",
     "userBook.hobby.animals": "Animals",
     "userBook.hobby.books": "Lecture",

@@ -266,6 +266,13 @@
 			<div class="three cell reduce-block-six"><span>[[hobby.displayName]]</span></div>
 			<div class="nine cell">
 				<input class="twelve cell inline-editing" type="text" complete-change="saveUserBookChanges()" ng-model="hobby.values">
+				<div class="twelve cell small-text"
+					ng-class="{ 'input-errors': textLength(hobby.values) > userbookLimits.hobby }">
+					[[textLength(hobby.values)]] / [[userbookLimits.hobby]] <i18n>userBook.field.characters</i18n>
+				</div>
+				<p class="twelve cell input-errors small-text" ng-if="textLength(hobby.values) > userbookLimits.hobby">
+					<i18n>userBook.field.too.long</i18n>
+				</p>
 			</div>
 		</div>
 	</article>
@@ -276,6 +283,13 @@
 		</h2>
 		<div class="row medium-text">
 			<textarea data-ng-model="selectedUser.health" complete-change="saveUserBookChanges()"></textarea>
+			<div class="small-text"
+				ng-class="{ 'input-errors': textLength(selectedUser.health) > userbookLimits.health }">
+				[[textLength(selectedUser.health)]] / [[userbookLimits.health]] <i18n>userBook.field.characters</i18n>
+			</div>
+			<p class="input-errors small-text" ng-if="textLength(selectedUser.health) > userbookLimits.health">
+				<i18n>userBook.field.too.long</i18n>
+			</p>
 		</div>
 	</article>
 </section>

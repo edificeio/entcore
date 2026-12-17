@@ -2,6 +2,7 @@ import { angular, Me, notify } from "entcore";
 import { Observable, Subject } from "rxjs";
 import { ClassRoom, Mood, School, User, UserTypes } from "../model";
 import { directoryService } from "../service";
+import { isUserbookTooLong, textLength, USERBOOK_LIMITS } from "../../userbookLimits";
 import { EventDelegateScope, TRACK } from "./events";
 
 interface DropdownOption {
@@ -21,6 +22,8 @@ export interface UserInfosDelegateScope extends EventDelegateScope {
     saveUserChanges();
     saveUserInfoChanges();
     saveUserBookChanges();
+    userbookLimits: { health: number, hobby: number };
+    textLength(value?: string): number;
     onMottoChanged();
     availableMoods(): { icon: string, text: string, id: string }[];
     resetAvatar(): void;
@@ -200,11 +203,19 @@ export async function UserInfosDelegate($scope: UserInfosDelegateScope) {
     $scope.switchToPreviousUser = async function () {
         selectPrevious();
     }
+    $scope.userbookLimits = USERBOOK_LIMITS;
+    $scope.textLength = textLength;
     $scope.saveUserChanges = async function () {
-        await directoryService.updateUser($scope.selectedUser, { withUserBook: true, withInfos: true });
+        // Un userbook trop long serait refusé en bloc par le backend : on n'enregistre que les infos.
+        const withUserBook = !isUserbookTooLong($scope.selectedUser);
+        await directoryService.updateUser($scope.selectedUser, { withUserBook, withInfos: true });
         $scope.onUserUpdate.next($scope.selectedUser);
     }
     $scope.saveUserBookChanges = async function () {
+        // Le template affiche l'erreur sous le champ trop long ; rien n'est envoyé tant qu'il dépasse.
+        if (isUserbookTooLong($scope.selectedUser)) {
+            return;
+        }
         $scope.mottoShouldPublish = false;
         await directoryService.updateUser($scope.selectedUser, { withUserBook: true, withInfos: false });
         $scope.onUserUpdate.next($scope.selectedUser);

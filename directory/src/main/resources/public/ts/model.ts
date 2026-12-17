@@ -17,6 +17,7 @@
 
 import http from 'axios';
 import { Collection, _, idiom as lang, model, moment, notify, http as oldHttp, ui } from 'entcore';
+import { isUserbookTooLong } from './userbookLimits';
 
 export const directory = {
 	directory: undefined,
@@ -612,6 +613,10 @@ export const directory = {
 }
 
 directory.User.prototype.saveUserbook = function(){
+	// Le backend refuse tout le userbook si un champ dépasse sa limite : on n'envoie rien,
+	// le template affiche l'erreur sous le champ concerné.
+	if(isUserbookTooLong(this))
+		return;
 	for(var i = 0; i < this.hobbies.length; i++)
 		if(this.hobbies[i].values === undefined)
 			this.hobbies[i].values = ""
