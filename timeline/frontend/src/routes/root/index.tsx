@@ -32,8 +32,12 @@ export const Root = () => {
   // Lifted here because both layout hooks depend on it (overlay sync lives in
   // useNotificationsLayout)
   const [isWidgetsPanelOpen, setIsWidgetsPanelOpen] = useState(false);
-  const { isSidebarOpen, toggleNotifications, closeNotifications } =
-    useNotificationsLayout({ isWidgetsPanelOpen });
+  const {
+    isSidebarOpen,
+    toggleNotifications,
+    closeNotifications,
+    hideNotifications,
+  } = useNotificationsLayout({ isWidgetsPanelOpen });
   const { md } = useBreakpoint();
   const columns = md ? 2 : 1;
   const {
@@ -45,7 +49,7 @@ export const Root = () => {
     isWidgetsPanelOpen,
     setIsWidgetsPanelOpen,
     toggleNotifications,
-    closeNotifications,
+    hideNotifications,
   });
 
   if (!init) return <LoadingScreen position={false} />;
