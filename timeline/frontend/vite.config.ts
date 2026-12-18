@@ -19,6 +19,11 @@ export default ({ mode }: { mode: string }) => {
   // anything MSW doesn't intercept just produces ECONNREFUSED noise, so the
   // proxy is disabled entirely and MSW/serveLocalI18nPlugin cover everything.
   const isMock = process.env.VITE_MOCK === 'true';
+  // `pnpm dev:crna` serves the CRNA homepage at `/` instead of the main one
+  const homepageHtml =
+    process.env.VITE_HOMEPAGE === 'crna'
+      ? '/homepage-crna.html'
+      : '/homepage.html';
 
   const { headers, proxy } = createDevProxyConfig({
     mode,
@@ -36,6 +41,8 @@ export default ({ mode }: { mode: string }) => {
           '^/mediacentre/',
           '^/video/',
           '^/lool/',
+          '^/nextcloud/',
+          '^/sso/pronote',
         ],
   });
 
@@ -89,7 +96,7 @@ export default ({ mode }: { mode: string }) => {
         configureServer(server) {
           server.middlewares.use((req, _res, next) => {
             if (req.url === '/') {
-              req.url = '/homepage.html';
+              req.url = homepageHtml;
             }
             next();
           });
@@ -105,7 +112,7 @@ export default ({ mode }: { mode: string }) => {
               return;
             }
             if (req.url === '/') {
-              req.url = '/homepage.html';
+              req.url = homepageHtml;
             }
             next();
           });
@@ -145,6 +152,8 @@ export default ({ mode }: { mode: string }) => {
       rollupOptions: {
         input: {
           main: resolve(__dirname, 'homepage.html'),
+          // Served instead of homepage.html to the specific-homepages-host hosts
+          crna: resolve(__dirname, 'homepage-crna.html'),
         },
         output: {
           manualChunks(id) {

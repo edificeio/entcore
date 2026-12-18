@@ -101,4 +101,60 @@ describe('useWidgetsOrder', () => {
 
     expect(await renderOrder()).toEqual(widgetsDefaultOrder);
   });
+
+  describe('with an order of its own (CRNA homepage)', () => {
+    const crnaOrder = [{ name: 'avantages-widget' }];
+
+    const renderOwnOrder = async () => {
+      const hook = renderHook(() => useWidgetsOrder({ fallback: crnaOrder }), {
+        wrapper,
+      });
+      await waitFor(() => expect(hook.result.current.isLoading).toBe(false));
+      return hook.result.current.order;
+    };
+
+    it('uses the order of the current hostname', async () => {
+      server.use(
+        http.get(WIDGETS_ORDER_URL, () =>
+          HttpResponse.json({
+            default: [{ name: 'rss-widget' }],
+            [window.location.hostname]: [{ name: 'stop-3018-widget' }],
+          }),
+        ),
+      );
+
+      expect(await renderOwnOrder()).toEqual([{ name: 'stop-3018-widget' }]);
+    });
+
+    it('ignores the default order of the file', async () => {
+      server.use(
+        http.get(WIDGETS_ORDER_URL, () =>
+          HttpResponse.json({ default: [{ name: 'rss-widget' }] }),
+        ),
+      );
+
+      expect(await renderOwnOrder()).toEqual(crnaOrder);
+    });
+
+    it('ignores a bare array, the default order of the former format', async () => {
+      server.use(
+        http.get(WIDGETS_ORDER_URL, () =>
+          HttpResponse.json([{ name: 'rss-widget' }]),
+        ),
+      );
+
+      expect(await renderOwnOrder()).toEqual(crnaOrder);
+    });
+
+    it('uses its own order when the project provides no file', async () => {
+      server.use(
+        http.get(
+          WIDGETS_ORDER_URL,
+          () => new HttpResponse(null, { status: 404 }),
+        ),
+      );
+
+      expect(await renderOwnOrder()).toEqual(crnaOrder);
+    });
+  });
 });

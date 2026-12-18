@@ -24,7 +24,6 @@ jobs:
       conversation: ${{ steps.filter.outputs.conversation }}
       portal: ${{ steps.filter.outputs.portal }}
       timeline: ${{ steps.filter.outputs.timeline }}
-      timeline-crna: ${{ steps.filter.outputs.timeline-crna }}
     steps:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v3
@@ -50,9 +49,6 @@ jobs:
             timeline:
               - *workspace
               - 'timeline/frontend/**'
-            timeline-crna:
-              - *workspace
-              - 'timeline/frontend-crna/**'
 
   test:
     name: 'Tests ${{ matrix.frontend.name }}'
@@ -66,7 +62,6 @@ jobs:
           - { name: conversation, dir: conversation/frontend }
           - { name: portal, dir: portal/frontend }
           - { name: timeline, dir: timeline/frontend }
-          - { name: timeline-crna, dir: timeline/frontend-crna }
     env:
       CHANGED: ${{ needs.changes.outputs[matrix.frontend.name] }}
     steps:

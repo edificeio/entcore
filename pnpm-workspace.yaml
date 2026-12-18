@@ -8,7 +8,6 @@ packages:
   - conversation/frontend
   - portal/frontend
   - timeline/frontend
-  - timeline/frontend-crna
 
 # Internal dependencies, declared once for every package.
 # The dist-tags follow the squad branch: when the release tooling rewrites
@@ -31,7 +30,7 @@ catalog:
   ode-ngjs-front: dev
   ode-ts-client: dev
 
-# Third-party tooling shared by the 5 React frontends (`catalog:react-fronts`),
+# Third-party tooling shared by the 4 React frontends (`catalog:react-fronts`),
 # kept apart from the internal dependencies above, which the release tooling
 # rewrites. One version each: with two, the types are duplicated in the
 # workspace (two vite, two vitest, two @types/react) and typecheck fails.

@@ -158,6 +158,27 @@ describe('WidgetsPersonalizationPanelContainer', () => {
     expect(screen.getByTestId('loading')).toHaveTextContent('true');
   });
 
+  it('lists the widgets of the order of its page', () => {
+    mocks.useWidgetPreferences.mockReturnValue({
+      isLoading: false,
+      isVisible: () => true,
+      isLocked: () => false,
+      toggleWidget: vi.fn(),
+    });
+    const crnaOrder = [{ name: 'avantages-widget' }];
+
+    render(
+      <WidgetsPersonalizationPanelContainer
+        onClose={vi.fn()}
+        fallbackOrder={crnaOrder}
+      />,
+    );
+
+    expect(mocks.useHomepageWidgets).toHaveBeenCalledWith({
+      fallbackOrder: crnaOrder,
+    });
+  });
+
   it('calls onClose when the panel requests to close', () => {
     const onClose = vi.fn();
     mocks.useWidgetPreferences.mockReturnValue({

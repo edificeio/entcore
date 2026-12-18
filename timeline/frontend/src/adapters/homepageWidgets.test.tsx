@@ -5,6 +5,7 @@ vi.mock('@edifice.io/react/homepage', () => {
   return {
     AgendaContainer: stub,
     AlloRegionContainer: stub,
+    AvantagesContainer: stub,
     BriefMeContainer: stub,
     CantineContainer: stub,
     CommunitiesContainer: stub,
@@ -36,6 +37,10 @@ describe('resolveHomepageWidgets', () => {
       'communities-widget',
     ]);
     expect(widgets.map((widget) => widget.fullWidth)).toEqual([false, true]);
+  });
+
+  it('handles the "Mes avantages" widget', () => {
+    expect(names([{ name: 'avantages-widget' }])).toEqual(['avantages-widget']);
   });
 
   it('ignores the widgets the homepage does not handle', () => {

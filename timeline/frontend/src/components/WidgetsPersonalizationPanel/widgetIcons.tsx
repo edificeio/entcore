@@ -8,12 +8,14 @@ import {
   IconUniversalis,
 } from '@edifice.io/react/icons/apps';
 import {
+  IconAlertCircle,
   IconBookmark,
   IconCalendar,
   IconGlobe,
   IconHome,
   IconLink,
   IconPlaceholder,
+  IconStarFull,
   IconTextPage,
   IconTrendingUp,
   IconWand,
@@ -42,6 +44,8 @@ const WIDGET_ICONS: Record<string, ReactNode> = {
   'carnet-de-bord': <IconBookmark />,
   'maxicours-widget': <IconMaxicours />,
   'mediacentre-widget': <IconMediacentre />,
+  'avantages-widget': <IconStarFull />,
+  'stop-3018-widget': <IconAlertCircle />,
 };
 
 export function getWidgetIcon(name: string): ReactNode {
