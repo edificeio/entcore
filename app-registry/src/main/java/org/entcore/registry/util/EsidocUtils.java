@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -36,6 +37,10 @@ public final class EsidocUtils {
     /** Root element of an RSS 2.0 feed, the only format read by the library widget. */
     private static final String RSS_ROOT_ELEMENT = "rss";
     private static final Pattern SELECTION_URL = Pattern.compile("^https?://\\S+$", Pattern.CASE_INSENSITIVE);
+    /** e-sidoc return date as an ISO date, possibly followed by a time: its date part is kept. */
+    private static final Pattern ISO_DUE_DATE = Pattern.compile("^(\\d{4}-\\d{2}-\\d{2})");
+    /** e-sidoc return date in the French format dd/MM/yyyy. */
+    private static final Pattern FRENCH_DUE_DATE = Pattern.compile("^(\\d{2})/(\\d{2})/(\\d{4})");
 
     private EsidocUtils() {
     }
@@ -172,8 +177,26 @@ public final class EsidocUtils {
         currentLoans.add(new JsonObject()
                 .put("id", uai + "-" + loanId)
                 .put("title", esidocLoan.getString("titre", ""))
-                .put("dueDate", esidocLoan.getString("date_retour"))
+                .put("dueDate", normaliseDueDate(esidocLoan.getString("date_retour")))
                 .put("overdue", overdue));
+    }
+
+    /**
+     * @return the e-sidoc return date as YYYY-MM-DD, null when it is missing or in an unknown format
+     */
+    static String normaliseDueDate(String date) {
+        if (date == null) {
+            return null;
+        }
+        final Matcher iso = ISO_DUE_DATE.matcher(date.trim());
+        if (iso.find()) {
+            return iso.group(1);
+        }
+        final Matcher french = FRENCH_DUE_DATE.matcher(date.trim());
+        if (french.find()) {
+            return french.group(3) + "-" + french.group(2) + "-" + french.group(1);
+        }
+        return null;
     }
 
     private static String encodePathSegment(String value) {
