@@ -49,7 +49,6 @@ export const useNotificationsLayout = ({
 }) => {
   const { user } = useUser();
   const userId = user?.userId;
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   // `undefined` while the user hasn't opened or closed the panel themselves
   const [openChoice, setOpenChoice] = useState(() =>
     readNotificationsChoice(userId),
@@ -66,6 +65,9 @@ export const useNotificationsLayout = ({
   // Open by default on desktop only: below 'md' the panel is shown in the
   // overlay and would cover the whole page.
   const isNotificationsOpen = openChoice ?? md;
+  // Derived, not synced by an effect: a stale value would show the sidebar for
+  // one frame when the stored choice is restored on the same render as init.
+  const isSidebarOpen = md && isNotificationsOpen;
 
   // User actions: the choice is persisted and overrides the default
   const chooseNotificationsOpen = (isOpen: boolean) => {
@@ -82,21 +84,21 @@ export const useNotificationsLayout = ({
   };
 
   // Layout constraint (e.g. the overlay slot is needed for another panel):
-  // hides the panel for this page view without recording a choice
+  // hides the panel for this page view without recording a choice. Without a
+  // choice it is already closed below 'md', and keeping `undefined` preserves
+  // the desktop default if the window is widened afterwards.
   const hideNotifications = () => {
-    setOpenChoice(false);
+    setOpenChoice((choice) => (choice === undefined ? choice : false));
   };
 
   // Single source of truth for the overlay: it is open for the widgets panel
-  // (any breakpoint) or for notifications on small screens. Close sidebar or
-  // overlay when resizing window to avoid inappropriate display.
+  // (any breakpoint) or for notifications on small screens. Close the overlay
+  // when resizing window to avoid inappropriate display.
   useEffect(() => {
     if (md) {
       updateOverlayOpen(isWidgetsPanelOpen);
-      setIsSidebarOpen(isNotificationsOpen);
     } else if (sm) {
       updateOverlayOpen(isNotificationsOpen || isWidgetsPanelOpen);
-      setIsSidebarOpen(false);
     }
   }, [md, sm, isNotificationsOpen, isWidgetsPanelOpen, updateOverlayOpen]);
 

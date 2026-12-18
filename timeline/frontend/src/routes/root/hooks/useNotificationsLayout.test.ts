@@ -1,4 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
+import { useEffect } from 'react';
 import { useNotificationsLayout } from './useNotificationsLayout';
 
 const STORAGE_KEY = 'timeline:notificationsOpen';
@@ -128,16 +129,55 @@ describe('useNotificationsLayout', () => {
       expect(result.current.isSidebarOpen).toBe(false);
       expect(stored()).toEqual({ 'user-1': false });
     });
+
+    it('never shows the sidebar once the user who closed it is known', () => {
+      // Session and init can arrive on the same render: the sidebar must not
+      // be committed open from the default used while loading.
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ 'user-1': false }));
+      asUser(undefined);
+      const committedOnceKnown: boolean[] = [];
+      const { rerender } = renderHook(() => {
+        const layout = useNotificationsLayout({ isWidgetsPanelOpen: false });
+        const isUserKnown = !!mocks.useUser().user;
+        useEffect(() => {
+          if (isUserKnown) committedOnceKnown.push(layout.isSidebarOpen);
+        });
+        return layout;
+      });
+
+      asUser('user-1');
+      rerender();
+
+      expect(committedOnceKnown).toEqual([false]);
+    });
   });
 
-  it('hides the panel without recording a choice', () => {
-    asUser('user-1');
-    const { result } = renderLayout();
+  describe('hideNotifications (mobile layout constraint)', () => {
+    it('hides the panel without recording a choice', () => {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ 'user-1': true }));
+      onMobile();
+      asUser('user-1');
+      const { result } = renderLayout();
+      expect(mocks.updateOverlayOpen).toHaveBeenLastCalledWith(true);
 
-    act(() => result.current.hideNotifications());
+      act(() => result.current.hideNotifications());
 
-    expect(result.current.isSidebarOpen).toBe(false);
-    expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+      expect(mocks.updateOverlayOpen).toHaveBeenLastCalledWith(false);
+      expect(stored()).toEqual({ 'user-1': true });
+    });
+
+    it('keeps the desktop default when the window is widened afterwards', () => {
+      onMobile();
+      asUser('user-1');
+      const { result, rerender } = renderLayout();
+
+      act(() => result.current.hideNotifications());
+      onDesktop();
+      rerender();
+
+      expect(result.current.isSidebarOpen).toBe(true);
+      expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+    });
   });
 
   it('does not write anything while the user is unknown', () => {
