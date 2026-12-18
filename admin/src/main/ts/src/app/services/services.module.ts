@@ -40,6 +40,7 @@ import { WidgetAssignmentComponent } from './widgets/assignment/widget-assignmen
 import { WidgetMassAssignmentComponent } from './widgets/mass-assignment/widget-mass-assignment.component';
 import { WidgetRolesResolver } from './widgets/smart-widget/widget-roles.resolver';
 import { WidgetMyAppsParametersComponent } from './widgets/parameters/widget-myapps-parameters.component';
+import { WidgetAvantagesParametersComponent } from './widgets/parameters/avantages/widget-avantages-parameters.component';
 import { DefaultBookmarksResolver } from './widgets/parameters/default-bookmarks.resolver';
 
 @NgModule({
@@ -72,7 +73,8 @@ import { DefaultBookmarksResolver } from './widgets/parameters/default-bookmarks
         SmartWidgetComponent,
         WidgetAssignmentComponent,
         WidgetMassAssignmentComponent,
-        WidgetMyAppsParametersComponent
+        WidgetMyAppsParametersComponent,
+        WidgetAvantagesParametersComponent
     ],
     providers: [
         NgSwitch,

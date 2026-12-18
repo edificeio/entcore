@@ -64,7 +64,10 @@ export class ServicesListComponent extends OdeComponent implements OnInit, OnDes
         "mediacentre-widget":   "mediacentre",
         "cantine-widget":       "cantine",
         "screen-time-widget":   "screen-time",
-        "universalis-widget":   "universalis-1"
+        "universalis-widget":   "universalis-1",
+        "avantages-widget":     "avantages",
+        "stop-3018-widget":     "stop-3018",
+        "allo-region-widget":   "allo-region"
     }
 
     itemInputFilter: string;

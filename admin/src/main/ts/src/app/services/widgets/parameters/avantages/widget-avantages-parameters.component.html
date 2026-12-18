@@ -1,0 +1,139 @@
+<div class="message is-info has-margin-10">
+  <div class="message-body">
+    <s5l>services.widget.avantages.intro</s5l>
+  </div>
+</div>
+
+<div class="avantages-config">
+
+  <div *ngIf="scopeOptions.length" class="avantages-config__scope">
+    <h3>
+      <s5l>services.widget.avantages.scope</s5l>
+    </h3>
+    <ode-mono-select
+      class="is-block"
+      name="scope"
+      [options]="scopeOptions"
+      [ngModel]="scope"
+      (ngModelChange)="onScopeChange($event)"
+      [translateOptions]="false"
+    ></ode-mono-select>
+  </div>
+
+  <form #avantagesForm="ngForm" (ngSubmit)="save()" *ngIf="!isLoading">
+    <ode-form-field
+      label="services.widget.avantages.seemore"
+      help="services.widget.avantages.seemore.help"
+    >
+      <input
+        type="url"
+        name="seeMoreUrl"
+        [(ngModel)]="config.seeMoreUrl"
+        pattern="https?://\S+"
+        #seeMoreInput="ngModel"
+      />
+      <ode-form-errors [control]="seeMoreInput"></ode-form-errors>
+    </ode-form-field>
+
+    <h3>
+      <s5l>services.widget.avantages.items</s5l>
+      ({{ config.items.length }}/{{ maxItems }})
+    </h3>
+
+    <p *ngIf="!config.items.length" class="avantages-config__empty">
+      <s5l>services.widget.avantages.items.empty</s5l>
+    </p>
+
+    <div
+      class="avantages-config__item"
+      *ngFor="let item of config.items; let i = index; let first = first; let last = last; trackBy: trackByIndex"
+    >
+      <div class="avantages-config__item-image">
+        <ode-upload-files
+          [fileSrc]="item.image"
+          [allowedExtensions]="['jpeg', 'jpg', 'png']"
+          [maxFilesNumber]="1"
+          (upload)="onImageUpload(item, $event)"
+          (invalidUpload)="onInvalidImage($event)"
+        ></ode-upload-files>
+        <button
+          type="button"
+          class="avantages-config__link-button"
+          *ngIf="item.image"
+          (click)="removeImage(item)"
+        >
+          <s5l>services.widget.avantages.item.image.remove</s5l>
+        </button>
+      </div>
+
+      <div class="avantages-config__item-fields">
+        <ode-form-field label="services.widget.avantages.item.title">
+          <input
+            type="text"
+            [name]="'title-' + i"
+            [(ngModel)]="item.title"
+            required
+            [maxlength]="maxTitleLength"
+            #titleInput="ngModel"
+          />
+          <ode-form-errors [control]="titleInput"></ode-form-errors>
+        </ode-form-field>
+        <ode-form-field label="services.widget.avantages.item.description">
+          <input
+            type="text"
+            [name]="'description-' + i"
+            [(ngModel)]="item.description"
+            [maxlength]="maxDescriptionLength"
+          />
+        </ode-form-field>
+        <ode-form-field label="services.widget.avantages.item.url">
+          <input
+            type="url"
+            [name]="'url-' + i"
+            [(ngModel)]="item.url"
+            required
+            pattern="https?://\S+"
+            #urlInput="ngModel"
+          />
+          <ode-form-errors [control]="urlInput"></ode-form-errors>
+        </ode-form-field>
+      </div>
+
+      <div class="avantages-config__item-actions">
+        <button
+          type="button"
+          [disabled]="first"
+          (click)="moveItem(i, -1)"
+          [title]="'services.widget.avantages.item.up' | translate"
+        >
+          <i class="fa fa-arrow-up" aria-hidden="true"></i>
+        </button>
+        <button
+          type="button"
+          [disabled]="last"
+          (click)="moveItem(i, 1)"
+          [title]="'services.widget.avantages.item.down' | translate"
+        >
+          <i class="fa fa-arrow-down" aria-hidden="true"></i>
+        </button>
+        <button
+          type="button"
+          (click)="removeItem(i)"
+          [title]="'services.widget.avantages.item.remove' | translate"
+        >
+          <i class="fa fa-trash" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="action">
+      <button type="button" [disabled]="config.items.length >= maxItems" (click)="addItem()">
+        <i class="fa fa-plus" aria-hidden="true"></i>
+        <s5l>services.widget.avantages.item.add</s5l>
+      </button>
+      <button type="submit" class="active" [disabled]="avantagesForm.invalid || isSaving">
+        <s5l>services.widget.avantages.save</s5l>
+      </button>
+    </div>
+  </form>
+</div>

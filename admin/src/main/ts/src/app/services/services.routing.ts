@@ -15,6 +15,7 @@ import { WidgetsResolver } from './widgets/list/widgets.resolver';
 import { SmartWidgetComponent } from './widgets/smart-widget/smart-widget.component';
 import { WidgetRolesResolver } from './widgets/smart-widget/widget-roles.resolver';
 import { WidgetMyAppsParametersComponent } from './widgets/parameters/widget-myapps-parameters.component';
+import { WidgetAvantagesParametersComponent } from './widgets/parameters/avantages/widget-avantages-parameters.component';
 import { DefaultBookmarksResolver } from './widgets/parameters/default-bookmarks.resolver';
 
 export let routes: Routes = [
@@ -79,6 +80,10 @@ export let routes: Routes = [
                                     connectors: ConnectorsResolver,
                                     bookmarks: DefaultBookmarksResolver
                                 }
+                            },
+                            {
+                                path: 'avantages-params',
+                                component: WidgetAvantagesParametersComponent
                             }
                         ]
                     }
