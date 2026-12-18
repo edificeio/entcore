@@ -17,6 +17,7 @@
 
 import http from 'axios';
 import { Collection, _, idiom as lang, model, moment, notify, http as oldHttp, ui } from 'entcore';
+import { isUserbookTooLong } from './userbookLimits';
 
 export const directory = {
 	directory: undefined,
@@ -612,6 +613,12 @@ export const directory = {
 }
 
 directory.User.prototype.saveUserbook = function(){
+	// The backend rejects the whole userbook when a field exceeds its limit: nothing is sent.
+	// This save also handles the picture: without a notification, its failure would go unnoticed.
+	if(isUserbookTooLong(this)){
+		notify.error('userBook.save.blocked');
+		return;
+	}
 	for(var i = 0; i < this.hobbies.length; i++)
 		if(this.hobbies[i].values === undefined)
 			this.hobbies[i].values = ""
