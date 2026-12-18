@@ -1,0 +1,10 @@
+.reported-message-banner__text {
+  margin-bottom: 0;
+  font-weight: 700;
+}
+
+@media print {
+  .reported-message-banner {
+    display: none;
+  }
+}

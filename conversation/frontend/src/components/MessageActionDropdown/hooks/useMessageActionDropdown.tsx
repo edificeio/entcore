@@ -15,7 +15,7 @@ import {
   IconUndoSlashed,
   IconUnreadMail,
 } from '@edifice.io/react/icons';
-import { useReportModal } from '@edifice.io/react/moderation';
+import { useHasReported, useReportModal } from '@edifice.io/react/moderation';
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useFolderHandlers } from '~/features/menu/hooks/useFolderHandlers';
@@ -150,6 +150,15 @@ export function useMessageActionDropdown({
     return canReport && message.state !== 'DRAFT' && !isFromMe;
   }, [canReport, message.state, isFromMe]);
 
+  // Same path as the one given to the report modal
+  const reportPath = `/conversation/messages/${message.id}`;
+  const { data: reported } = useHasReported({
+    module: 'conversation',
+    paths: canReportMessage ? [reportPath] : [],
+  });
+  // A message can be reported only once by the same user
+  const isAlreadyReported = reported?.get(reportPath)?.exists === true;
+
   const hasActionsList = (idAction: string) => {
     return !actions || actions.includes(idAction);
   };
@@ -256,7 +265,7 @@ export function useMessageActionDropdown({
   const handleReportClick = () => {
     openReport({
       module: 'conversation',
-      path: `/conversation/messages/${message.id}`,
+      path: reportPath,
       author: message.from?.displayName,
     });
   };
@@ -427,6 +436,7 @@ export function useMessageActionDropdown({
       icon: <IconAlertTriangle />,
       action: handleReportClick,
       hidden: !hasActionsList('report') || !canReportMessage,
+      disabled: isAlreadyReported,
     },
     {
       label: t('trash.action'),
