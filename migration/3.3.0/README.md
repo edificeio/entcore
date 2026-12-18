@@ -3,10 +3,13 @@
 This guide describes migration steps to upgrade entcore framework databases from 3.2.0 to 3.3.0.
 The 3.3.0 migration concerne the **Workspace** application (contribution into folders).
 
-This migration has 3 scripts:
+This migration has 4 scripts:
 - *changeRights.cypher* : update *Action* in NEO4J database.
 - *workspaceFolders.js* : update the *documents* collection in Mongo database
 - *workspaceIndex.js* : udate indexes of the *documents* collection in Mongo database
+- *workspaceParent.js* : fix of the folder tree (break the parent/children link when the parent is not shared)
+
+> Historical guide: the commands below use the legacy `neo4j-shell` and `mongo` shells. With current versions, use `cypher-shell` and `mongosh` instead (the `mongo` shell no longer exists since MongoDB 6).
 
 
 1. *changeRights.cypher*
@@ -63,4 +66,14 @@ Run the script using the following command:
 
 ```
 mongo DB_NAME workspaceIndex.js
+```
+
+4. *workspaceParent.js*
+
+This script fixes documents migrated by *workspaceFolders.js* whose parent folder is not shared while they are: it renames their `eParent` field to `eParentOld` and sets `fixChildren: true`, so that they are no longer attached to the unshared parent. It then prints the number of updated files, of their owners, and of those that are not deleted.
+
+Run the script using the following command:
+
+```
+mongo DB_NAME workspaceParent.js
 ```
