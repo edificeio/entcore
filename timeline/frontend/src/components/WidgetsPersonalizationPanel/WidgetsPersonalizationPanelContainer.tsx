@@ -2,10 +2,16 @@ import { WidgetsPersonalizationPanel } from '@edifice.io/react/homepage';
 import { useI18n } from '~/hooks/useI18n';
 import { useHomepageWidgets } from '~/hooks/useHomepageWidgets';
 import { useWidgetPreferences } from '~/hooks/useWidgetPreferences';
+import { WidgetOrderEntry } from '~/services';
 import { getWidgetIcon } from './widgetIcons';
 
 export interface WidgetsPersonalizationPanelContainerProps {
   onClose: () => void;
+  /**
+   * Order of a page with widgets of its own (the CRNA homepage), the same one
+   * as the page, so that the panel lists the widgets it displays.
+   */
+  fallbackOrder?: WidgetOrderEntry[];
 }
 
 /**
@@ -41,11 +47,14 @@ function widgetLabel(
 
 export function WidgetsPersonalizationPanelContainer({
   onClose,
+  fallbackOrder,
 }: WidgetsPersonalizationPanelContainerProps) {
   const { t } = useI18n();
   const { isLoading, isVisible, isLocked, toggleWidget } =
     useWidgetPreferences();
-  const { available, isLoading: isOrderLoading } = useHomepageWidgets();
+  const { available, isLoading: isOrderLoading } = useHomepageWidgets({
+    fallbackOrder,
+  });
 
   const items = available.map((widget) => ({
     id: widget.name,

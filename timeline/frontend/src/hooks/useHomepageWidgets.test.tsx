@@ -19,6 +19,7 @@ vi.mock('@edifice.io/react/homepage', () => {
   return {
     AgendaContainer: stub,
     AlloRegionContainer: stub,
+    AvantagesContainer: stub,
     BriefMeContainer: stub,
     CantineContainer: stub,
     CommunitiesContainer: stub,
@@ -121,6 +122,57 @@ describe('useHomepageWidgets', () => {
 
     expect(names(result.current.available)).toEqual(['agenda-widget']);
     expect(names(result.current.displayed)).toEqual(['agenda-widget']);
+  });
+
+  describe('with an order of its own (CRNA homepage)', () => {
+    const crnaOrder = [
+      { name: 'avantages-widget' },
+      { name: 'cantine-widget' },
+    ];
+
+    it('reads the order with that one as fallback', () => {
+      setPreferences({ deployed: ['avantages-widget'] });
+
+      renderHook(() => useHomepageWidgets({ fallbackOrder: crnaOrder }));
+
+      expect(mocks.useWidgetsOrder).toHaveBeenCalledWith({
+        fallback: crnaOrder,
+      });
+    });
+
+    it('keeps the display rules: deployed, hidden, locked', () => {
+      setOrder([
+        'agenda-widget',
+        'cantine-widget',
+        'rss-widget',
+        'universalis-widget',
+      ]);
+      setPreferences({
+        deployed: ['agenda-widget', 'cantine-widget', 'rss-widget'],
+        visible: (name) => name !== 'cantine-widget' && name !== 'rss-widget',
+        locked: (name) => name === 'rss-widget',
+      });
+
+      const { result } = renderHook(() =>
+        useHomepageWidgets({ fallbackOrder: crnaOrder }),
+      );
+
+      expect(names(result.current.displayed)).toEqual([
+        'agenda-widget',
+        'rss-widget',
+      ]);
+    });
+
+    it('resolves the "Mes avantages" widget', () => {
+      setOrder(['avantages-widget']);
+      setPreferences({ deployed: ['avantages-widget'] });
+
+      const { result } = renderHook(() =>
+        useHomepageWidgets({ fallbackOrder: crnaOrder }),
+      );
+
+      expect(names(result.current.displayed)).toEqual(['avantages-widget']);
+    });
   });
 
   it('lists nothing while the order is loading', () => {

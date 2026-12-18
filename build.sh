@@ -223,11 +223,9 @@ buildFrontend () {
     modules=($MODULE)
   fi
   for module in "${modules[@]}"; do
-    for dir in frontend frontend-crna; do
-      if [ -e ./"$module"/$dir/package.json ]; then
-        react_dirs+=("$module/$dir")
-      fi
-    done
+    if [ -e ./"$module"/frontend/package.json ]; then
+      react_dirs+=("$module/frontend")
+    fi
   done
   if [ -z "$build_angularjs" ] && [ -z "$build_admin" ] && [ ${#react_dirs[@]} -eq 0 ]; then
     echo "[buildNode] No frontend to build for module $MODULE"

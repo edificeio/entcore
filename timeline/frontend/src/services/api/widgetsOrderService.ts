@@ -53,19 +53,23 @@ const hasOwn = (object: object, key: string) =>
  * Picks the order of a hostname in the content of the deployed file: its own
  * one, else the `default` one. An invalid order is skipped as a whole, so one
  * broken project does not affect the others. `null` when nothing is usable.
+ * With `hostOnly`, only the own order of the hostname is read: neither the
+ * `default` key nor a bare array (a page with an order of its own, like the
+ * CRNA homepage, must not fall back to the one of the main homepage).
  */
 export const pickOrder = (
   content: unknown,
   hostname: string,
+  { hostOnly = false }: { hostOnly?: boolean } = {},
 ): WidgetOrderEntry[] | null => {
-  if (isOrder(content)) return content;
+  if (isOrder(content)) return hostOnly ? null : content;
   if (typeof content !== 'object' || content === null) return null;
   const orders = content as Record<string, unknown>;
   const wanted = hostname.toLowerCase();
   const hostKey = Object.keys(orders).find(
     (key) => key.toLowerCase() === wanted,
   );
-  for (const key of [hostKey, DEFAULT_ORDER_KEY]) {
+  for (const key of hostOnly ? [hostKey] : [hostKey, DEFAULT_ORDER_KEY]) {
     if (key === undefined || !hasOwn(orders, key)) continue;
     if (isOrder(orders[key])) return orders[key] as WidgetOrderEntry[];
   }
@@ -79,11 +83,12 @@ export const widgetsOrderService = {
    */
   getOrder: async (
     hostname: string = window.location.hostname,
+    options: { hostOnly?: boolean } = {},
   ): Promise<WidgetOrderEntry[] | null> => {
     try {
       const content: unknown = await odeServices.http().get(WIDGETS_ORDER_URL);
       if (odeServices.http().isResponseError()) return null;
-      return pickOrder(content, hostname);
+      return pickOrder(content, hostname, options);
     } catch {
       return null;
     }

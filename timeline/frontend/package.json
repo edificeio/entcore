@@ -10,6 +10,7 @@
     "build": "vite build",
     "dev": "vite",
     "dev:mock": "VITE_MOCK=true vite",
+    "dev:crna": "VITE_HOMEPAGE=crna vite",
     "format": "prettier --write .",
     "lint": "eslint .",
     "pre-commit": "lint-staged",
