@@ -206,14 +206,16 @@ export async function UserInfosDelegate($scope: UserInfosDelegateScope) {
     $scope.userbookLimits = USERBOOK_LIMITS;
     $scope.textLength = textLength;
     $scope.saveUserChanges = async function () {
-        // Un userbook trop long serait refusé en bloc par le backend : on n'enregistre que les infos.
+        // The backend rejects the whole userbook when a field is too long: only the infos are saved.
         const withUserBook = !isUserbookTooLong($scope.selectedUser);
         await directoryService.updateUser($scope.selectedUser, { withUserBook, withInfos: true });
         $scope.onUserUpdate.next($scope.selectedUser);
     }
     $scope.saveUserBookChanges = async function () {
-        // Le template affiche l'erreur sous le champ trop long ; rien n'est envoyé tant qu'il dépasse.
+        // Nothing is sent while a field exceeds its limit. This save also handles the avatar, the mood
+        // and the motto: without a notification, their failure would go unnoticed.
         if (isUserbookTooLong($scope.selectedUser)) {
+            notify.error('userBook.save.blocked');
             return;
         }
         $scope.mottoShouldPublish = false;

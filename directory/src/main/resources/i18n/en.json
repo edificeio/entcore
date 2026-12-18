@@ -325,6 +325,7 @@
     "userBook.directory.title": "Directory",
     "userBook.field.characters": "characters",
     "userBook.field.too.long": "This text exceeds the maximum number of characters. Shorten it so that your changes can be saved.",
+    "userBook.save.blocked": "Changes not saved: the \"health and nutrition\" section or an interest exceeds the maximum number of characters. Shorten it and try again.",
     "userBook.header": "My account",
     "userBook.hobby.animals": "Animals",
     "userBook.hobby.books": "Lecture",

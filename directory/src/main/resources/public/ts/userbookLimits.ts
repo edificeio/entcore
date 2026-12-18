@@ -1,13 +1,13 @@
-// Limites de saisie du userbook, alignées sur le backend :
-// UserController#HEALTH_MAX_LENGTH et UserController#HOBBY_VALUES_MAX_LENGTH (COCO-3929).
-// Au-delà, PUT /directory/userbook/:id répond 400 et rien n'est enregistré.
+// Userbook input limits, aligned with the backend:
+// UserController#HEALTH_MAX_LENGTH and UserController#HOBBY_VALUES_MAX_LENGTH (COCO-3929).
+// Beyond them, PUT /directory/userbook/:id answers 400 and nothing is saved.
 
-/** Nombre max de caractères de la rubrique « Divers » (champ health). */
+/** Maximum number of characters of the "Divers" section (health field). */
 export const HEALTH_MAX_LENGTH = 1000;
-/** Nombre max de caractères de chaque centre d'intérêt (champ hobbies[].values). */
+/** Maximum number of characters of each interest (hobbies[].values field). */
 export const HOBBY_VALUES_MAX_LENGTH = 80;
 
-/** Limites exposées aux templates. */
+/** Limits exposed to the templates. */
 export const USERBOOK_LIMITS = {
 	health: HEALTH_MAX_LENGTH,
 	hobby: HOBBY_VALUES_MAX_LENGTH
@@ -17,7 +17,7 @@ export function textLength(value?: string): number {
 	return typeof value === 'string' ? value.length : 0;
 }
 
-/** Vrai si un champ du userbook dépasse la limite acceptée par le backend. */
+/** True when a userbook field exceeds the limit accepted by the backend. */
 export function isUserbookTooLong(user: { health?: string, hobbies?: { values?: string }[] }): boolean {
 	if (!user) {
 		return false;

@@ -851,6 +851,7 @@
   "userBook.directory.title": "Annuaire",
   "userBook.field.characters": "caractères",
   "userBook.field.too.long": "Ce texte dépasse le nombre de caractères autorisé. Raccourcissez-le pour que vos modifications soient enregistrées.",
+  "userBook.save.blocked": "Modification non enregistrée : la rubrique « Divers » ou un centre d'intérêt dépasse le nombre de caractères autorisé. Raccourcissez-le puis recommencez.",
   "userBook.header": "Mon compte",
   "userBook.hobby.animals": "Animaux",
   "userBook.hobby.books": "Lecture",
