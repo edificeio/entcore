@@ -17,6 +17,7 @@
 
 import { ng, idiom as lang, notify, model, Behaviours, http, httpPromisy, template, Me, $, skin, moment, _ } from 'entcore';
 import { directory } from '../model';
+import { textLength, USERBOOK_LIMITS } from '../userbookLimits';
 
 declare let window: any;
 
@@ -282,6 +283,9 @@ export const accountController = ng.controller('MyAccount', ['$scope', '$timeout
 	$scope.translate = function(label){
 		return lang.translate(label);
 	};
+
+	$scope.userbookLimits = USERBOOK_LIMITS;
+	$scope.textLength = textLength;
 
 	$scope.saveChanges = function(){
 		directory.account.saveChanges();
