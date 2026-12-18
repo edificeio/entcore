@@ -120,10 +120,8 @@ export function MessageActionDropdown({
                     <Dropdown.Item
                       key={option.id}
                       icon={option.icon}
-                      // Dropdown.Item ignores `disabled` on Enter: drop the action too
-                      onClick={option.disabled ? undefined : option.action}
+                      onClick={option.action}
                       disabled={option.disabled}
-                      aria-disabled={option.disabled}
                       data-testid={`conversation-message-action-${option.id}`}
                     >
                       {option.label}
