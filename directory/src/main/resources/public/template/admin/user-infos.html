@@ -265,7 +265,17 @@
 		<div class="row" ng-repeat="hobby in selectedUser.hobbies">
 			<div class="three cell reduce-block-six"><span>[[hobby.displayName]]</span></div>
 			<div class="nine cell">
-				<input class="twelve cell inline-editing" type="text" complete-change="saveUserBookChanges()" ng-model="hobby.values">
+				<input class="twelve cell inline-editing" type="text" complete-change="saveUserBookChanges()" ng-model="hobby.values"
+					aria-describedby="user-infos-hobby-[[$index]]-counter user-infos-hobby-[[$index]]-error"
+					aria-invalid="[[textLength(hobby.values) > userbookLimits.hobby]]">
+				<div class="twelve cell small-text" id="user-infos-hobby-[[$index]]-counter"
+					ng-class="{ 'input-errors': textLength(hobby.values) > userbookLimits.hobby }">
+					[[textLength(hobby.values)]] / [[userbookLimits.hobby]] <i18n>userBook.field.characters</i18n>
+				</div>
+				<p class="twelve cell input-errors small-text" id="user-infos-hobby-[[$index]]-error" role="alert"
+					ng-if="textLength(hobby.values) > userbookLimits.hobby">
+					<i18n>userBook.field.too.long</i18n>
+				</p>
 			</div>
 		</div>
 	</article>
@@ -275,7 +285,17 @@
 			<i18n>userBook.profile.health</i18n>
 		</h2>
 		<div class="row medium-text">
-			<textarea data-ng-model="selectedUser.health" complete-change="saveUserBookChanges()"></textarea>
+			<textarea data-ng-model="selectedUser.health" complete-change="saveUserBookChanges()"
+				aria-describedby="user-infos-health-counter user-infos-health-error"
+				aria-invalid="[[textLength(selectedUser.health) > userbookLimits.health]]"></textarea>
+			<div class="small-text" id="user-infos-health-counter"
+				ng-class="{ 'input-errors': textLength(selectedUser.health) > userbookLimits.health }">
+				[[textLength(selectedUser.health)]] / [[userbookLimits.health]] <i18n>userBook.field.characters</i18n>
+			</div>
+			<p class="input-errors small-text" id="user-infos-health-error" role="alert"
+				ng-if="textLength(selectedUser.health) > userbookLimits.health">
+				<i18n>userBook.field.too.long</i18n>
+			</p>
 		</div>
 	</article>
 </section>

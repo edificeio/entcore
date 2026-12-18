@@ -108,7 +108,17 @@
 				<span>[[translate('userBook.hobby.' + hobby.category)]]</span>
 			</div>
 			<div class="nine">
-				<input type="text" complete-change="saveChanges()" ng-model="hobby.values" class="twelve inline-editing" />
+				<input type="text" complete-change="saveChanges()" ng-model="hobby.values" class="twelve inline-editing"
+					aria-describedby="account-hobby-[[$index]]-counter account-hobby-[[$index]]-error"
+					aria-invalid="[[textLength(hobby.values) > userbookLimits.hobby]]" />
+				<div class="small-text" id="account-hobby-[[$index]]-counter"
+					ng-class="{ 'input-errors': textLength(hobby.values) > userbookLimits.hobby }">
+					[[textLength(hobby.values)]] / [[userbookLimits.hobby]] <i18n>userBook.field.characters</i18n>
+				</div>
+				<p class="input-errors small-text" id="account-hobby-[[$index]]-error" role="alert"
+					ng-if="textLength(hobby.values) > userbookLimits.hobby">
+					<i18n>userBook.field.too.long</i18n>
+				</p>
 			</div>
 			<div class="one">
 				<svg
@@ -152,7 +162,17 @@
 				<use href="/directory/public/assets/icons/icons.svg#hide"></use>
 			</svg>
 		</h2>
-		<textarea data-ng-model="account.health" complete-change="saveChanges()"></textarea>
+		<textarea data-ng-model="account.health" complete-change="saveChanges()"
+			aria-describedby="account-health-counter account-health-error"
+			aria-invalid="[[textLength(account.health) > userbookLimits.health]]"></textarea>
+		<div class="small-text" id="account-health-counter"
+			ng-class="{ 'input-errors': textLength(account.health) > userbookLimits.health }">
+			[[textLength(account.health)]] / [[userbookLimits.health]] <i18n>userBook.field.characters</i18n>
+		</div>
+		<p class="input-errors small-text" id="account-health-error" role="alert"
+			ng-if="textLength(account.health) > userbookLimits.health">
+			<i18n>userBook.field.too.long</i18n>
+		</p>
 	</article>
 </div>
 <div class="clear"></div>
