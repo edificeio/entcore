@@ -1,0 +1,60 @@
+.action {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.avantages-config {
+  padding: 0 10px;
+
+  &__empty {
+    color: #6b6b6b;
+  }
+
+  &__scope {
+    max-width: 400px;
+    margin-bottom: 16px;
+  }
+
+  &__item {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 16px;
+    margin-bottom: 12px;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+  }
+
+  &__item-image {
+    flex: 0 0 160px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  &__item-fields {
+    flex: 1;
+    min-width: 0;
+
+    input {
+      width: 100%;
+    }
+  }
+
+  &__item-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  &__link-button {
+    padding: 0;
+    border: none;
+    background: none;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+}

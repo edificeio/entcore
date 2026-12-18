@@ -23,6 +23,12 @@
             (click)="currentTab = 'myappsParameters'">
         {{ 'services.tab.parameters' | translate }}
     </button>
+    <button class="tab"
+            *ngIf="canEditAvantagesParameters"
+            [ngClass]="{active: currentTab === 'avantagesParameters'}"
+            (click)="currentTab = 'avantagesParameters'">
+        {{ 'services.tab.parameters' | translate }}
+    </button>
 </div>
 
 <div *ngIf="currentWidgetLevel" class="message is-warning has-margin-10 has-bottom-margin-30">

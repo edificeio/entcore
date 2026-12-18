@@ -14,7 +14,10 @@ import { Assignment } from "../../_shared/services-types";
 import { SessionModel } from 'src/app/core/store/models/session.model';
 import { Session } from 'src/app/core/store/mappings/session';
 
-type SmartWidgetTab = 'assignment' | 'massAssignment' | 'myappsParameters';
+type SmartWidgetTab = 'assignment' | 'massAssignment' | 'myappsParameters' | 'avantagesParameters';
+
+/** Widget whose benefits are configured centrally, see the avantages parameters tab. */
+const AVANTAGES_WIDGET_NAME = 'avantages-widget';
 
 @Component({
     selector: 'ode-smart-widget',
@@ -34,6 +37,8 @@ export class SmartWidgetComponent extends OdeComponent implements OnChanges {
         this._currentTab = newTab;
         if( newTab==='myappsParameters' ) {
             this.router.navigate( ['myapps-params'], {relativeTo: this.route});
+        } else if( newTab==='avantagesParameters' ) {
+            this.router.navigate( ['avantages-params'], {relativeTo: this.route});
         } else {
             this.router.navigate( ['.'], {relativeTo: this.route});
         }
@@ -106,6 +111,12 @@ export class SmartWidgetComponent extends OdeComponent implements OnChanges {
             && this.is2D
             && (this.isAdmc() || this.isAdml(this.currentStructure.id));
     } 
+
+    /** Its benefits are shared by the whole platform (or tenant): super admins only. */
+    public get canEditAvantagesParameters():boolean {
+        return this.servicesStore.widget.name===AVANTAGES_WIDGET_NAME
+            && this.isAdmc();
+    }
 
     private get is2D() {
         return this.currentStructure.levelsOfEducation && this.currentStructure.levelsOfEducation.length && this.currentStructure.levelsOfEducation.indexOf(2) >= 0;

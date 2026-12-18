@@ -67,6 +67,8 @@ public class AppRegistry extends BaseServer {
 		if(screenTimeEnabled != null) {
       futures.add(addController(new ScreenTimeController()));
 		}
+		// Needs no external service: its optional "avantages-widget-config" only tunes the cache
+		futures.add(addController(new AvantagesWidgetController()));
 
 		setDefaultResourceFilter(new AppRegistryFilter());
 		new AppRegistryEventsHandler(vertx, new NopAppRegistryEventService());

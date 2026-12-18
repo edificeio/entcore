@@ -221,3 +221,33 @@ i.universalis-1 {
     color: $red;
   }
 }
+
+i.avantages-large,
+i.avantages {
+  @include fonticon;
+
+  &::before {
+    content: '\e9d9';
+    color: $yellow;
+  }
+}
+
+i.stop-3018-large,
+i.stop-3018 {
+  @include fonticon;
+
+  &::before {
+    content: '\e976';
+    color: #ffae01;
+  }
+}
+
+i.allo-region-large,
+i.allo-region {
+  @include fonticon;
+
+  &::before {
+    content: '\e975';
+    color: #2d5498;
+  }
+}
