@@ -1,21 +1,28 @@
 import { act, renderHook } from '@testing-library/react';
+import { useEffect } from 'react';
 import { useNotificationsLayout } from './useNotificationsLayout';
 
 const STORAGE_KEY = 'timeline:notificationsOpen';
 
 const mocks = vi.hoisted(() => ({
   useUser: vi.fn(),
+  useBreakpoint: vi.fn(),
   updateOverlayOpen: vi.fn(),
 }));
 
 vi.mock('@edifice.io/react', () => ({
-  useBreakpoint: () => ({ sm: true, md: true }),
+  useBreakpoint: mocks.useBreakpoint,
   useOverlay: () => ({ updateOverlayOpen: mocks.updateOverlayOpen }),
   useUser: mocks.useUser,
 }));
 
 const asUser = (userId?: string) =>
   mocks.useUser.mockReturnValue({ user: userId ? { userId } : undefined });
+
+const onDesktop = () =>
+  mocks.useBreakpoint.mockReturnValue({ sm: true, md: true });
+const onMobile = () =>
+  mocks.useBreakpoint.mockReturnValue({ sm: true, md: false });
 
 const renderLayout = () =>
   renderHook(() => useNotificationsLayout({ isWidgetsPanelOpen: false }));
@@ -25,66 +32,152 @@ const stored = () => JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
 describe('useNotificationsLayout', () => {
   beforeEach(() => {
     localStorage.clear();
+    onDesktop();
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
+    mocks.updateOverlayOpen.mockClear();
   });
 
-  it('stores the open state for the current user only', () => {
-    asUser('user-1');
-    const { result } = renderLayout();
+  describe('without a stored choice', () => {
+    it('opens the panel by default on desktop, without recording a choice', () => {
+      asUser('user-1');
+      const { result } = renderLayout();
 
-    act(() => result.current.toggleNotifications());
+      expect(result.current.isSidebarOpen).toBe(true);
+      expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+    });
 
-    expect(result.current.isSidebarOpen).toBe(true);
-    expect(stored()).toEqual({ 'user-1': true });
+    it('keeps the panel closed by default on mobile', () => {
+      onMobile();
+      asUser('user-1');
+      renderLayout();
+
+      expect(mocks.updateOverlayOpen).toHaveBeenLastCalledWith(false);
+      expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+    });
+
+    it('ignores the legacy shared boolean format', () => {
+      localStorage.setItem(STORAGE_KEY, 'false');
+      asUser('user-1');
+      const { result } = renderLayout();
+
+      expect(result.current.isSidebarOpen).toBe(true);
+    });
+
+    it('recovers from an invalid stored value', () => {
+      localStorage.setItem(STORAGE_KEY, '{');
+      asUser('user-1');
+      const { result } = renderLayout();
+
+      expect(result.current.isSidebarOpen).toBe(true);
+
+      act(() => result.current.closeNotifications());
+
+      expect(stored()).toEqual({ 'user-1': false });
+    });
   });
 
-  it("does not override another user's open state when closing", () => {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({ 'user-1': true, 'user-2': true }),
-    );
-    asUser('user-2');
-    const { result } = renderLayout();
-    expect(result.current.isSidebarOpen).toBe(true);
+  describe("user's choice", () => {
+    it('records closing the panel, which then overrides the desktop default', () => {
+      asUser('user-1');
+      const { result, unmount } = renderLayout();
 
-    act(() => result.current.closeNotifications());
+      act(() => result.current.closeNotifications());
 
-    expect(result.current.isSidebarOpen).toBe(false);
-    expect(stored()).toEqual({ 'user-1': true });
+      expect(result.current.isSidebarOpen).toBe(false);
+      expect(stored()).toEqual({ 'user-1': false });
+
+      unmount();
+      const { result: next } = renderLayout();
+      expect(next.current.isSidebarOpen).toBe(false);
+    });
+
+    it('records opening the panel, which then overrides the mobile default', () => {
+      onMobile();
+      asUser('user-1');
+      const { result } = renderLayout();
+
+      act(() => result.current.toggleNotifications());
+
+      expect(mocks.updateOverlayOpen).toHaveBeenLastCalledWith(true);
+      expect(stored()).toEqual({ 'user-1': true });
+    });
+
+    it("does not override another user's choice", () => {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ 'user-1': false }));
+      asUser('user-2');
+      const { result } = renderLayout();
+      expect(result.current.isSidebarOpen).toBe(true);
+
+      act(() => result.current.toggleNotifications());
+
+      expect(result.current.isSidebarOpen).toBe(false);
+      expect(stored()).toEqual({ 'user-1': false, 'user-2': false });
+    });
+
+    it("restores the user's choice once the session is loaded", () => {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ 'user-1': false }));
+      asUser(undefined);
+      const { result, rerender } = renderLayout();
+      expect(result.current.isSidebarOpen).toBe(true);
+
+      asUser('user-1');
+      rerender();
+
+      expect(result.current.isSidebarOpen).toBe(false);
+      expect(stored()).toEqual({ 'user-1': false });
+    });
+
+    it('never shows the sidebar once the user who closed it is known', () => {
+      // Session and init can arrive on the same render: the sidebar must not
+      // be committed open from the default used while loading.
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ 'user-1': false }));
+      asUser(undefined);
+      const committedOnceKnown: boolean[] = [];
+      const { rerender } = renderHook(() => {
+        const layout = useNotificationsLayout({ isWidgetsPanelOpen: false });
+        const isUserKnown = !!mocks.useUser().user;
+        useEffect(() => {
+          if (isUserKnown) committedOnceKnown.push(layout.isSidebarOpen);
+        });
+        return layout;
+      });
+
+      asUser('user-1');
+      rerender();
+
+      expect(committedOnceKnown).toEqual([false]);
+    });
   });
 
-  it("restores the user's state once the session is loaded", () => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ 'user-1': true }));
-    asUser(undefined);
-    const { result, rerender } = renderLayout();
-    expect(result.current.isSidebarOpen).toBe(false);
+  describe('hideNotifications (mobile layout constraint)', () => {
+    it('hides the panel without recording a choice', () => {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ 'user-1': true }));
+      onMobile();
+      asUser('user-1');
+      const { result } = renderLayout();
+      expect(mocks.updateOverlayOpen).toHaveBeenLastCalledWith(true);
 
-    asUser('user-1');
-    rerender();
+      act(() => result.current.hideNotifications());
 
-    expect(result.current.isSidebarOpen).toBe(true);
-    expect(stored()).toEqual({ 'user-1': true });
-  });
+      expect(mocks.updateOverlayOpen).toHaveBeenLastCalledWith(false);
+      expect(stored()).toEqual({ 'user-1': true });
+    });
 
-  it('ignores the legacy shared boolean format', () => {
-    localStorage.setItem(STORAGE_KEY, 'true');
-    asUser('user-1');
-    const { result } = renderLayout();
+    it('keeps the desktop default when the window is widened afterwards', () => {
+      onMobile();
+      asUser('user-1');
+      const { result, rerender } = renderLayout();
 
-    expect(result.current.isSidebarOpen).toBe(false);
-    expect(stored()).toEqual({});
-  });
+      act(() => result.current.hideNotifications());
+      onDesktop();
+      rerender();
 
-  it('recovers from an invalid stored value', () => {
-    localStorage.setItem(STORAGE_KEY, '{');
-    asUser('user-1');
-    const { result } = renderLayout();
-
-    expect(result.current.isSidebarOpen).toBe(false);
-    expect(stored()).toEqual({});
+      expect(result.current.isSidebarOpen).toBe(true);
+      expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+    });
   });
 
   it('does not write anything while the user is unknown', () => {
@@ -93,7 +186,7 @@ describe('useNotificationsLayout', () => {
 
     act(() => result.current.toggleNotifications());
 
-    expect(result.current.isSidebarOpen).toBe(true);
+    expect(result.current.isSidebarOpen).toBe(false);
     expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
   });
 
@@ -106,6 +199,6 @@ describe('useNotificationsLayout', () => {
 
     act(() => result.current.toggleNotifications());
 
-    expect(result.current.isSidebarOpen).toBe(true);
+    expect(result.current.isSidebarOpen).toBe(false);
   });
 });

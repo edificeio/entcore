@@ -218,6 +218,42 @@ describe('Root - MessageFlashListContainer responsive placement', () => {
   });
 });
 
+describe('Root - notifications panel default state', () => {
+  afterEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+  });
+
+  it('opens the notifications sidebar by default on desktop', () => {
+    mocks.useBreakpoint.mockReturnValue({ sm: true, md: true });
+
+    render(<Root />);
+
+    expect(screen.getByTestId('sidebar-right')).toBeInTheDocument();
+  });
+
+  it('keeps notifications closed by default on mobile', () => {
+    mocks.useBreakpoint.mockReturnValue({ sm: true, md: false });
+
+    render(<Root />);
+
+    expect(screen.queryByTestId('sidebar-right')).not.toBeInTheDocument();
+    expect(mocks.updateOverlayOpen).toHaveBeenLastCalledWith(false);
+  });
+
+  it("keeps the notifications sidebar closed on desktop when it is the user's choice", () => {
+    mocks.useBreakpoint.mockReturnValue({ sm: true, md: true });
+    localStorage.setItem(
+      'timeline:notificationsOpen',
+      JSON.stringify({ 'user-1': false }),
+    );
+
+    render(<Root />);
+
+    expect(screen.queryByTestId('sidebar-right')).not.toBeInTheDocument();
+  });
+});
+
 describe('Root - widgets personalization panel / notifications mutual exclusion', () => {
   beforeEach(() => {
     mocks.useBreakpoint.mockReturnValue({ sm: true, md: true });
