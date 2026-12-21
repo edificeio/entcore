@@ -239,7 +239,7 @@ buildFrontend () {
     modules=($MODULE)
   fi
   for module in "${modules[@]}"; do
-    # admin's React front is built after the Angular one (see buildAdminModerationFrontend)
+    # admin's React front is built after the Angular one (see "Angular admin" below)
     if [ "$module" = "admin" ]; then
       continue
     fi
@@ -260,7 +260,7 @@ buildFrontend () {
   local install_filters=""
   if [ "$MODULE" != "" ]; then
     [ -n "$build_angularjs" ] && install_filters="$install_filters --filter ."
-    [ -n "$build_admin" ] && install_filters="$install_filters --filter ./admin/src/main/ts"
+    [ -n "$build_admin" ] && install_filters="$install_filters --filter ./admin/src/main/ts --filter ./admin/frontend"
     for dir in "${react_dirs[@]}"; do
       install_filters="$install_filters --filter ./$dir"
     done
@@ -304,35 +304,19 @@ buildFrontend () {
     done
   fi
 
-  # --- Angular admin
+  # --- Angular admin, then its React front (moderation app, embedded in the
+  # Angular console). The React build must come AFTER the Angular one: the gulp
+  # "clean" task of admin wipes public/dist entirely.
   if [ -n "$build_admin" ]; then
     admin_start=$SECONDS
     node_run node . "pnpm --filter admin-app run build-prod" || die "admin: build failed"
     timing "front Angular admin build" $admin_start
+    admin_moderation_start=$SECONDS
+    node_run node . "pnpm --filter ./admin/frontend run build" || die "admin: React moderation frontend build failed"
+    (cd ./admin/frontend && syncAdminModerationBuildToResources && rm -rf ./dist) \
+      || die "cannot copy the build of admin/frontend"
+    timing "front React admin moderation build" $admin_moderation_start
   fi
-
-  # --- Build admin's React front (moderation app, embedded in the Angular console)
-  # Must run AFTER the Angular build : its gulp "clean" task wipes public/dist entirely.
-  if [ "$MODULE" = "" ] || [ "$MODULE" = "admin" ]; then
-    buildAdminModerationFrontend
-  fi
-}
-
-# Builds admin/frontend, which is not part of the pnpm workspace (own build.sh
-# and lockfile), then copies its build into admin's resources.
-buildAdminModerationFrontend() {
-  echo -e "[Build React] Build react frontend for module admin (moderation)"
-  admin_moderation_start=$SECONDS
-  (
-    cd ./admin/frontend || exit 1
-    if [ "$NO_DOCKER" = "true" ] ; then
-      ./build.sh --no-docker clean init build || exit 1
-    else
-      ./build.sh clean init build || exit 1
-    fi
-    syncAdminModerationBuildToResources && rm -rf ./dist
-  ) || die "admin: React moderation frontend build failed"
-  timing "front React admin moderation build" $admin_moderation_start
 }
 
 buildBackend () {

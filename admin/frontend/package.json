@@ -1,5 +1,5 @@
 {
-  "name": "boilerplate",
+  "name": "admin",
   "version": "1.0.0",
   "private": true,
   "license": "GPL-3.0",
@@ -11,9 +11,6 @@
     "dev:mock": "vite --mode mock",
     "format": "prettier --write .",
     "lint": "eslint .",
-    "pre-commit": "lint-staged",
-    "pre-push": "pnpm run build",
-    "prepare": "cd .. && husky frontend/.husky || true",
     "preview": "vite preview",
     "test": "vitest",
     "test:coverage": "vitest run --coverage",
@@ -21,14 +18,10 @@
     "test:watch": "vitest --watch",
     "typecheck": "tsc -b --noEmit"
   },
-  "lint-staged": {
-    "**/*.{js,ts,tsx}": "eslint --no-warn-ignored",
-    "**/*": "prettier --write --ignore-unknown"
-  },
   "dependencies": {
-    "@edifice.io/bootstrap": "develop-b2school",
-    "@edifice.io/client": "develop-b2school",
-    "@edifice.io/react": "develop-b2school",
+    "@edifice.io/bootstrap": "catalog:",
+    "@edifice.io/client": "catalog:",
+    "@edifice.io/react": "catalog:",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
     "@fontsource-variable/open-sans": "^5.3.0",
@@ -55,34 +48,31 @@
     "@testing-library/jest-dom": "7.0.1",
     "@testing-library/react": "16.3.3",
     "@types/node": "22.20.1",
-    "@types/react": "18.3.31",
-    "@types/react-dom": "18.3.7",
-    "@vitejs/plugin-react": "6.1.1",
-    "@vitest/coverage-v8": "5.0.0",
-    "@vitest/ui": "5.0.0",
+    "@types/react": "catalog:react-fronts",
+    "@types/react-dom": "catalog:react-fronts",
+    "@vitejs/plugin-react": "4.7.0",
+    "@vitest/coverage-v8": "catalog:react-fronts",
+    "@vitest/ui": "catalog:react-fronts",
     "eslint": "10.10.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "eslint-plugin-react-refresh": "0.5.6",
     "globals": "17.12.0",
-    "husky": "9.1.7",
     "jsdom": "30.0.1",
-    "lint-staged": "17.5.0",
     "msw": "2.15.0",
     "nx": "23.2.0",
     "prettier": "3.9.6",
     "typescript": "6.0.3",
     "typescript-eslint": "8.70.0",
-    "vite": "8.2.2",
-    "vitest": "5.0.0"
+    "vite": "catalog:react-fronts",
+    "vite-tsconfig-paths": "5.1.4",
+    "vitest": "catalog:react-fronts"
   },
   "packageManager": "pnpm@10.34.5",
   "engines": {
-    "node": "^20.19.0 || >=22.12.0"
+    "node": ">=24 <25",
+    "pnpm": ">=10"
   },
   "nx": {},
-  "overrides": {
-    "react-is": "^18.3.1"
-  },
   "msw": {
     "workerDirectory": [
       "public"

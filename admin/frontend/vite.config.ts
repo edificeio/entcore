@@ -1,5 +1,6 @@
 import react from '@vitejs/plugin-react';
 import { resolve } from 'node:path';
+import tsconfigPaths from 'vite-tsconfig-paths';
 import { defineConfig } from 'vitest/config';
 import { createDevProxyConfig } from './vite/plugins/devProxy.ts';
 import { serveLocalI18n } from './vite/plugins/serveLocalI18n.ts';
@@ -23,7 +24,7 @@ export default ({ mode }: { mode: string }) => {
 
   return defineConfig({
     // In production, assets are served by the admin module from public/dist/moderation
-    // (see buildAdminModerationFrontend in the root build.sh).
+    // (see buildFrontend in the root build.sh).
     base: mode === 'production' ? '/admin/public/dist/moderation/' : '',
     root: import.meta.dirname,
     // Own cache for mock mode, so `dev` and `dev:mock` can run side by side
@@ -36,7 +37,6 @@ export default ({ mode }: { mode: string }) => {
     optimizeDeps: mode === 'mock' ? { include: ['msw/browser'] } : undefined,
 
     resolve: {
-      tsconfigPaths: true,
       dedupe: [
         'react',
         'react-dom',
@@ -85,6 +85,7 @@ export default ({ mode }: { mode: string }) => {
         ),
       }),
       react(),
+      tsconfigPaths({ root: '.' }),
     ],
 
     build: {
@@ -102,7 +103,11 @@ export default ({ mode }: { mode: string }) => {
       environment: 'jsdom',
       globals: true,
       include: ['src/**/*.test.{ts,tsx}'],
-      setupFiles: ['./src/mocks/setup.ts', './src/mocks/testingLibrary.ts'],
+      setupFiles: [
+        './src/mocks/jsdomAbortSignal.ts',
+        './src/mocks/setup.ts',
+        './src/mocks/testingLibrary.ts',
+      ],
       // Leaves room for the 5s findBy* timeout set in testingLibrary.ts
       testTimeout: 10000,
       watch: false,
