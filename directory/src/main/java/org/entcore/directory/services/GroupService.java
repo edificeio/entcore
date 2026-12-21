@@ -105,4 +105,31 @@ public interface GroupService {
 		}
 		return addLabelsToGroup(groupId, Collections.singletonList(label));
 	}
+
+	/**
+	 * Creates or renames a group, directly in Neo4j.
+	 * Not for a manual group: use createOrUpdateManual, the feeder handles them.
+	 * @param group The group: name, and id to rename it, or filter and externalId to create it
+	 * @param labels The labels of the created group, in addition to Group and Visible
+	 * @param result The ID of the group
+	 */
+	void createOrUpdateGroup(JsonObject group, List<String> labels, Handler<Either<String, JsonObject>> result);
+
+	/**
+	 * Deletes a group and its relationships, directly in Neo4j.
+	 * Not for a manual group: use deleteManual, the feeder handles them.
+	 */
+	void deleteGroup(String groupId, Handler<Either<String, JsonObject>> result);
+
+	/**
+	 * Adds users to a group, directly in Neo4j.
+	 * Not for a manual group: use addUsers, the feeder handles them.
+	 */
+	void addUsersToGroup(String groupId, JsonArray userIds, Handler<Either<String, JsonObject>> result);
+
+	/**
+	 * Removes users from a group, directly in Neo4j.
+	 * Not for a manual group: use removeUsers, the feeder handles them.
+	 */
+	void removeUsersFromGroup(String groupId, JsonArray userIds, Handler<Either<String, JsonObject>> result);
 }

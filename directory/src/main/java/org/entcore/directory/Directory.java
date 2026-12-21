@@ -264,10 +264,10 @@ public class Directory extends BaseServer {
 			remoteUserController.setRemoteUserService(remoteUserService);
 			addController(remoteUserController);
 		}
-		// add the directory broker listener
-		BrokerProxyUtils.addBrokerProxy(new DirectoryBrokerListenerImpl(vertx, userService, schoolService, classService), vertx);
 		BrokerProxyUtils.addBrokerProxy(new LoadTestProxyImpl(vertx), vertx);
-		return Future.succeededFuture();
+		// add the directory broker listener: the verticle does not start without it
+		return new DirectoryBrokerListenerImpl(vertx, userService, schoolService, classService).start()
+				.onFailure(e -> log.error("Failed to start the directory broker listener", e));
 	}
 
 }

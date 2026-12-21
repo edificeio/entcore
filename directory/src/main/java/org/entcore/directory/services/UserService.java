@@ -22,7 +22,7 @@ package org.entcore.directory.services;
 import java.util.List;
 import java.util.Set;
 
-import org.entcore.broker.api.dto.directory.ClassIncludeField;
+import io.edifice.directory.v1.ClassIncludeField;
 import org.entcore.common.user.UserInfos;
 import org.entcore.directory.pojo.TransversalSearchQuery;
 

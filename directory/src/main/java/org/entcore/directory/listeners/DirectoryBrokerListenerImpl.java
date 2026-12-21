@@ -9,27 +9,30 @@ import io.vertx.core.json.JsonArray;
 import io.vertx.core.json.JsonObject;
 import io.vertx.core.logging.Logger;
 import io.vertx.core.logging.LoggerFactory;
-import org.entcore.broker.api.dto.directory.*;
-import org.entcore.broker.api.dto.directory.user.UserProfileDTOStructure;
-import org.entcore.broker.api.dto.directory.user.UserProfileDTOClassAdmin;
-import org.entcore.broker.api.dto.directory.user.UserProfileDTOInClass;
-import org.entcore.broker.proxy.DirectoryBrokerListener;
+import fr.wseduc.webutils.Either;
+import io.edifice.directory.events.DirectoryBrokerListener;
+import io.edifice.directory.v1.*;
+import io.vertx.core.Handler;
 import org.entcore.directory.services.GroupService;
 import org.entcore.directory.services.UserService;
 import org.entcore.directory.services.SchoolService;
 import org.entcore.directory.services.ClassService;
 import org.entcore.directory.services.impl.DefaultGroupService;
+import org.entcore.directory.util.UserMapper;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 
+import static org.entcore.directory.util.DirectoryRequests.describe;
+import static org.entcore.directory.util.DirectoryRequests.isValid;
+
 /**
- * Implementation of the DirectoryBrokerListener interface.
- * This class handles directory operations received through the message broker.
+ * Implements the DirectoryService contract of edifice-events-definition
  */
-public class DirectoryBrokerListenerImpl implements DirectoryBrokerListener {
+public class DirectoryBrokerListenerImpl extends DirectoryBrokerListener {
     
     private static final Logger log = LoggerFactory.getLogger(DirectoryBrokerListenerImpl.class);
     private static final ObjectMapper objectMapper = new ObjectMapper();
@@ -46,16 +49,18 @@ public class DirectoryBrokerListenerImpl implements DirectoryBrokerListener {
      * @param structureService The structure service to handle structure operations
      */
     public DirectoryBrokerListenerImpl(Vertx vertx, UserService userService, SchoolService structureService, ClassService classService) {
-        this(new DefaultGroupService(vertx.eventBus()), userService, structureService, classService);
+        this(vertx, new DefaultGroupService(vertx.eventBus()), userService, structureService, classService);
     }
     
     /**
      * Constructor for DirectoryBrokerListenerImpl.
      *
+     * @param vertx The Vertx instance
      * @param groupService The group service to handle group operations
      * @param userService The user service to handle user operations
      */
-    public DirectoryBrokerListenerImpl(GroupService groupService, UserService userService, SchoolService structureService, ClassService classService) {
+    public DirectoryBrokerListenerImpl(Vertx vertx, GroupService groupService, UserService userService, SchoolService structureService, ClassService classService) {
+        super(vertx);
         this.groupService = groupService;
         this.userService = userService;
         this.structureService = structureService;
@@ -69,11 +74,11 @@ public class DirectoryBrokerListenerImpl implements DirectoryBrokerListener {
      * @return Response with the created group information
      */
     @Override
-    public Future<CreateGroupResponseDTO> createManualGroup(CreateGroupRequestDTO request) {
-        final Promise<CreateGroupResponseDTO> promise = Promise.promise();
+    protected Future<CreateGroupResponse> onCreateManualGroup(CreateGroupRequest request) {
+        final Promise<CreateGroupResponse> promise = Promise.promise();
         // Check if the request is valid
-        if (request == null || !request.isValid()) {
-            log.error("Invalid request for createManualGroup: {}", request);
+        if (!isValid(request)) {
+            log.error("Invalid request for createManualGroup: {}", describe(request));
             promise.fail("request.parameters.invalid");
             return promise.future();
         }
@@ -81,7 +86,7 @@ public class DirectoryBrokerListenerImpl implements DirectoryBrokerListener {
         // Create group data
         final JsonObject group = new JsonObject()
                 .put("name", request.getName())
-                .put("filter", request.getFilter())
+                .put("filter", request.getFilter() != null ? request.getFilter() : "")
                 // an empty id means a new group
                 .put("id", "");
         // an empty externalId means no externalId
@@ -94,26 +99,26 @@ public class DirectoryBrokerListenerImpl implements DirectoryBrokerListener {
         final String classId = request.getClassId() != null ? request.getClassId(): "";
 
         // Create group using existing service
-        groupService.createOrUpdateManual(group, structureId, classId, event -> {
+        createOrUpdate(request.isManual(), group, structureId, classId, request.getLabels(), event -> {
             if (event.isRight()) {
                 final String id = event.right().getValue().getString("id");
                 
-                // Check if labels are provided in the request
-                if (request.getLabels() != null && !request.getLabels().isEmpty()) {
+                // Check if labels are provided in the request (a group that is not a manual group is created with them)
+                if (request.isManual() && request.getLabels() != null && !request.getLabels().isEmpty()) {
                     // Add the labels to the created group
                     groupService.addLabelsToGroup(id, request.getLabels())
                         .onSuccess(labelResult -> {
                             log.debug("Successfully added labels {} to group {}", request.getLabels(), id);
-                            promise.complete(new CreateGroupResponseDTO(id));
+                            promise.complete(new CreateGroupResponse(id));
                         })
                         .onFailure(error -> {
                             log.error("Failed to add labels {} to group {}: {}", request.getLabels(), id, error.getMessage());
                             // We still consider the group creation as successful even if label addition fails
-                            promise.complete(new CreateGroupResponseDTO(id));
+                            promise.complete(new CreateGroupResponse(id));
                         });
                 } else {
                     // No labels to add, complete directly
-                    promise.complete(new CreateGroupResponseDTO(id));
+                    promise.complete(new CreateGroupResponse(id));
                 }
             } else {
                 log.error("Error creating group: {}", event.left().getValue());
@@ -131,11 +136,11 @@ public class DirectoryBrokerListenerImpl implements DirectoryBrokerListener {
      * @return Response with the update result
      */
     @Override
-    public Future<UpdateGroupResponseDTO> updateManualGroup(UpdateGroupRequestDTO request) {
-        final Promise<UpdateGroupResponseDTO> promise = Promise.promise();
+    protected Future<UpdateGroupResponse> onUpdateManualGroup(UpdateGroupRequest request) {
+        final Promise<UpdateGroupResponse> promise = Promise.promise();
         // Check if the request is valid
-        if (request == null || !request.isValid()) {
-            log.error("Invalid request for updateManualGroup: {}", request);
+        if (!isValid(request)) {
+            log.error("Invalid request for updateManualGroup: {}", describe(request));
             promise.fail("request.parameters.invalid");
             return promise.future();
         }
@@ -153,9 +158,9 @@ public class DirectoryBrokerListenerImpl implements DirectoryBrokerListener {
             // structureId is needed only when creating
             final String structureId = "";
             // Update group using existing service
-            groupService.createOrUpdateManual(group, structureId, classId, event -> {
+            createOrUpdate(request.isManual(), group, structureId, classId, null, event -> {
                 if (event.isRight()) {
-                    promise.complete(new UpdateGroupResponseDTO(true));
+                    promise.complete(new UpdateGroupResponse(true));
                 } else {
                     log.error("Error updating group: {}", event.left().getValue());
                     promise.fail(event.left().getValue());
@@ -173,11 +178,11 @@ public class DirectoryBrokerListenerImpl implements DirectoryBrokerListener {
      * @return Response with the deletion result
      */
     @Override
-    public Future<DeleteGroupResponseDTO> deleteManualGroup(DeleteGroupRequestDTO request) {
-        final Promise<DeleteGroupResponseDTO> promise = Promise.promise();
+    protected Future<DeleteGroupResponse> onDeleteManualGroup(DeleteGroupRequest request) {
+        final Promise<DeleteGroupResponse> promise = Promise.promise();
         // Check if the request is valid
-        if (request == null || !request.isValid()) {
-            log.error("Invalid request for deleteManualGroup: {}", request);
+        if (!isValid(request)) {
+            log.error("Invalid request for deleteManualGroup: {}", describe(request));
             promise.fail("request.parameters.invalid");
             return promise.future();
         }
@@ -186,9 +191,9 @@ public class DirectoryBrokerListenerImpl implements DirectoryBrokerListener {
 
         groupIdFuture.onSuccess(groupId -> {
             // Delete group using existing service
-            groupService.deleteManual(groupId, event -> {
+            delete(request.isManual(), groupId, event -> {
                 if (event.isRight()) {
-                    promise.complete(new DeleteGroupResponseDTO(true));
+                    promise.complete(new DeleteGroupResponse(true));
                 } else {
                     log.error("Error deleting group: {}", event.left().getValue());
                     promise.fail(event.left().getValue());
@@ -206,20 +211,20 @@ public class DirectoryBrokerListenerImpl implements DirectoryBrokerListener {
      * @return Response with the result of the addition
      */
     @Override
-    public Future<AddGroupMemberResponseDTO> addGroupMember(AddGroupMemberRequestDTO request) {
-        final Promise<AddGroupMemberResponseDTO> promise = Promise.promise();
+    protected Future<AddGroupMemberResponse> onAddGroupMember(AddGroupMemberRequest request) {
+        final Promise<AddGroupMemberResponse> promise = Promise.promise();
         // Check if the request is valid
-        if (request == null || !request.isValid()) {
-            log.error("Invalid request for addGroupMember: {}", request);
+        if (!isValid(request)) {
+            log.error("Invalid request for addGroupMember: {}", describe(request));
             promise.fail("request.parameters.invalid");
             return promise.future();
         }
         final JsonArray userIds = new JsonArray().add(request.getUserId());
         // If groupExternalId is provided, fetch the group ID from the database
         final Future<String> groupIdFuture = request.getGroupId() != null ? Future.succeededFuture(request.getGroupId()) : groupService.getGroupByExternalId(request.getGroupExternalId()).map(group -> group.getString("id"));
-        groupIdFuture.onSuccess(groupId -> groupService.addUsers(groupId, userIds, event -> {
+        groupIdFuture.onSuccess(groupId -> addUsers(request.isManual(), groupId, userIds, event -> {
             if(event.isRight()){
-                promise.complete(new AddGroupMemberResponseDTO(true));
+                promise.complete(new AddGroupMemberResponse(true));
             }else{
                 log.error("Error adding user to group: {}", event.left().getValue());
                 promise.fail(event.left().getValue());
@@ -236,11 +241,11 @@ public class DirectoryBrokerListenerImpl implements DirectoryBrokerListener {
      * @return Response with the result of the removal
      */
     @Override
-    public Future<RemoveGroupMemberResponseDTO> removeGroupMember(RemoveGroupMemberRequestDTO request) {
-        final Promise<RemoveGroupMemberResponseDTO> promise = Promise.promise();
+    protected Future<RemoveGroupMemberResponse> onRemoveGroupMember(RemoveGroupMemberRequest request) {
+        final Promise<RemoveGroupMemberResponse> promise = Promise.promise();
         // Check if the request is valid
-        if (request == null || !request.isValid()) {
-            log.error("Invalid request for removeGroupMember: {}", request);
+        if (!isValid(request)) {
+            log.error("Invalid request for removeGroupMember: {}", describe(request));
             promise.fail("request.parameters.invalid");
             return promise.future();
         }
@@ -248,9 +253,9 @@ public class DirectoryBrokerListenerImpl implements DirectoryBrokerListener {
         final JsonArray userIds = new JsonArray().add(request.getUserId());
         // If groupExternalId is provided, fetch the group ID from the database
         final Future<String> groupIdFuture = request.getGroupId() != null ? Future.succeededFuture(request.getGroupId()) : groupService.getGroupByExternalId(request.getGroupExternalId()).map(group -> group.getString("id"));
-        groupIdFuture.onSuccess(groupId -> groupService.removeUsers(groupId, userIds, event -> {
+        groupIdFuture.onSuccess(groupId -> removeUsers(request.isManual(), groupId, userIds, event -> {
             if(event.isRight()){
-                promise.complete(new RemoveGroupMemberResponseDTO(true));
+                promise.complete(new RemoveGroupMemberResponse(true));
             }else{
                 log.error("Error adding user to group: {}", event.left().getValue());
                 promise.fail(event.left().getValue());
@@ -267,11 +272,11 @@ public class DirectoryBrokerListenerImpl implements DirectoryBrokerListener {
      * @return Response with the found group information
      */
     @Override
-    public Future<FindGroupByExternalIdResponseDTO> findGroupByExternalId(FindGroupByExternalIdRequestDTO request) {
-        final Promise<FindGroupByExternalIdResponseDTO> promise = Promise.promise();
+    protected Future<FindGroupByExternalIdResponse> onFindGroupByExternalId(FindGroupByExternalIdRequest request) {
+        final Promise<FindGroupByExternalIdResponse> promise = Promise.promise();
         // Check if the request is valid
-        if (request == null || !request.isValid()) {
-            log.error("Invalid request for findGroupByExternalId: {}", request);
+        if (!isValid(request)) {
+            log.error("Invalid request for findGroupByExternalId: {}", describe(request));
             promise.fail("request.parameters.invalid");
             return promise.future();
         }
@@ -280,7 +285,7 @@ public class DirectoryBrokerListenerImpl implements DirectoryBrokerListener {
             if (group != null) {
                 final String id = group.getString("id");
                 final String name = group.getString("name");
-                promise.complete(new FindGroupByExternalIdResponseDTO(new GroupDTO(id, name)));
+                promise.complete(new FindGroupByExternalIdResponse(new Group(id, name)));
             } else {
                 promise.fail("directory.group.notfound");
             }
@@ -299,12 +304,12 @@ public class DirectoryBrokerListenerImpl implements DirectoryBrokerListener {
      * @return Response with a map of user IDs to their display names
      */
     @Override
-    public Future<GetUserDisplayNamesResponseDTO> getUserDisplayNames(GetUserDisplayNamesRequestDTO request) {
-        final Promise<GetUserDisplayNamesResponseDTO> promise = Promise.promise();
+    protected Future<GetUserDisplayNamesResponse> onGetUserDisplayNames(GetUserDisplayNamesRequest request) {
+        final Promise<GetUserDisplayNamesResponse> promise = Promise.promise();
         
         // Check if the request is valid
-        if (request == null || !request.isValid()) {
-            log.error("Invalid request for getUserDisplayNames: {}", request);
+        if (!isValid(request)) {
+            log.error("Invalid request for getUserDisplayNames: {}", describe(request));
             promise.fail("request.parameters.invalid");
             return promise.future();
         }
@@ -322,7 +327,7 @@ public class DirectoryBrokerListenerImpl implements DirectoryBrokerListener {
                 }
                 
                 // Return response DTO with the map
-                promise.complete(new GetUserDisplayNamesResponseDTO(displayNamesMap));
+                promise.complete(new GetUserDisplayNamesResponse(displayNamesMap));
             })
             .onFailure(error -> {
                 log.error("Error retrieving user display names: ", error);
@@ -339,12 +344,12 @@ public class DirectoryBrokerListenerImpl implements DirectoryBrokerListener {
      * @return Response with detailed user information
      */
     @Override
-    public Future<GetUsersByIdsResponseDTO> getUsersByIds(GetUsersByIdsRequestDTO request) {
-        final Promise<GetUsersByIdsResponseDTO> promise = Promise.promise();
+    protected Future<GetUsersByIdsResponse> onGetUsersByIds(GetUsersByIdsRequest request) {
+        final Promise<GetUsersByIdsResponse> promise = Promise.promise();
         
         // Check if the request is valid
-        if (request == null || !request.isValid()) {
-            log.error("Invalid request for getUsersByIds: {}", request);
+        if (!isValid(request)) {
+            log.error("Invalid request for getUsersByIds: {}", describe(request));
             promise.fail("request.parameters.invalid");
             return promise.future();
         }
@@ -355,8 +360,8 @@ public class DirectoryBrokerListenerImpl implements DirectoryBrokerListener {
         // Use the UserService to get users by IDs
         userService.getUsersByIds(userIdsArray)
             .onSuccess(usersArray -> {
-                // Transform JsonArray of users to List<UserDTO>
-                List<UserDTO> usersList = new ArrayList<>();
+                // Transform JsonArray of users to List<User>
+                List<User> usersList = new ArrayList<>();
                 
                 for (int i = 0; i < usersArray.size(); i++) {
                     JsonObject userJson = usersArray.getJsonObject(i);
@@ -402,11 +407,11 @@ public class DirectoryBrokerListenerImpl implements DirectoryBrokerListener {
                         }
                     }
                     
-                    usersList.add(new UserDTO(id, displayName, profile, functions));
+                    usersList.add(new User(id, displayName, profile, functions));
                 }
                 
                 // Return the response DTO with the list of users
-                promise.complete(new GetUsersByIdsResponseDTO(usersList));
+                promise.complete(new GetUsersByIdsResponse(usersList));
             })
             .onFailure(error -> {
                 log.error("Error retrieving users by IDs: ", error);
@@ -423,11 +428,11 @@ public class DirectoryBrokerListenerImpl implements DirectoryBrokerListener {
      * @return Response with detailed user information
      */
     @Override
-    public Future<GetClassAdminResponseDTO> getClassAdminUsers(GetClassAdminRequestDTO request) {
-        final Promise<GetClassAdminResponseDTO> promise = Promise.promise();
+    protected Future<GetClassAdminResponse> onGetClassAdminUsers(GetClassAdminRequest request) {
+        final Promise<GetClassAdminResponse> promise = Promise.promise();
 
-        if (request == null || !request.isValid()) {
-            log.error("Invalid request for getClassAdminUsers: {}", request);
+        if (!isValid(request)) {
+            log.error("Invalid request for getClassAdminUsers: {}", describe(request));
             promise.fail("request.parameters.invalid");
             return promise.future();
         }
@@ -438,18 +443,18 @@ public class DirectoryBrokerListenerImpl implements DirectoryBrokerListener {
             return promise.future();
         }
 
-        this.userService.getUserInfos(request.getUserId(), request.getIncludes(), result -> {
+        this.userService.getUserInfos(request.getUserId(), request.getIncludes() == null ? null : new HashSet<>(request.getIncludes()), result -> {
             if (result.isRight()) {
                 if (result.right().getValue() != null && !result.right().getValue().isEmpty()) {
                     try {
                         JsonObject userInfoJson = result.right().getValue();
-                        UserProfileDTOClassAdmin userProfile = objectMapper.readValue(
+                        UserProfileClassAdmin userProfile = objectMapper.readValue(
                             userInfoJson.toString(),
-                            UserProfileDTOClassAdmin.class
+                            UserProfileClassAdmin.class
                         );
-                        promise.complete(new GetClassAdminResponseDTO(userProfile));
+                        promise.complete(new GetClassAdminResponse(userProfile));
                     } catch (Exception e) {
-                        log.error("Error converting JsonObject to UserProfileDTOClassAdmin", e);
+                        log.error("Error converting JsonObject to UserProfileClassAdmin", e);
                         promise.fail("Error processing user data");
                     }
                 } else {
@@ -474,19 +479,19 @@ public class DirectoryBrokerListenerImpl implements DirectoryBrokerListener {
      * @return Response with detailed user information
      */
     @Override
-    public Future<GetUserInClassWithParamsResponseDTO> getUserInClassWithParams(GetUserInClassWithParamsRequestDTO request) {
-        final Promise<GetUserInClassWithParamsResponseDTO> promise = Promise.promise();
+    protected Future<GetUserInClassWithParamsResponse> onGetUserInClassWithParams(GetUserInClassWithParamsRequest request) {
+        final Promise<GetUserInClassWithParamsResponse> promise = Promise.promise();
 
-        if (request == null || !request.isValid()) {
-            log.error("Invalid request for getUserInClassWithParams: {}", request);
+        if (!isValid(request)) {
+            log.error("Invalid request for getUserInClassWithParams: {}", describe(request));
             promise.fail("request.parameters.invalid");
             return promise.future();
         }
 
         String classId = request.getClassId();
         JsonArray types = new JsonArray().add(request.getType());
-        boolean collectRelative = request.doesCollectRelative();
-        boolean ine = request.doesCollectIne();
+        boolean collectRelative = request.isCollectRelative();
+        boolean ine = request.isIne();
         if (classId == null || classId.trim().isEmpty()) {
             promise.fail("request.parameters.classid.invalid");
             return promise.future();
@@ -497,13 +502,13 @@ public class DirectoryBrokerListenerImpl implements DirectoryBrokerListener {
                 if (result.right().getValue() != null && !result.right().getValue().isEmpty()) {
                     try {
                         JsonArray jsonArray = result.right().getValue();
-                        List<UserProfileDTOInClass> userProfiles = objectMapper.readValue(
+                        List<UserProfileInClass> userProfiles = objectMapper.readValue(
                             jsonArray.toString(),
-                            new TypeReference<List<UserProfileDTOInClass>>() {}
+                            new TypeReference<List<UserProfileInClass>>() {}
                         );
-                        promise.complete(new GetUserInClassWithParamsResponseDTO(userProfiles));
+                        promise.complete(new GetUserInClassWithParamsResponse(userProfiles));
                     } catch (Exception e) {
-                        log.error("Error converting JsonArray to List<UserProfileDTOInClass>", e);
+                        log.error("Error converting JsonArray to List<UserProfileInClass>", e);
                         promise.fail("Error processing user data");
                     }
                 } else {
@@ -526,11 +531,11 @@ public class DirectoryBrokerListenerImpl implements DirectoryBrokerListener {
      * @return Response with a list of detailed user information
      */
     @Override
-    public Future<GetStructureUsersResponseDTO> getStructureUsers(GetStructureUsersRequestDTO request) {
-        final Promise<GetStructureUsersResponseDTO> promise = Promise.promise();
+    protected Future<GetStructureUsersResponse> onGetStructureUsers(GetStructureUsersRequest request) {
+        final Promise<GetStructureUsersResponse> promise = Promise.promise();
 
-        if (request == null || !request.isValid()) {
-            log.error("Invalid request for getStructureUsers: {}", request);
+        if (!isValid(request)) {
+            log.error("Invalid request for getStructureUsers: {}", describe(request));
             promise.fail("request.parameters.invalid");
             return promise.future();
         }
@@ -552,13 +557,10 @@ public class DirectoryBrokerListenerImpl implements DirectoryBrokerListener {
                 if (result.right().getValue() != null && !result.right().getValue().isEmpty()) {
                     try {
                         JsonArray jsonArray = result.right().getValue();
-                        List<UserProfileDTOStructure> userProfiles = objectMapper.readValue(
-                            jsonArray.toString(),
-                            new TypeReference<List<UserProfileDTOStructure>>() {}
-                        );
-                        promise.complete(new GetStructureUsersResponseDTO(userProfiles));
+                        List<UserProfileStructure> userProfiles = UserMapper.toStructureUsers(jsonArray);
+                        promise.complete(new GetStructureUsersResponse(userProfiles));
                     } catch (Exception e) {
-                        log.error("Error converting JsonArray to List<UserProfileDTOStructure>", e);
+                        log.error("Error converting JsonArray to List<UserProfileStructure>", e);
                         promise.fail("Error processing user data");
                     }
                 } else {
@@ -577,12 +579,12 @@ public class DirectoryBrokerListenerImpl implements DirectoryBrokerListener {
 
 
     @Override
-    public Future<GetUsersFromGroupsResponseDTO> getUsersFromGroups(GetUsersFromGroupsRequestDTO request) {
-        final Promise<GetUsersFromGroupsResponseDTO> promise = Promise.promise();
+    protected Future<GetUsersFromGroupsResponse> onGetUsersFromGroups(GetUsersFromGroupsRequest request) {
+        final Promise<GetUsersFromGroupsResponse> promise = Promise.promise();
 
         // Check if the request is valid
-        if (request == null || !request.isValid()) {
-            log.error("Invalid request for getUsersFromGroups: {}", request);
+        if (!isValid(request)) {
+            log.error("Invalid request for getUsersFromGroups: {}", describe(request));
             promise.fail("request.parameters.invalid");
             return promise.future();
         }
@@ -594,8 +596,8 @@ public class DirectoryBrokerListenerImpl implements DirectoryBrokerListener {
             if(event.isRight()) {
                 JsonArray usersArray = event.right().getValue();
                 try {
-                    // Transform JsonArray of users to List<UserDTO> (using util method)
-                    List<UserDTO> usersList = new ArrayList<>();
+                    // Transform JsonArray of users to List<User> (using util method)
+                    List<User> usersList = new ArrayList<>();
                     for (int i = 0; i < usersArray.size(); i++) {
                         JsonObject userJson = usersArray.getJsonObject(i);
 
@@ -606,9 +608,9 @@ public class DirectoryBrokerListenerImpl implements DirectoryBrokerListener {
                         // functions are not returned by the query inside "userService.list" : use empty map
                         Map<String, List<String>> functions = new HashMap<>();
 
-                        usersList.add(new UserDTO(id, displayName, profile, functions));
+                        usersList.add(new User(id, displayName, profile, functions));
                     }
-                    promise.complete(new GetUsersFromGroupsResponseDTO(usersList));
+                    promise.complete(new GetUsersFromGroupsResponse(usersList));
                 } catch (Exception err) {
                     log.error("Error while parsing user array", err);
                     promise.fail(err);
@@ -632,12 +634,12 @@ public class DirectoryBrokerListenerImpl implements DirectoryBrokerListener {
      * @return Response with the found groups
      */
     @Override
-    public Future<GetGroupsByIdsResponseDTO> getGroupsByIds(GetGroupsByIdsRequestDTO request) {
-        final Promise<GetGroupsByIdsResponseDTO> promise = Promise.promise();
+    protected Future<GetGroupsByIdsResponse> onGetGroupsByIds(GetGroupsByIdsRequest request) {
+        final Promise<GetGroupsByIdsResponse> promise = Promise.promise();
 
         // Check if the request is valid
-        if (request == null || !request.isValid()) {
-            log.error("Invalid request for getGroupsByIds: " + request);
+        if (!isValid(request)) {
+            log.error("Invalid request for getGroupsByIds: " + describe(request));
             promise.fail("request.parameters.invalid");
             return promise.future();
         }
@@ -649,14 +651,14 @@ public class DirectoryBrokerListenerImpl implements DirectoryBrokerListener {
             if (event.isRight()) {
                 final JsonArray groupsArray = event.right().getValue();
                 try {
-                    // Transform JsonArray of groups to List<GroupDTO>
-                    final List<GroupDTO> groupsList = new ArrayList<>();
+                    // Transform JsonArray of groups to List<Group>
+                    final List<Group> groupsList = new ArrayList<>();
                     for (int i = 0; i < groupsArray.size(); i++) {
                         final JsonObject groupJson = groupsArray.getJsonObject(i);
                         final String displayName = groupJson.getString("displayName", groupJson.getString("name"));
-                        groupsList.add(new GroupDTO(groupJson.getString("id"), displayName));
+                        groupsList.add(new Group(groupJson.getString("id"), displayName));
                     }
-                    promise.complete(new GetGroupsByIdsResponseDTO(groupsList));
+                    promise.complete(new GetGroupsByIdsResponse(groupsList));
                 } catch (Exception err) {
                     log.error("Error while parsing group array", err);
                     promise.fail(err);
@@ -668,5 +670,48 @@ public class DirectoryBrokerListenerImpl implements DirectoryBrokerListener {
         });
 
         return promise.future();
+    }
+
+    /**
+     * Not served yet: answers with an error.
+     */
+    @Override
+    protected Future<SearchStructuresResponse> onSearchStructures(SearchStructuresRequest request) {
+        return Future.failedFuture("not.implemented");
+    }
+
+    /* Group requests: a manual group through the feeder, or with manual = false a group without the ManualGroup label */
+
+    private void createOrUpdate(boolean manual, JsonObject group, String structureId, String classId, List<String> labels,
+                                Handler<Either<String, JsonObject>> handler) {
+        if (manual) {
+            groupService.createOrUpdateManual(group, structureId, classId, handler);
+        } else {
+            groupService.createOrUpdateGroup(group, labels, handler);
+        }
+    }
+
+    private void delete(boolean manual, String groupId, Handler<Either<String, JsonObject>> handler) {
+        if (manual) {
+            groupService.deleteManual(groupId, handler);
+        } else {
+            groupService.deleteGroup(groupId, handler);
+        }
+    }
+
+    private void addUsers(boolean manual, String groupId, JsonArray userIds, Handler<Either<String, JsonObject>> handler) {
+        if (manual) {
+            groupService.addUsers(groupId, userIds, handler);
+        } else {
+            groupService.addUsersToGroup(groupId, userIds, handler);
+        }
+    }
+
+    private void removeUsers(boolean manual, String groupId, JsonArray userIds, Handler<Either<String, JsonObject>> handler) {
+        if (manual) {
+            groupService.removeUsers(groupId, userIds, handler);
+        } else {
+            groupService.removeUsersFromGroup(groupId, userIds, handler);
+        }
     }
 }

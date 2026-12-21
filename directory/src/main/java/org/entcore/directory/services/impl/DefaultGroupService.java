@@ -28,20 +28,49 @@ import io.vertx.core.eventbus.EventBus;
 import io.vertx.core.json.JsonArray;
 import io.vertx.core.json.JsonObject;
 import org.entcore.common.neo4j.Neo4j;
+import org.entcore.common.neo4j.StatementsBuilder;
 import org.entcore.common.user.UserInfos;
+import org.entcore.common.validation.StringValidation;
 import org.entcore.directory.Directory;
 import org.entcore.directory.services.GroupService;
 
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import static fr.wseduc.webutils.Utils.getOrElse;
 import static fr.wseduc.webutils.Utils.handlerToAsyncHandler;
+import static fr.wseduc.webutils.Utils.isEmpty;
 import static org.entcore.common.neo4j.Neo4jResult.*;
 import static org.entcore.common.user.DefaultFunctions.ADMIN_LOCAL;
 import static org.entcore.common.user.DefaultFunctions.SUPER_ADMIN;
 
 public class DefaultGroupService implements GroupService {
+
+	/** Creates a group that is not a manual group, with its labels: null properties are not written. */
+	private static final String CREATE_QUERY =
+			"CREATE (g:Group:Visible%s {id: {id}, name: {name}, groupDisplayName: {name}, " +
+			"displayNameSearchField: {displayNameSearchField}, filter: {filter}, externalId: {externalId}}) " +
+			"RETURN g.id as id";
+	/** Renames a group that is not a manual group. */
+	private static final String UPDATE_QUERY =
+			"MATCH (g:Group {id: {id}}) " +
+			"SET g.name = {name}, g.groupDisplayName = {name}, g.displayNameSearchField = {displayNameSearchField} " +
+			"RETURN g.id as id";
+	/** Deletes a group that is not a manual group, with its relationships. */
+	private static final String DELETE_QUERY =
+			"MATCH (g:Group {id: {id}}) DETACH DELETE g";
+	/** Adds users to a group that is not a manual group, like the feeder for the manual groups. */
+	private static final String ADD_USERS_QUERY =
+			"MATCH (u:User), (g:Group {id: {groupId}}) WHERE u.id IN {userIds} " +
+			"CREATE UNIQUE (u)-[:IN {source:'MANUAL'}]->(g)";
+	/** Removes users from a group that is not a manual group: membership and communication links. */
+	private static final String REMOVE_USERS_QUERY =
+			"MATCH (u:User)-[r:IN|COMMUNIQUE]-(g:Group {id: {groupId}}) WHERE u.id IN {userIds} DELETE r";
+	/** Updates the number of users of a group. */
+	private static final String COUNT_USERS_QUERY =
+			"MATCH (g:Group {id: {groupId}}) OPTIONAL MATCH (g)<-[:IN]-(u:User) " +
+			"WITH g, count(u) as cu SET g.nbUsers = cu";
 
 	private final Neo4j neo = Neo4j.getInstance();
 	private final EventBus eventBus;
@@ -356,11 +385,7 @@ public class DefaultGroupService implements GroupService {
 			return Future.failedFuture("invalid.labels");
 		}
 		
-		// Sanitize labels to avoid injection - remove spaces and special characters
-		final List<String> sanitizedLabels = labels.stream()
-				.map(label -> label.replaceAll("\\W", ""))
-				.filter(label -> !label.isEmpty())
-				.collect(Collectors.toList());
+		final List<String> sanitizedLabels = sanitizeLabels(labels);
 		
 		if (sanitizedLabels.isEmpty()) {
 			return Future.failedFuture("invalid.labels.format");
@@ -390,5 +415,64 @@ public class DefaultGroupService implements GroupService {
 		}));
 		
 		return promise.future();
+	}
+
+	@Override
+	public void createOrUpdateGroup(JsonObject group, List<String> labels, Handler<Either<String, JsonObject>> result) {
+		final String name = group.getString("name");
+		final JsonObject params = new JsonObject()
+				.put("name", name)
+				.put("displayNameSearchField", StringValidation.sanitize(name));
+		final String query;
+		if (isEmpty(group.getString("id"))) {
+			params.put("id", UUID.randomUUID().toString())
+					.put("filter", isEmpty(group.getString("filter")) ? null : group.getString("filter"))
+					.put("externalId", group.getString("externalId"));
+			final StringBuilder labelsPattern = new StringBuilder();
+			if (labels != null) {
+				sanitizeLabels(labels).forEach(label -> labelsPattern.append(':').append(label));
+			}
+			query = String.format(CREATE_QUERY, labelsPattern);
+		} else {
+			params.put("id", group.getString("id"));
+			query = UPDATE_QUERY;
+		}
+		neo.execute(query, params, validUniqueResultHandler(result));
+	}
+
+	@Override
+	public void deleteGroup(String groupId, Handler<Either<String, JsonObject>> result) {
+		neo.execute(DELETE_QUERY, new JsonObject().put("id", groupId), validEmptyHandler(result));
+	}
+
+	@Override
+	public void addUsersToGroup(String groupId, JsonArray userIds, Handler<Either<String, JsonObject>> result) {
+		changeGroupUsers(ADD_USERS_QUERY, groupId, userIds, result);
+	}
+
+	@Override
+	public void removeUsersFromGroup(String groupId, JsonArray userIds, Handler<Either<String, JsonObject>> result) {
+		changeGroupUsers(REMOVE_USERS_QUERY, groupId, userIds, result);
+	}
+
+	/**
+	 * Changes the users of a group and updates its number of users, in one transaction.
+	 */
+	private void changeGroupUsers(String query, String groupId, JsonArray userIds, Handler<Either<String, JsonObject>> result) {
+		final JsonObject params = new JsonObject().put("groupId", groupId).put("userIds", userIds);
+		final StatementsBuilder statements = new StatementsBuilder()
+				.add(query, params)
+				.add(COUNT_USERS_QUERY, params);
+		neo.executeTransaction(statements.build(), null, true, validEmptyHandler(result));
+	}
+
+	/**
+	 * The labels without spaces and special characters, to avoid injection: they cannot be query parameters.
+	 */
+	private static List<String> sanitizeLabels(List<String> labels) {
+		return labels.stream()
+				.map(label -> label.replaceAll("\\W", ""))
+				.filter(label -> !label.isEmpty())
+				.collect(Collectors.toList());
 	}
 }
