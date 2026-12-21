@@ -27,6 +27,7 @@ import { useSelectedFolder } from '~/hooks/useSelectedFolder';
 import { Message, Recipients } from '~/models';
 import {
   isInRecipient,
+  getMessageReportPath,
   useCreateOrUpdateDraft,
   useDeleteMessage,
   useMarkUnread,
@@ -150,8 +151,7 @@ export function useMessageActionDropdown({
     return canReport && message.state !== 'DRAFT' && !isFromMe;
   }, [canReport, message.state, isFromMe]);
 
-  // Same path as the one given to the report modal
-  const reportPath = `/conversation/messages/${message.id}`;
+  const reportPath = getMessageReportPath(message.id);
   const { data: reported } = useHasReported({
     module: 'conversation',
     paths: canReportMessage ? [reportPath] : [],

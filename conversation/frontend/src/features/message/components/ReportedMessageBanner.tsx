@@ -1,6 +1,7 @@
 import { Alert, useDate } from '@edifice.io/react';
 import { useHasReported } from '@edifice.io/react/moderation';
 import { useI18n } from '~/hooks/useI18n';
+import { getMessageReportPath } from '~/services';
 import './ReportedMessageBanner.css';
 
 export interface ReportedMessageBannerProps {
@@ -17,8 +18,7 @@ export function ReportedMessageBanner({
   const { t, common_t } = useI18n();
   const { formatRawDateTime } = useDate();
 
-  // Same path as the one given to the report modal
-  const path = `/conversation/messages/${messageId}`;
+  const path = getMessageReportPath(messageId);
   const { data: reported } = useHasReported({
     module: 'conversation',
     paths: [path],
