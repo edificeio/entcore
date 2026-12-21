@@ -20,6 +20,7 @@ jobs:
     name: Detect relevant changes
     runs-on: ubuntu-latest
     outputs:
+      admin: ${{ steps.filter.outputs.admin }}
       auth: ${{ steps.filter.outputs.auth }}
       conversation: ${{ steps.filter.outputs.conversation }}
       portal: ${{ steps.filter.outputs.portal }}
@@ -38,6 +39,9 @@ jobs:
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'
               - '.github/workflows/frontend-tests.yml'
+            admin:
+              - *workspace
+              - 'admin/frontend/**'
             auth:
               - *workspace
               - 'auth/frontend/**'
@@ -62,6 +66,7 @@ jobs:
       fail-fast: false
       matrix:
         frontend:
+          - { name: admin, dir: admin/frontend }
           - { name: auth, dir: auth/frontend }
           - { name: conversation, dir: conversation/frontend }
           - { name: portal, dir: portal/frontend }

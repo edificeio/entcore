@@ -1,18 +1,25 @@
-# Boilerplate — frontend
+# admin — frontend React (modération)
 
-Application React 18 + TypeScript + Vite de l'écosystème Edifice.
+Application React 18 + TypeScript + Vite de l'onglet Signalements de la console admin. Elle est
+embarquée dans la console Angular (`../src/main/ts`) : son build est copié dans
+`../src/main/resources/public/dist/moderation/` et `../src/main/resources/view/moderation.html`.
 
 ## Prérequis
 
-- Node `>=20.19` ou `>=22.12` (voir `engines` dans `package.json`) — l'image de build est en Node 24
-- pnpm `10.34.5` (voir `packageManager` dans `package.json`)
+Ce front fait partie du workspace pnpm d'entcore (`pnpm-workspace.yaml` à la racine du repo) :
+Node 24, pnpm `10.34.5` (champ `packageManager`), un seul `pnpm-lock.yaml` à la racine. Les
+versions de vite, vitest, `@vitest/*` et `@types/react(-dom)` viennent de `catalog:react-fronts`,
+celles de `@edifice.io/*` de `catalog:` : elles se changent dans `pnpm-workspace.yaml`, jamais ici.
 
 ## Démarrage
 
 ```bash
-pnpm install   # installe les dépendances ET les hooks git (script `prepare`)
-pnpm dev       # serveur de dev Vite
+pnpm install   # à la racine du repo, une fois pour tout le workspace
+pnpm dev       # ici : serveur de dev Vite (port 4201)
 ```
+
+Build intégré au module : `./build.sh -m=admin buildFrontend` à la racine (console Angular, puis
+ce front).
 
 ## Scripts utiles
 
@@ -36,70 +43,27 @@ La config Vite (`vite.config.ts`) s'appuie sur deux plugins maison (`vite/plugin
 
 ### Travailler sur les traductions sans backend (`serveLocalI18n`)
 
-Par défaut, l'app charge ses traductions depuis la recette (le namespace `boilerplate` est servi sur
-`/boilerplate/i18n`, proxifié). Le plugin `serveLocalI18n` permet d'**intercepter cette route en
+Par défaut, l'app charge ses traductions depuis la recette (le namespace `admin` est servi sur
+`/admin/i18n`, proxifié). Le plugin `serveLocalI18n` permet d'**intercepter cette route en
 dev** et de servir un fichier `fr.json` **local** à la place, pour itérer sur les libellés sans
 backend qui tourne :
 
 ```ts
 // vite.config.ts
 serveLocalI18n({
-  route: '/boilerplate/i18n',
-  filePath: resolve(__dirname, '../backend/src/main/resources/i18n/fr.json'),
+  route: '/admin/i18n',
+  filePath: resolve(import.meta.dirname, '../src/main/resources/i18n/fr.json'),
 }),
 ```
 
 - Si le fichier `filePath` **existe**, il est servi tel quel sur `route` (priorité sur le proxy).
-- S'il **n'existe pas** (clone frais sans module `backend`), le plugin laisse passer la requête
+- S'il **n'existe pas**, le plugin laisse passer la requête
   (`next()`) : elle repart vers le proxy comme avant. Aucun réglage à faire.
 
 Pour activer l'i18n local : déposer un `fr.json` au chemin pointé par `filePath` (ou adapter ce
 chemin). Le plugin n'agit qu'en dev (`apply: 'serve'`).
 
-## Hooks git (Husky + lint-staged)
+## Tests
 
-Les hooks sont gérés par [Husky](https://typicode.github.io/husky/) (v9, format courant : pas de
-`husky.sh` ni de shebang) et [lint-staged](https://github.com/lint-staged/lint-staged).
-
-Le projet npm vit dans `frontend/` alors que la racine git est au-dessus. Les hooks sont donc
-stockés dans `frontend/.husky/` et installés par le script `prepare` :
-
-```jsonc
-"prepare": "cd .. && husky frontend/.husky || true"
-```
-
-`prepare` s'exécute automatiquement à chaque `pnpm install` : un **clone frais réinstalle donc les
-hooks** sans étape manuelle. Le `|| true` évite de casser l'install dans un environnement sans git
-(CI). Pour désactiver temporairement les hooks : `HUSKY=0 git commit ...`.
-
-### `pre-commit` — rapide, ciblé sur le _staged_
-
-```sh
-cd frontend && pnpm run pre-commit   # = lint-staged
-```
-
-`lint-staged` n'agit que sur les fichiers **indexés (staged)**, pas sur tout le repo :
-
-```jsonc
-"lint-staged": {
-  "**/*.{js,ts,tsx}": "eslint --no-warn-ignored",   // bloque le commit si erreur de lint
-  "**/*": "prettier --write --ignore-unknown"        // formate et ré-indexe les fichiers
-}
-```
-
-> ESLint tourne **sans `--fix`** : il vérifie et bloque, mais ne modifie pas le code. Prettier, lui,
-> formate (`--write`) et lint-staged ré-indexe automatiquement les fichiers corrigés.
-
-### `pre-push` — build complet
-
-```sh
-cd frontend && pnpm run pre-push   # = pnpm run build
-```
-
-Le build (lent) est volontairement **sorti du pre-commit** pour garder les commits rapides ; il est
-déclenché une seule fois, au push.
-
-### Tests
-
-Les tests **ne tournent pas dans les hooks** : ils sont assurés par la CI. Lance-les à la main avec
+Lancés en CI sur chaque PR (`.github/workflows/frontend-tests.yml` à la racine). En local :
 `pnpm test`.

@@ -16,10 +16,10 @@ Bundle de **15 modules Maven** déclarés à la racine (`pom.xml`) : `admin`, `a
 | **AngularJS legacy** | webpack + gulp (orchestré depuis la racine) | `<module>/src/main/resources/public/ts/` | `archive`, `workspace`, `directory` |
 | **React** | Vite | `<module>/frontend/` | `conversation`, `portal` |
 | **Double front** | AngularJS legacy **+** React, les deux zones dans le même module | les deux zones | `auth`, `timeline` |
-| **Angular moderne (v14, Angular CLI)** | `ng` (angular.json) + gulp pour le packaging | `admin/src/main/ts/` | `admin` |
+| **Angular moderne (v14, Angular CLI) + React** | `ng` (angular.json) + gulp pour le packaging ; Vite pour la zone React | `admin/src/main/ts/` (console) + `admin/frontend/` (app de modération, embarquée dans la console) | `admin` |
 | **Backend seul** | — (pas de front) | — | `app-registry`, `audience`, `cas`, `communication`, `feeder`, `infra` |
 
-> `admin` n'est **ni** de l'AngularJS legacy **ni** du React : c'est de l'Angular moderne (Angular 14, généré via Angular CLI). Une quatrième famille à part entière — ne pas le traiter comme les autres modules legacy.
+> La console `admin` n'est **ni** de l'AngularJS legacy **ni** du React : c'est de l'Angular moderne (Angular 14, généré via Angular CLI). Une quatrième famille à part entière — ne pas la traiter comme les autres modules legacy. Le module a aussi une zone React (`admin/frontend/`, onglet Signalements) : buildée **après** la console (le `clean` gulp vide `public/dist`), puis copiée dans `public/dist/moderation/` et `view/moderation.html`.
 >
 > Toujours **identifier la famille de front du module** avant d'y toucher.
 >
@@ -34,21 +34,21 @@ Bundle de **15 modules Maven** déclarés à la racine (`pom.xml`) : `admin`, `a
 | Build d'un module | `./build.sh --module=<module>` ou `mvn clean install` dans le module |
 | Installer tous les fronts | `pnpm install` à la racine (une seule fois pour tout le workspace) |
 | Builder les fronts d'un module | `./build.sh -m=<module> buildFrontend` (n'installe que ce que le module construit), ou `pnpm --filter ./<module>/frontend run build` |
-| Front React d'un module (`auth`, `conversation`, `portal`, `timeline`) | `cd <module>/frontend && pnpm dev` |
+| Front React d'un module (`admin`, `auth`, `conversation`, `portal`, `timeline`) | `cd <module>/frontend && pnpm dev` |
 | Front Angular moderne (`admin`) | `cd admin/src/main/ts && pnpm dev` (`ng serve --host 0.0.0.0`) ; `pnpm build` / `pnpm build-prod` ; `pnpm test` (`ng test`) ; `pnpm lint` |
 | Front AngularJS legacy (`archive`, `workspace`, `directory`) | orchestré par `gulp` / `build.sh` à la racine (`gulpfile.js`) |
 
-> **Un seul workspace pnpm** (`pnpm-workspace.yaml`) réunit la racine (AngularJS), `admin/src/main/ts` et les 5 fronts React (`auth/frontend`, `conversation/frontend`, `portal/frontend`, `timeline/frontend`, `timeline/frontend-crna`), avec un seul `pnpm-lock.yaml` commité.
+> **Un seul workspace pnpm** (`pnpm-workspace.yaml`) réunit la racine (AngularJS), `admin/src/main/ts` et les 6 fronts React (`admin/frontend`, `auth/frontend`, `conversation/frontend`, `portal/frontend`, `timeline/frontend`, `timeline/frontend-crna`), avec un seul `pnpm-lock.yaml` commité.
 > - Node 24 ; pnpm 10.34.5, imposé par `packageManager` (un pnpm ≥ 9.7 bascule dessus tout seul).
 > - Windows : pnpm repose sur des liens symboliques. Travailler sous WSL (Ubuntu) plutôt que dans Git Bash sur un disque monté dans Docker, où leur création peut échouer.
 > - La CI installe en `--frozen-lockfile` : tout changement de dépendance se commite **avec** `pnpm-lock.yaml`.
 > - `catalog:` porte les dépendances internes (`@edifice.io/*`, `entcore`, `ode-*`, `ngx-ode-*`) sur le tag de la branche d'équipe, que l'outillage de release réécrit. Au build, `pnpm run update:edifice` les passe à leur dernière publication : `--no-save` épargne les `package.json` mais **réécrit `pnpm-lock.yaml`**. Après un build local, ne pas commiter ce lockfile modifié (`git checkout -- pnpm-lock.yaml`) ; il ne se commite que pour un vrai changement de dépendance.
-> - `catalog:react-fronts` fixe vite, vitest, `@vitest/*` et `@types/react(-dom)` pour les 5 fronts React. Une montée se fait dans le catalog, jamais dans un seul front : deux versions dupliquent les types et cassent le typecheck.
-> - Les tests vitest des 5 fronts React tournent sur chaque PR (`.github/workflows/frontend-tests.yml`).
+> - `catalog:react-fronts` fixe vite, vitest, `@vitest/*` et `@types/react(-dom)` pour les 6 fronts React. Une montée se fait dans le catalog, jamais dans un seul front : deux versions dupliquent les types et cassent le typecheck.
+> - Les tests vitest des 6 fronts React tournent sur chaque PR (`.github/workflows/frontend-tests.yml`).
 
 ## Travailler dans UN module
 
-1. Repérer le type de module dans la table ci-dessus (back seul / AngularJS legacy / React / double front / Angular moderne).
+1. Repérer le type de module dans la table ci-dessus (back seul / AngularJS legacy / React / double front / Angular moderne + React).
 2. Builder **le module ciblé** (`--module=`) plutôt que tout le bundle quand c'est possible.
 3. Respecter les conventions **propres au module** (et son CLAUDE.md imbriqué s'il en a un, comme `auth`).
 
@@ -73,4 +73,4 @@ Trois comportements de `org.entcore:common` qui échouent **silencieusement** et
 - ✅ Pour les zones AngularJS legacy : maintenance sans modernisation, sauf demande explicite.
 - ❌ Ne pas tenter d'unifier les chaînes de build front (webpack/gulp legacy vs Vite vs Angular CLI) : ce sont trois écosystèmes distincts, assumés comme tels dans ce repo. Ils partagent seulement le workspace pnpm (install et lockfile).
 - ❌ Ne pas présumer qu'un module ressemble à un autre : les fronts diffèrent fortement d'un module à l'autre (cf. table des familles).
-- ❌ Ne pas confondre `admin` (Angular moderne) avec de l'AngularJS legacy — les réflexes/conventions ne sont pas les mêmes.
+- ❌ Ne pas confondre la console `admin` (Angular moderne) avec de l'AngularJS legacy — les réflexes/conventions ne sont pas les mêmes.
