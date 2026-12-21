@@ -22,7 +22,10 @@ export function Message({ message, isPrint }: MessageProps) {
     <article className={className}>
       {!isPrint && <MessageNavigation message={message} />}
       <div className="d-flex flex-column gap-16 p-16 ps-lg-24 pt-0">
-        {!isPrint && <ReportedMessageBanner messageId={message.id} />}
+        {/* One cannot report one's own message: no need to ask */}
+        {!isPrint && message.from?.id !== user?.userId && (
+          <ReportedMessageBanner messageId={message.id} />
+        )}
         <MessageHeader message={message} />
         <div className="ms-lg-48">
           <MessageBody message={message} editMode={false} isPrint={isPrint} />
