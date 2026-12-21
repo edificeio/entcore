@@ -11,6 +11,7 @@ import { Navigate, Link as RouterLink } from 'react-router-dom';
 import { ReportCaseCard } from '~/components/ReportCaseCard';
 import { TextareaWithCounter } from '~/components/TextareaWithCounter';
 import { useI18n } from '~/hooks/useI18n';
+import { ConfirmDeleteDialog } from './ConfirmDeleteDialog';
 import { DecisionOptions } from './DecisionOptions';
 import { LeaveProcessDialog } from './LeaveProcessDialog';
 import { processOptions } from './processOptions';
@@ -43,6 +44,9 @@ export function ReportCaseProcess({
     note,
     setNote,
     submit,
+    confirmingDelete,
+    confirmDelete,
+    cancelDelete,
     isSubmitting,
     shouldRedirect,
     detailHref,
@@ -153,6 +157,12 @@ export function ReportCaseProcess({
         open={blocker.state === 'blocked'}
         onLeave={() => blocker.proceed?.()}
         onStay={() => blocker.reset?.()}
+      />
+
+      <ConfirmDeleteDialog
+        open={confirmingDelete}
+        onConfirm={confirmDelete}
+        onCancel={cancelDelete}
       />
 
       {/* Always rendered: cancel is the only way back, even when loading fails */}
