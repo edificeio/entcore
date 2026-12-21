@@ -44,6 +44,8 @@ import fr.wseduc.webutils.collections.SharedDataHelper;
 
 public class Portal extends BaseServer {
 
+	private EventBrokerListenerImpl eventListener;
+
 	@Override
 	public void start(final Promise<Void> startPromise) throws Exception {
 		final Promise<Void> promise = Promise.promise();
@@ -62,15 +64,25 @@ public class Portal extends BaseServer {
                 final AddressParameter parameter = new AddressParameter("application", "portal");
                 final CacheService cacheService = CacheService.create(vertx);
                 BrokerProxyUtils.addBrokerProxy(new I18nBrokerListenerImpl(vertx, assetPath, cacheService), vertx, parameter);
-                BrokerProxyUtils.addBrokerProxy(new EventBrokerListenerImpl(), vertx);
                 addController(new PortalController(skins));
                 registerGlobalWidgets(config.getString("widgets-path", config.getString("assets-path", ".") + "/assets/widgets"));
-                p.complete();
+                eventListener = new EventBrokerListenerImpl(vertx);
+                eventListener.start()
+                    .onFailure(err -> log.error("Could not start the event broker listener", err))
+                    .onComplete(p);
             } catch (Exception e) {
                 p.fail(e);
             }
         });
     }
+
+	@Override
+	public void stop(final Promise<Void> promise) throws Exception {
+		if (eventListener != null) {
+			eventListener.stop();
+		}
+		super.stop(promise);
+	}
 
 	private void registerWidget(final String widgetPath){
 		final String widgetName = new File(widgetPath).getName();
