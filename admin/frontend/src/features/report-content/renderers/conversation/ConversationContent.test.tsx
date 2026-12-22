@@ -210,6 +210,33 @@ describe('ConversationContent', () => {
     );
   });
 
+  it.each([
+    ['under the message', buildBody()],
+    ['under the raw copy', { foo: 1 }],
+  ])('shows the attachments %s', async (_, body) => {
+    renderContent({
+      ...buildCase(body),
+      attachments: [
+        {
+          id: '5973b006-1c2d-4e3f-8a9b-0c1d2e3f4a5b',
+          filename: 'sortie.pdf',
+          contentType: 'application/pdf',
+          embedded: false,
+        },
+      ],
+    });
+
+    const content = await screen.findByTestId(
+      'foo' in body ? 'reports-content-raw' : 'editor-stub',
+    );
+    const attachments = screen.getByTestId('reports-content-attachments');
+    expect(attachments).toHaveTextContent('sortie.pdf');
+    expect(
+      content.compareDocumentPosition(attachments) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it('renders the body of a copy without metadata', async () => {
     renderContent(buildCase({ body: TIPTAP_BODY }));
 

@@ -1,5 +1,6 @@
 import {
   type Case,
+  type CaseAttachment,
   type Decision,
   type JsonObject,
   type Reason,
@@ -102,6 +103,25 @@ const historyDecisions = (n: number, status: Status): Decision[] => {
   ];
 };
 
+/** Files of a message copy: one inserted in the body, the others attached. */
+const conversationAttachments = (n: number): CaseAttachment[] =>
+  [
+    { filename: 'consigne.pdf', embedded: true },
+    { filename: 'Capture d’écran 2026-12-16 à 17.24.14.jpeg', embedded: false },
+    {
+      filename:
+        'Autorisation de sortie scolaire au musée des sciences, version signée par les deux parents.pdf',
+      embedded: false,
+    },
+    { filename: 'sortie.pdf', embedded: false },
+  ].map(({ filename, embedded }, i) => ({
+    // A real UUID: the admin only links stored files
+    id: `5973b00${i}-0000-4000-8000-${String(n).padStart(12, '0')}`,
+    filename,
+    contentType: filename.endsWith('.pdf') ? 'application/pdf' : 'image/jpeg',
+    embedded,
+  }));
+
 /**
  * Copy of a reply, as the conversation module sends it: the sender name is
  * missing, as observed on the recette, and the quoted history follows the text.
@@ -109,6 +129,8 @@ const historyDecisions = (n: number, status: Status): Decision[] => {
 const conversationBody = (
   authorId: string,
   sendingDate: string,
+  caseId: string,
+  attachments: CaseAttachment[],
 ): JsonObject => ({
   body: {
     type: 'doc',
@@ -116,6 +138,18 @@ const conversationBody = (
       {
         type: 'paragraph',
         content: [{ type: 'text', text: 'Contenu signalé' }],
+      },
+      {
+        type: 'attachments',
+        attrs: {
+          links: attachments
+            .filter(({ embedded }) => embedded)
+            .map(({ id, filename, contentType }) => ({
+              href: `/moderation/api/v1/attachments/${caseId}/${id}`,
+              name: filename,
+              dataContentType: contentType,
+            })),
+        },
       },
       {
         // Node name of @edifice.io/tiptap-extensions, typo included
@@ -147,6 +181,8 @@ const buildCase = (n: number): Case => {
   const source = SOURCES[n % SOURCES.length];
   const status = STATUSES[n % STATUSES.length];
   const reportsCount = (n % 3) + 1;
+  const isMessage = source.module === 'conversation';
+  const attachments = isMessage ? conversationAttachments(n) : [];
 
   return {
     id: uuid('case', n),
@@ -162,10 +198,15 @@ const buildCase = (n: number): Case => {
     authorFirstName: author.firstName,
     authorLastName: author.lastName,
     references: `${source.module.toUpperCase()}-${String(n).padStart(3, '0')}`,
-    body:
-      source.module === 'conversation'
-        ? conversationBody(author.id, isoDate(n + 1))
-        : { type: 'doc', content: [{ type: 'text', text: 'Contenu signalé' }] },
+    body: isMessage
+      ? conversationBody(
+          author.id,
+          isoDate(n + 1),
+          uuid('case', n),
+          attachments,
+        )
+      : { type: 'doc', content: [{ type: 'text', text: 'Contenu signalé' }] },
+    attachments,
     reports: Array.from({ length: reportsCount }, (_, i) => {
       const reporter = REPORTERS[(n + i) % REPORTERS.length];
       return {

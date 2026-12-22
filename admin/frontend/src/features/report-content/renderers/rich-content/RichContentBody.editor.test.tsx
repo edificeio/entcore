@@ -60,6 +60,36 @@ describe('RichContentBody with the real editor', () => {
 });
 
 describe('RichContent with the real editor', () => {
+  it('keeps the Edifice markup styled by embeddedAttachmentStyles', async () => {
+    render(
+      <RichContent
+        content={{
+          type: 'doc',
+          content: [
+            {
+              type: 'attachments',
+              attrs: { links: [{ href: '/file', name: 'sujet.pdf' }] },
+            },
+          ],
+        }}
+      />,
+    );
+
+    const name = await screen.findByText('sujet.pdf');
+    const node = name.closest('.node-attachments');
+    // Renamed by an Edifice upgrade, the block would silently lose its style:
+    // update attachments/attachmentStyles.ts with this list
+    for (const selector of [
+      '[data-drag-handle] p',
+      '[data-drag-handle] .grid .attachment',
+      '.attachment > .filename > svg',
+      '.attachment > .filename > .filename',
+      '.attachment > .options .btn > span svg',
+    ]) {
+      expect(node?.querySelector(selector), selector).toBeInTheDocument();
+    }
+  });
+
   it('renders attachment links without their unsafe URLs', async () => {
     render(
       <RichContent
