@@ -150,6 +150,14 @@ describe('ReportCaseProcess', () => {
 const chooseDecision = async (label: string) =>
   fireEvent.click(await screen.findByRole('radio', { name: label }));
 
+/** Confirm the deletion in its dialog. */
+const confirmDeletion = async () =>
+  fireEvent.click(
+    within(
+      await screen.findByRole('dialog', { name: 'Supprimer le contenu ?' }),
+    ).getByRole('button', { name: 'Supprimer' }),
+  );
+
 /** Record the body of every decision request. */
 const spyDecisions = () => {
   const bodies: unknown[] = [];
@@ -260,6 +268,7 @@ describe('ReportCaseProcess decision', () => {
     fireEvent.click(
       screen.getByRole('button', { name: 'Valider le traitement' }),
     );
+    await confirmDeletion();
 
     expect(await screen.findByText('reports list')).toBeVisible();
     expect(bodies).toEqual([
@@ -332,6 +341,96 @@ describe('ReportCaseProcess decision', () => {
 
     await screen.findByText('reports list');
     expect(bodies).toHaveLength(1);
+  });
+});
+
+describe('ReportCaseProcess delete confirmation', () => {
+  beforeEach(() => {
+    resetModerationMocks();
+    queryClient.clear();
+  });
+
+  afterEach(() => {
+    act(() => useToastStore.getState().closeToast());
+  });
+
+  it('asks before deleting the content, without sending anything yet', async () => {
+    const bodies = spyDecisions();
+    renderProcess();
+
+    await chooseDecision('Supprimer le contenu');
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Valider le traitement' }),
+    );
+
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Supprimer le contenu ?',
+    });
+    expect(dialog).toHaveAccessibleDescription(
+      'Êtes-vous sûr de vouloir supprimer le contenu signalé ? Cette action est définitive et ne peut pas être annulée.',
+    );
+    // Cancelling is the safe choice: it gets the focus
+    expect(
+      within(dialog).getByRole('button', { name: 'Annuler' }),
+    ).toHaveFocus();
+    expect(bodies).toEqual([]);
+  });
+
+  it('sends nothing and keeps the form on "Annuler"', async () => {
+    const bodies = spyDecisions();
+    renderProcess();
+    await chooseDecision('Supprimer le contenu');
+    fireEvent.change(screen.getByRole('textbox', { name: 'Note interne' }), {
+      target: { value: 'À revoir' },
+    });
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Valider le traitement' }),
+    );
+    fireEvent.click(
+      within(await screen.findByRole('dialog')).getByRole('button', {
+        name: 'Annuler',
+      }),
+    );
+
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+    expect(
+      screen.getByRole('radio', { name: 'Supprimer le contenu' }),
+    ).toBeChecked();
+    expect(screen.getByRole('textbox', { name: 'Note interne' })).toHaveValue(
+      'À revoir',
+    );
+    expect(bodies).toEqual([]);
+    expect(screen.queryByText('reports list')).not.toBeInTheDocument();
+  });
+
+  it('sends the deletion once confirmed', async () => {
+    const bodies = spyDecisions();
+    renderProcess();
+
+    await chooseDecision('Supprimer le contenu');
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Valider le traitement' }),
+    );
+    await confirmDeletion();
+
+    expect(await screen.findByText('reports list')).toBeVisible();
+    expect(bodies).toEqual([{ status: 'RESOURCE_DELETED', comment: '' }]);
+  });
+
+  it('keeps the content without asking', async () => {
+    const bodies = spyDecisions();
+    renderProcess();
+
+    await chooseDecision('Conserver le contenu');
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Valider le traitement' }),
+    );
+
+    expect(await screen.findByText('reports list')).toBeVisible();
+    expect(bodies).toEqual([{ status: 'RESOURCE_KEPT', comment: '' }]);
   });
 });
 
@@ -457,6 +556,7 @@ describe('ReportCaseProcess while the case changes', () => {
     fireEvent.click(
       screen.getByRole('button', { name: 'Valider le traitement' }),
     );
+    await confirmDeletion();
 
     expect(
       await screen.findByText('reports list', {}, { timeout: 2000 }),
