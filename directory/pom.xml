@@ -14,6 +14,7 @@
 
     <properties>
         <modPdfGeneratorVersion>2.1-SNAPSHOT</modPdfGeneratorVersion>
+        <edificeEventsVersion>1.2.4-SNAPSHOT</edificeEventsVersion>
     </properties>
     <dependencies>
         <dependency>
@@ -28,6 +29,11 @@
             <version>${entCoreLibsVersion}</version>
             <scope>runtime</scope>
             <classifier>fat</classifier>
+        </dependency>
+        <dependency>
+            <groupId>io.edifice</groupId>
+            <artifactId>directory-vertx-server</artifactId>
+            <version>${edificeEventsVersion}</version>
         </dependency>
         <dependency>
             <groupId>com.opencsv</groupId>
