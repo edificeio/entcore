@@ -351,7 +351,7 @@ public class DefaultCaptionService implements CaptionService {
     private Future<String> requestCaption(JsonObject payload) {
         final JsonObject requestBody = new JsonObject()
                 .put("subject", NATS_SUBJECT)
-                .put("message", payload)
+                .put("message", payload.encode())
                 .put("timeout", REQUEST_TIMEOUT_MS);
         final DeliveryOptions deliveryOptions = new DeliveryOptions().setSendTimeout(REQUEST_TIMEOUT_MS);
 
