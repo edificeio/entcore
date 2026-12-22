@@ -1279,6 +1279,8 @@
   "reports.case.type.page": "Page",
   "reports.case.type.post": "Billet",
   "reports.detail.back": "Retour à la liste des signalements",
+  "reports.detail.content.attachments.download": "Télécharger [[name]]",
+  "reports.detail.content.attachments.title": "Pièces jointes",
   "reports.detail.content.conversation.cc": "Cc : [[names]]",
   "reports.detail.content.conversation.cci": "Cci : [[names]]",
   "reports.detail.content.conversation.noSubject": "(Aucun objet)",

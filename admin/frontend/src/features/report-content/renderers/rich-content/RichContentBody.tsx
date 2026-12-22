@@ -4,6 +4,7 @@ import { Editor, type Content, type EditorRef } from '@edifice.io/react/editor';
 import Box from '@mui/material/Box';
 import { useTranslation } from 'react-i18next';
 
+import { embeddedAttachmentStyles } from '../attachments/attachmentStyles';
 import { UnformattedContent } from '../RawContent';
 
 export interface RichContentBodyProps {
@@ -92,6 +93,7 @@ export default function RichContentBody({
           pl: 2,
           borderLeft: `1px solid ${theme.palette.divider}`,
         },
+        ...embeddedAttachmentStyles,
       })}
     >
       <Editor

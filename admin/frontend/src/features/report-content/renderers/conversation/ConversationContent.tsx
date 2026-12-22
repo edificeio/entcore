@@ -7,6 +7,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
 import { useI18n } from '~/hooks/useI18n';
+import { ContentAttachments } from '../attachments';
 import { UnformattedContent } from '../RawContent';
 import { RichContent } from '../rich-content';
 import { type ContentRendererProps } from '../types';
@@ -33,7 +34,12 @@ export const ConversationContent = ({ reportCase }: ContentRendererProps) => {
 
   // Unexpected shape: still show what was copied
   if (!isConversationBody(body)) {
-    return <UnformattedContent value={body} />;
+    return (
+      <Stack spacing={4}>
+        <UnformattedContent value={body} />
+        <ContentAttachments reportCase={reportCase} includeEmbedded />
+      </Stack>
+    );
   }
 
   const metadata = messageMetadata(body);
@@ -116,6 +122,8 @@ export const ConversationContent = ({ reportCase }: ContentRendererProps) => {
       </Stack>
 
       <RichContent content={body.body} Body={ConversationBody} />
+
+      <ContentAttachments reportCase={reportCase} />
     </Stack>
   );
 };
