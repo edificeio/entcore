@@ -38,6 +38,8 @@ export function useReportCaseProcess({
     null,
   );
   const [note, setNote] = useState('');
+  // Deleting the content cannot be undone: it is confirmed in a dialog first
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   // Set synchronously: the mutation state only updates after a re-render, too
   // late to ignore a second click on submit
   const submittingRef = useRef(false);
@@ -94,6 +96,22 @@ export function useReportCaseProcess({
     );
   };
 
+  /** Submit, after a confirmation when the decision deletes the content. */
+  const requestSubmit = () => {
+    if (decision === 'RESOURCE_DELETED') {
+      setConfirmingDelete(true);
+      return;
+    }
+    submit();
+  };
+
+  const confirmDelete = () => {
+    setConfirmingDelete(false);
+    submit();
+  };
+
+  const cancelDelete = () => setConfirmingDelete(false);
+
   return {
     /** Returned whole, so that its status narrows its data where it is read. */
     caseQuery,
@@ -101,7 +119,10 @@ export function useReportCaseProcess({
     setDecision,
     note,
     setNote,
-    submit,
+    submit: requestSubmit,
+    confirmingDelete,
+    confirmDelete,
+    cancelDelete,
     isSubmitting: addDecision.isPending,
     shouldRedirect,
     detailHref,
