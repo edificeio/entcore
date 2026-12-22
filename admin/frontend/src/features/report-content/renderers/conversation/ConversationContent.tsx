@@ -37,7 +37,7 @@ export const ConversationContent = ({ reportCase }: ContentRendererProps) => {
     return (
       <Stack spacing={4}>
         <UnformattedContent value={body} />
-        <ContentAttachments reportCase={reportCase} />
+        <ContentAttachments reportCase={reportCase} includeEmbedded />
       </Stack>
     );
   }

@@ -92,7 +92,7 @@ Le backend de l'application copie les fichiers dans le stockage de la modératio
 
 `case.attachments` liste tous les fichiers copiés, avec `embedded` :
 
-- `true` : fichier inséré dans le corps, déjà affiché par `RichContent`. Si le corps est illisible, il n'apparaît que dans le JSON de la copie brute, sans bouton de téléchargement ;
+- `true` : fichier inséré dans le corps, déjà affiché par `RichContent`. Sous la copie brute de repli, ajoutez `includeEmbedded` à `<ContentAttachments>` pour le lister aussi. Limite : si c'est l'éditeur qui échoue dans `RichContent`, il n'apparaît que dans le JSON, sans bouton de téléchargement ;
 - `false` : fichier ajouté à côté du corps. Affichez-les avec `<ContentAttachments reportCase={reportCase} />` ([`attachments/`](./attachments)), sous le corps **et** sous la copie brute de repli. Le composant construit les liens, et n'affiche rien s'il n'y a aucun fichier (les anciens signalements n'ont pas `attachments`).
 
 Les deux blocs partagent le même style (`attachments/attachmentStyles.ts`) : modifiez-le là, pas dans un seul des deux.

@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { render, screen, within } from '~/mocks/setup';
+import { fireEvent, render, screen, within } from '~/mocks/setup';
 import { type Case, type CaseAttachment } from '~/models';
 import { ContentAttachments } from './ContentAttachments';
 
@@ -17,11 +17,12 @@ const buildAttachment = (
   ...overrides,
 });
 
-const renderAttachments = (attachments?: unknown) =>
+const renderAttachments = (attachments?: unknown, includeEmbedded = false) =>
   render(
     <>
       <ContentAttachments
         reportCase={{ id: CASE_ID, attachments } as unknown as Case}
+        includeEmbedded={includeEmbedded}
       />
       <div data-testid="rendered" />
     </>,
@@ -54,6 +55,34 @@ describe('ContentAttachments', () => {
     const block = await screen.findByTestId('reports-content-attachments');
     expect(within(block).getAllByRole('listitem')).toHaveLength(1);
     expect(screen.queryByText('image.png')).not.toBeInTheDocument();
+  });
+
+  it('lists the embedded attachments too when the body is not shown', async () => {
+    renderAttachments(
+      [
+        buildAttachment(),
+        buildAttachment({ filename: 'image.png', embedded: true }),
+        null,
+        {},
+      ],
+      true,
+    );
+
+    expect(
+      await screen.findByRole('link', { name: 'Télécharger image.png' }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+  });
+
+  it('shows the full name when the download button takes the focus', async () => {
+    renderAttachments([buildAttachment()]);
+    const link = await screen.findByRole('link');
+
+    // The tooltip only follows a keyboard focus, which jsdom does not support
+    vi.spyOn(link, 'matches').mockImplementation((s) => s === ':focus-visible');
+    fireEvent.focus(link);
+
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('sortie.pdf');
   });
 
   it('keeps the special characters of the file name', async () => {

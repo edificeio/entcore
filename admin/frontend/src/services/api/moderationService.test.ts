@@ -40,6 +40,12 @@ describe('moderationService (mocked API)', () => {
     expect(unknown.totalCount).toBe(0);
   });
 
+  it('builds the URL of an attachment, with encoded ids', () => {
+    expect(moderationService.attachmentUrl('case/1', '../file')).toBe(
+      '/moderation/api/v1/attachments/case%2F1/..%2Ffile',
+    );
+  });
+
   it('gets a case by id', async () => {
     const { items } = await moderationService.searchCases({
       workflowState: 'PENDING',
