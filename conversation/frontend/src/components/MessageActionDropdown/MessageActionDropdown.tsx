@@ -121,6 +121,7 @@ export function MessageActionDropdown({
                       key={option.id}
                       icon={option.icon}
                       onClick={option.action}
+                      disabled={option.disabled}
                       data-testid={`conversation-message-action-${option.id}`}
                     >
                       {option.label}

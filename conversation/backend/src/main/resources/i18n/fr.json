@@ -230,6 +230,8 @@
   "noReply.enabled.message": "Réponses désactivées",
   "noReply.enabled.warning.recipient": "L'expéditeur a désactivé la possibilité de répondre à son message.",
   "noReply.enabled.warning.sender": "Vous avez désactivé la possibilité de réponses à ce message.",
+  "conversation.message.reported.pending": "Votre signalement du [[date]] est en cours de traitement.",
+  "conversation.message.reported.reason": "Motif : [[reason]]",
   "nosubject": "(Aucun objet)",
   "onboarding.modal.clean.text": "A partir du 1er juin 2026, les messages présents dans votre boite de réception seront supprimés automatiquement 3 ans après la date de leur envoi. Pour les conserver, il vous suffit de les ranger dans un dossier.<br /><br />Cette action libère votre espace de stockage et permet d'économiser 8 tonnes de CO₂ par an. Pensez à classer vos messages importants dès maintenant et régulièrement !",
   "onboarding.modal.clean.title": "Du tri dans vos messages",

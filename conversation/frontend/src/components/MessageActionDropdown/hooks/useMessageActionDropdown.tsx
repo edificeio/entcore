@@ -15,12 +15,12 @@ import {
   IconUndoSlashed,
   IconUnreadMail,
 } from '@edifice.io/react/icons';
-import { useReportModal } from '@edifice.io/react/moderation';
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useFolderHandlers } from '~/features/menu/hooks/useFolderHandlers';
 import { useGoBackToList } from '~/features/message/hooks/useGoBackToList';
 import { useI18n } from '~/hooks/useI18n';
+import { useMessageReport } from '~/hooks/useMessageReport';
 import { useRecall } from '~/hooks/useRecall';
 import { useRights } from '~/hooks/useRights';
 import { useSelectedFolder } from '~/hooks/useSelectedFolder';
@@ -70,7 +70,8 @@ export function useMessageActionDropdown({
   const { user } = useEdificeClient();
   const { success } = useToast();
   const { canSetNoReply } = useRights();
-  const { openReport, canReport } = useReportModal();
+  const { canReportMessage, isAlreadyReported, openMessageReport } =
+    useMessageReport(message);
 
   const isFromMe = message.from?.id === user?.userId;
 
@@ -143,12 +144,6 @@ export function useMessageActionDropdown({
           (message.cci.users.length > 0 || message.cci.groups.length > 0)))
     );
   }, [message]);
-
-  // Only a received message can be reported (absence replies included),
-  // wherever it is stored, trash included.
-  const canReportMessage = useMemo(() => {
-    return canReport && message.state !== 'DRAFT' && !isFromMe;
-  }, [canReport, message.state, isFromMe]);
 
   const hasActionsList = (idAction: string) => {
     return !actions || actions.includes(idAction);
@@ -251,14 +246,6 @@ export function useMessageActionDropdown({
         },
       },
     );
-  };
-
-  const handleReportClick = () => {
-    openReport({
-      module: 'conversation',
-      path: `/conversation/messages/${message.id}`,
-      author: message.from?.displayName,
-    });
   };
 
   const handleRemoveFromFolder = () => {
@@ -425,8 +412,9 @@ export function useMessageActionDropdown({
       label: t('report'),
       id: 'report',
       icon: <IconAlertTriangle />,
-      action: handleReportClick,
+      action: openMessageReport,
       hidden: !hasActionsList('report') || !canReportMessage,
+      disabled: isAlreadyReported,
     },
     {
       label: t('trash.action'),

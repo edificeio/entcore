@@ -64,6 +64,7 @@ export default ({ mode }: { mode: string }) => {
     '^/(?=auth|appregistry|cas|userbook|directory|communication|conversation|portal|session|timeline|workspace|infra)':
       proxyObj,
     '/explorer': proxyObj,
+    '/moderation': proxyObj,
   };
 
   const proxyConfig = {
