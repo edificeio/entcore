@@ -84,6 +84,14 @@ export function getMessageOriginFolderId(
   return message.from?.id === userId ? 'outbox' : 'inbox';
 }
 
+/**
+ * The path identifying a message for the moderation module.
+ * Reporting a message and checking whether it was reported must use the same one.
+ */
+export function getMessageReportPath(messageId: string) {
+  return `/conversation/messages/${messageId}`;
+}
+
 // Must be a function to make a deep copy of the object
 export function createDefaultMessage(signature?: string): Message {
   return {

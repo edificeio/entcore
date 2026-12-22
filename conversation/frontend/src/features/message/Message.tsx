@@ -4,6 +4,7 @@ import { MessageBody } from '~/components/MessageBody';
 import { MessageHeader } from '~/features/message/components/MessageHeader';
 import { Message as MessageData } from '~/models';
 import { MessageNavigation } from './components/MessageNavigation';
+import { ReportedMessageBanner } from './components/ReportedMessageBanner';
 import { Alert, useEdificeClient } from '@edifice.io/react';
 import { useI18n } from '~/hooks/useI18n';
 
@@ -21,6 +22,7 @@ export function Message({ message, isPrint }: MessageProps) {
     <article className={className}>
       {!isPrint && <MessageNavigation message={message} />}
       <div className="d-flex flex-column gap-16 p-16 ps-lg-24 pt-0">
+        {!isPrint && <ReportedMessageBanner message={message} />}
         <MessageHeader message={message} />
         <div className="ms-lg-48">
           <MessageBody message={message} editMode={false} isPrint={isPrint} />
