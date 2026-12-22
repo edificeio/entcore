@@ -25,6 +25,9 @@
     {% if pushNotif is defined %}
       "push-notif": {{ pushNotif }},
     {% endif %}
+    {% if overrideTheme is defined and overrideTheme %}
+      "override-theme": {},
+    {% endif %}
     "host": "https://{{ host }}",
     "daily-mailing-cron" : "0 30 4 * * ? 2099",
     "weekly-mailing-cron": "0 30 7 ? * 1 2099",
