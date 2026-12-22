@@ -243,7 +243,8 @@ const defaultHandlers = [
 
 /**
  * Core i18n keys the components rely on, taken from the portal bundle
- * (portal/backend/src/main/resources/i18n/fr.json): the useDate formats.
+ * (portal/backend/src/main/resources/i18n/fr.json): the useDate formats and
+ * the attachments of the editor.
  * Placed before the default handlers, whose /i18n answer has no keys.
  */
 const coreI18nHandlers = [
@@ -252,6 +253,8 @@ const coreI18nHandlers = [
       'date.long.datetime': 'D MMMM YYYY [à] HH:mm',
       'date.raw.date': 'DD/MM/YYYY',
       'date.raw.datetime': 'DD/MM/YYYY HH:mm',
+      'tiptap.attachments.bloc': 'Pièces jointes',
+      'tiptap.attachments.download': 'Télécharger',
     }),
   ),
 ];
