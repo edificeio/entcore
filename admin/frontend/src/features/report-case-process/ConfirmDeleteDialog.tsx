@@ -56,6 +56,7 @@ export function ConfirmDeleteDialog({
         </Button>
         <Button
           variant="contained"
+          color="error"
           onClick={onConfirm}
           data-testid="report-case-process-delete-confirm"
         >
