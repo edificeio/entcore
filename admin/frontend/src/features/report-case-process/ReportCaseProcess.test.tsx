@@ -367,7 +367,7 @@ describe('ReportCaseProcess delete confirmation', () => {
       name: 'Supprimer le contenu ?',
     });
     expect(dialog).toHaveAccessibleDescription(
-      'Etes-vous sur de vouloir supprimer le contenu signalé ? Cette action est définitive et ne peut pas être annulée.',
+      'Êtes-vous sûr de vouloir supprimer le contenu signalé ? Cette action est définitive et ne peut pas être annulée.',
     );
     // Cancelling is the safe choice: it gets the focus
     expect(
