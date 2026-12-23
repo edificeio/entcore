@@ -27,7 +27,7 @@ export const Component = () => {
   );
 
   return (
-    <Container component="main" sx={{ py: 6 }}>
+    <Container component="main" sx={{ pb: 6 }}>
       <Stack spacing={4}>
         <Typography component="h1" variant="h1">
           {t('reports.process.title')}

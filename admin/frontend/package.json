@@ -60,6 +60,7 @@
     "jsdom": "30.0.1",
     "msw": "2.15.0",
     "nx": "23.2.0",
+    "postcss": "8.5.33",
     "prettier": "3.9.6",
     "typescript": "6.0.3",
     "typescript-eslint": "8.70.0",

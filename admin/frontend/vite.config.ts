@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import tsconfigPaths from 'vite-tsconfig-paths';
 import { defineConfig } from 'vitest/config';
 import { createDevProxyConfig } from './vite/plugins/devProxy.ts';
+import { scopeEdificeCss } from './vite/plugins/scopeEdificeCss.ts';
 import { serveLocalI18n } from './vite/plugins/serveLocalI18n.ts';
 
 // https://vitejs.dev/config/
@@ -88,6 +89,9 @@ export default ({ mode }: { mode: string }) => {
       tsconfigPaths({ root: '.' }),
     ],
 
+    // The Edifice CSS only applies to the reported contents (see RichContentBody)
+    css: { postcss: { plugins: [scopeEdificeCss()] } },
+
     build: {
       outDir: './dist',
       emptyOutDir: true,
@@ -102,7 +106,7 @@ export default ({ mode }: { mode: string }) => {
     test: {
       environment: 'jsdom',
       globals: true,
-      include: ['src/**/*.test.{ts,tsx}'],
+      include: ['src/**/*.test.{ts,tsx}', 'vite/**/*.test.ts'],
       setupFiles: [
         './src/mocks/jsdomAbortSignal.ts',
         './src/mocks/setup.ts',

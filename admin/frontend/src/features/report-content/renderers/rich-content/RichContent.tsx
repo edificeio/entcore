@@ -15,6 +15,7 @@ import visuallyHidden from '@mui/utils/visuallyHidden';
 import { useI18n } from '~/hooks/useI18n';
 import { UnformattedContent } from '../RawContent';
 import { RichContentErrorBoundary } from './RichContentErrorBoundary';
+import { openLinksInNewTab } from './openLinksInNewTab';
 import { sanitizeContent } from './sanitizeContent';
 
 const DefaultBody = lazy(() => import('./RichContentBody'));
@@ -49,7 +50,7 @@ const LoadingPlaceholder = ({
     return () => onLoading(false);
   }, [onLoading]);
 
-  // The Edifice EditorSkeleton needs the Edifice CSS, not loaded here
+  // The Edifice EditorSkeleton needs the Edifice CSS, which comes with the editor
   return (
     <Box data-testid="reports-content-body-loading" aria-hidden>
       {Array.from({ length: LOADING_LINES }, (_, i) => (
@@ -62,7 +63,7 @@ const LoadingPlaceholder = ({
 /**
  * Copy of a rich content (tiptap document), rendered by the Edifice editor,
  * loaded on demand with an accessible loading state. URLs that could run script
- * are dropped first. If the editor fails, the raw copy is shown instead.
+ * are dropped first, and links open in a new tab. If the editor fails, the raw copy is shown instead.
  */
 export const RichContent = ({
   content,
@@ -70,7 +71,10 @@ export const RichContent = ({
 }: RichContentProps) => {
   const { t } = useI18n();
   const [loading, setLoading] = useState(false);
-  const safeContent = useMemo(() => sanitizeContent(content), [content]);
+  const safeContent = useMemo(
+    () => openLinksInNewTab(sanitizeContent(content)),
+    [content],
+  );
 
   return (
     <>
