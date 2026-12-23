@@ -17,7 +17,9 @@ export const loader =
       params.messageId as string,
     );
 
-    queryClient.ensureQueryData(queryMessage);
+    // Not awaited, so that a skeleton is displayed while loading.
+    // Errors are handled by the component, through the same query.
+    queryClient.ensureQueryData(queryMessage).catch(() => {});
 
     if (params.messageId) {
       return {

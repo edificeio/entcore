@@ -103,6 +103,7 @@ const routes = (_queryClient: QueryClient): RouteObject[] => [
             Component,
           };
         },
+        errorElement: <PageError />,
       },
       {
         path: 'oldformat/:messageId',

@@ -22,7 +22,12 @@ export function useInitMessage({
   messageId,
   action,
 }: MessageReplyOrTransferProps) {
-  const { data: messageOrigin, isFetching } = useMessageQuery(messageId || '');
+  const {
+    data: messageOrigin,
+    isFetching,
+    isLoadingError,
+    error,
+  } = useMessageQuery(messageId || '');
   const { currentLanguage, user, userProfile } = useEdificeClient();
   const { t, common_t } = useI18n();
   const { formatDate } = useDate();
@@ -219,6 +224,12 @@ export function useInitMessage({
     action,
     recipientsToAddToMessage,
   ]);
+
+  // The message does not exist (anymore) or is not accessible: let the route's error page handle it.
+  // A failed refetch is ignored on purpose, to keep displaying the message already loaded.
+  if (isLoadingError) {
+    throw error ?? new Error('Unable to load the message');
+  }
 
   return message;
 }
