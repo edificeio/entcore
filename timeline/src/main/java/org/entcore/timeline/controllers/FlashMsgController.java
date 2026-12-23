@@ -36,7 +36,7 @@ import org.entcore.common.http.filter.AdmlOfStructures;
 import org.entcore.common.notification.TimelineHelper;
 import org.entcore.common.user.UserInfos;
 import org.entcore.common.user.UserUtils;
-import org.entcore.common.utils.StringUtils;
+import org.entcore.common.utils.HtmlUtils;
 import org.entcore.timeline.Timeline;
 import org.entcore.timeline.services.FlashMsgService;
 import org.entcore.timeline.services.impl.FlashMsgServiceSqlImpl;
@@ -269,7 +269,7 @@ public class FlashMsgController extends BaseController {
 
 		if (pushNotification && !users.isEmpty()) {
 			final JsonObject params = baseParams.copy()
-					.put("pushNotif", new JsonObject().put("title", "push.notif.new.flash.message").put("body", user.getUsername()+ " : " + StringUtils.stripHtmlTag(content)))
+					.put("pushNotif", new JsonObject().put("title", "push.notif.new.flash.message").put("body", user.getUsername()+ " : " + HtmlUtils.stripTagsKeepLineBreaks(content)))
 					.put("disableMailNotification", true);
 			notification.notifyTimeline(request, "timeline.send-flash-message-push", user,
 					users, params);
