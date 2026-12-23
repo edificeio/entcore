@@ -55,6 +55,14 @@ describe('RichContentBody', () => {
     expect(screen.getByTestId('reports-content-body')).toContainElement(editor);
   });
 
+  it('takes the scoped Edifice styles, in a fixed theme', async () => {
+    renderBody({});
+
+    const body = await screen.findByTestId('reports-content-body');
+    expect(body).toHaveClass('edifice-content');
+    expect(body).toHaveAttribute('data-product', 'neo');
+  });
+
   it('hands the extensions to the editor', async () => {
     renderBody({ extensions: [{}, {}] as never });
 

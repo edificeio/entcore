@@ -10,6 +10,15 @@ const DATA_IMAGE = /^data:image\/(png|jpe?g|gif|webp);/i;
 /** Node types rendered as a frame: their style could cover the page. */
 const FRAME_TYPES = new Set(['iframe']);
 
+/** Files of the copy: `download` only works for those of the platform. */
+const ATTACHMENTS_TYPE = 'attachments';
+
+/** The only classes a content chooses: the looks of an `alert` node. */
+const SAFE_CLASSES = new Set(['info', 'warning']);
+
+/** Attributes the editor appends to a class name: one word, no class of its own. */
+const CLASS_PART_ATTRIBUTES = new Set(['type', 'language']);
+
 const SCHEME = /^([a-z][a-z0-9+.-]*):/i;
 
 /** Whether a copied URL can be rendered in the admin. */
@@ -22,6 +31,22 @@ const isSafeUrl = (url: string, inFrame: boolean): boolean => {
   if (scheme === 'data') return !inFrame && DATA_IMAGE.test(compact);
   return SAFE_SCHEMES.has(scheme);
 };
+
+/** Whether a URL leads to the platform itself. */
+const isSameOrigin = (url: string): boolean => {
+  try {
+    const { origin } = window.location;
+    return new URL(url, origin).origin === origin;
+  } catch {
+    return false;
+  }
+};
+
+const sanitizeClass = (value: string): string | null =>
+  value
+    .split(/\s+/)
+    .filter((name) => SAFE_CLASSES.has(name))
+    .join(' ') || null;
 
 const sanitizeAttrs = (
   attrs: Record<string, unknown>,
@@ -44,15 +69,28 @@ const sanitizeAttr = (
   if (Array.isArray(value))
     return value.map((item) => sanitizeAttr(key, item, inFrame));
   if (isObject(value)) return sanitizeAttrs(value, inFrame);
-  return URL_ATTRIBUTES.has(key) &&
-    typeof value === 'string' &&
-    !isSafeUrl(value, inFrame)
-    ? null
-    : value;
+  if (typeof value !== 'string') return value;
+  if (key === 'class') return sanitizeClass(value);
+  if (CLASS_PART_ATTRIBUTES.has(key)) return /\s/.test(value) ? null : value;
+  return URL_ATTRIBUTES.has(key) && !isSafeUrl(value, inFrame) ? null : value;
 };
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** Attachments whose links all lead to the platform. */
+const withOwnLinks = (attrs: Record<string, unknown>) => ({
+  ...attrs,
+  ...(Array.isArray(attrs.links) && {
+    links: attrs.links.map((link) =>
+      isObject(link) &&
+      typeof link.href === 'string' &&
+      !isSameOrigin(link.href)
+        ? { ...link, href: null }
+        : link,
+    ),
+  }),
+});
 
 const sanitizeNode = (node: unknown): unknown => {
   if (Array.isArray(node)) return node.map(sanitizeNode);
@@ -60,7 +98,10 @@ const sanitizeNode = (node: unknown): unknown => {
 
   const inFrame = FRAME_TYPES.has(String(node.type));
   const clean: Record<string, unknown> = { ...node };
-  if (isObject(node.attrs)) clean.attrs = sanitizeAttrs(node.attrs, inFrame);
+  if (isObject(node.attrs)) {
+    const attrs = sanitizeAttrs(node.attrs, inFrame);
+    clean.attrs = node.type === ATTACHMENTS_TYPE ? withOwnLinks(attrs) : attrs;
+  }
   if (Array.isArray(node.marks)) clean.marks = node.marks.map(sanitizeNode);
   if (Array.isArray(node.content))
     clean.content = node.content.map(sanitizeNode);
@@ -69,8 +110,9 @@ const sanitizeNode = (node: unknown): unknown => {
 
 /**
  * Copy of a tiptap document without the URLs that could run script or cover
- * the admin: the copy is written by the reported author and read by moderators.
+ * the admin, nor the classes that could hide a text or cover the admin with the
+ * Edifice CSS: the copy is written by the reported author and read by moderators.
  * The Edifice extensions only filter URLs when parsing HTML, not JSON.
- * Dropped URLs become `null`; the input is not modified.
+ * Dropped values become `null`; the input is not modified.
  */
 export const sanitizeContent = <T>(content: T): T => sanitizeNode(content) as T;

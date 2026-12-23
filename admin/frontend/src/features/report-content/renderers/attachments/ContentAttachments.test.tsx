@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { fireEvent, render, screen, within } from '~/mocks/setup';
 import { type Case, type CaseAttachment } from '~/models';
@@ -115,6 +115,37 @@ describe('ContentAttachments', () => {
       await screen.findByRole('link', { name: `Télécharger ${FILE_ID}` }),
     ).toBeInTheDocument();
     expect(screen.getByText(FILE_ID)).toBeVisible();
+  });
+
+  it('takes the look of the attachments embedded in the body', async () => {
+    renderAttachments([buildAttachment()]);
+
+    const block = await screen.findByTestId('reports-content-attachments');
+    const scope = block.closest('.edifice-content');
+    expect(scope).toHaveAttribute('data-product', 'neo');
+    expect(
+      within(block).getByRole('listitem').querySelector('.attachment'),
+    ).toContainElement(screen.getByText('sortie.pdf'));
+  });
+
+  describe('when the Edifice CSS does not load', () => {
+    afterEach(() => vi.doUnmock('@edifice.io/bootstrap/dist/index.css'));
+
+    it('still lists the files with their link', async () => {
+      const load = vi.fn(() => {
+        throw new Error('chunk not found');
+      });
+      vi.doMock('@edifice.io/bootstrap/dist/index.css', load);
+
+      renderAttachments([buildAttachment()]);
+
+      expect(
+        await screen.findByRole('link', { name: 'Télécharger sortie.pdf' }),
+      ).toBeInTheDocument();
+      // Vitest fails the run on an unhandled rejection
+      await vi.waitFor(() => expect(load).toHaveBeenCalled());
+      expect(screen.getByRole('listitem')).toBeInTheDocument();
+    });
   });
 
   it.each([

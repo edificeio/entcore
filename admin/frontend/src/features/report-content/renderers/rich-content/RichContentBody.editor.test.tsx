@@ -3,7 +3,7 @@ import { Suspense } from 'react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { stubMatchMedia } from '~/mocks/matchMedia';
-import { render, screen } from '~/mocks/setup';
+import { fireEvent, render, screen } from '~/mocks/setup';
 import { RichContent } from './RichContent';
 import RichContentBody from './RichContentBody';
 
@@ -30,6 +30,16 @@ describe('RichContentBody with the real editor', () => {
     expect(
       screen.queryByTestId('reports-content-render-error'),
     ).not.toBeInTheDocument();
+  });
+
+  it('lets the text area shrink, so a wide table scrolls inside it', async () => {
+    renderBody({ type: 'doc', content: [paragraph('touloulou')] });
+
+    // The Edifice CSS makes it a flex item, as wide as its content by default
+    const text = await screen.findByText('touloulou');
+    expect(text.closest('.ProseMirror')?.parentElement).toHaveStyle({
+      'min-width': '0',
+    });
   });
 
   it('shows the raw copy when the editor cannot read it', async () => {
@@ -60,7 +70,7 @@ describe('RichContentBody with the real editor', () => {
 });
 
 describe('RichContent with the real editor', () => {
-  it('keeps the Edifice markup styled by embeddedAttachmentStyles', async () => {
+  it('keeps the frame of the Edifice attachments the admin resizes', async () => {
     render(
       <RichContent
         content={{
@@ -76,18 +86,9 @@ describe('RichContent with the real editor', () => {
     );
 
     const name = await screen.findByText('sujet.pdf');
-    const node = name.closest('.node-attachments');
-    // Renamed by an Edifice upgrade, the block would silently lose its style:
-    // update attachments/attachmentStyles.ts with this list
-    for (const selector of [
-      '[data-drag-handle] p',
-      '[data-drag-handle] .grid .attachment',
-      '.attachment > .filename > svg',
-      '.attachment > .filename > .filename',
-      '.attachment > .options .btn > span svg',
-    ]) {
-      expect(node?.querySelector(selector), selector).toBeInTheDocument();
-    }
+    // Renamed by an Edifice upgrade, it would silently get the wrong padding:
+    // its inline styles are in rem (see RichContentBody)
+    expect(name.closest('.node-attachments [data-drag-handle]')).toBeVisible();
   });
 
   it('renders attachment links without their unsafe URLs', async () => {
@@ -123,5 +124,54 @@ describe('RichContent with the real editor', () => {
     expect(
       screen.queryByTestId('reports-content-render-error'),
     ).not.toBeInTheDocument();
+  });
+
+  it('opens the links in a new tab, not in the frame of the admin', async () => {
+    // Not in jsdom, which has no layout: read by the editor next to a node view
+    Range.prototype.getClientRects ??= () => [] as unknown as DOMRectList;
+    Range.prototype.getBoundingClientRect ??= () =>
+      document.body.getBoundingClientRect();
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    render(
+      <RichContent
+        content={{
+          type: 'doc',
+          content: [
+            {
+              type: 'paragraph',
+              content: [
+                {
+                  type: 'text',
+                  text: 'externe',
+                  marks: [
+                    {
+                      type: 'hyperlink',
+                      attrs: { href: 'https://www.example.org', target: null },
+                    },
+                  ],
+                },
+                {
+                  type: 'linker',
+                  attrs: {
+                    'href': '/actualites/threads/207',
+                    'target': null,
+                    'title': 'interne',
+                    'data-id': '207',
+                    'data-app-prefix': 'actualites',
+                  },
+                },
+              ],
+            },
+          ],
+        }}
+      />,
+    );
+
+    expect(
+      await screen.findByRole('link', { name: 'externe' }),
+    ).toHaveAttribute('target', '_blank');
+    // The Edifice view of an internal link opens it by script
+    fireEvent.click(await screen.findByText('interne'));
+    expect(open).toHaveBeenCalledWith('/actualites/threads/207', '_blank');
   });
 });

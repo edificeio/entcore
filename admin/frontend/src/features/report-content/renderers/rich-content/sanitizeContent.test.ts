@@ -117,4 +117,53 @@ describe('sanitizeContent', () => {
     expect(JSON.stringify(output)).not.toContain('javascript');
     expect(input).toEqual(copy);
   });
+
+  // The Edifice CSS comes with utility classes: `d-none` would hide a text from
+  // the moderator, `position-fixed` would cover the admin
+  describe('drops the classes chosen by the author', () => {
+    it.each([
+      ['a link', 'hyperlink', 'position-fixed vw-100 vh-100 opacity-0'],
+      ['an internal link', 'linker', 'd-none'],
+      ['an alert', 'alert', 'd-none'],
+    ])('of %s', (_, type, className) => {
+      expect(
+        sanitizeContent(doc({ type, attrs: { class: className } })),
+      ).toEqual(doc({ type, attrs: { class: null } }));
+    });
+
+    it('but the look of an alert', () => {
+      const alert = (className: string) =>
+        doc({ type: 'alert', attrs: { class: className } });
+      expect(sanitizeContent(alert('warning'))).toEqual(alert('warning'));
+      expect(sanitizeContent(alert('warning d-none'))).toEqual(
+        alert('warning'),
+      );
+    });
+
+    it.each([
+      ['information-pane', 'type', 'warning'],
+      ['codeBlock', 'language', 'java'],
+    ])('added to a %s through its %s', (type, attr, value) => {
+      const node = (v: string | null) => doc({ type, attrs: { [attr]: v } });
+      expect(sanitizeContent(node(value))).toEqual(node(value));
+      expect(sanitizeContent(node(`${value} d-none`))).toEqual(node(null));
+    });
+  });
+
+  it('keeps only the attachments of the platform', () => {
+    const attachments = (...hrefs: (string | null)[]) =>
+      doc({
+        type: 'attachments',
+        attrs: { links: hrefs.map((href) => ({ href, name: 'a.pdf' })) },
+      });
+    const own = '/moderation/api/v1/attachments/5973b006';
+    const absolute = `${window.location.origin}${own}`;
+
+    // `download` is ignored on another site: it would open in the admin frame
+    expect(
+      sanitizeContent(
+        attachments(own, absolute, 'https://www.example.org/a', '//evil.org/a'),
+      ),
+    ).toEqual(attachments(own, absolute, null, null));
+  });
 });
