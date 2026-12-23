@@ -122,6 +122,104 @@ const conversationAttachments = (n: number): CaseAttachment[] =>
     embedded,
   }));
 
+const text = (value: string, ...marks: JsonObject[]): JsonObject => ({
+  type: 'text',
+  text: value,
+  ...(marks.length > 0 && { marks }),
+});
+
+const paragraph = (...content: JsonObject[]): JsonObject => ({
+  type: 'paragraph',
+  content,
+});
+
+const textStyle = (attrs: JsonObject): JsonObject => ({
+  type: 'textStyle',
+  attrs,
+});
+
+const listItem = (value: string): JsonObject => ({
+  type: 'listItem',
+  content: [paragraph(text(value))],
+});
+
+/** Row of a table wider than a phone, to check that it scrolls in the copy. */
+const tableRow = (
+  type: 'tableHeader' | 'tableCell',
+  ...cells: string[]
+): JsonObject => ({
+  type: 'tableRow',
+  content: cells.map((cell) => ({
+    type,
+    attrs: { colspan: 1, rowspan: 1, colwidth: [250] },
+    content: [paragraph(text(cell))],
+  })),
+});
+
+/** What a message can hold, in the shape observed on the recette. */
+const FORMATTED_CONTENT: JsonObject[] = [
+  { type: 'heading', attrs: { level: 1 }, content: [text('Titre 1')] },
+  { type: 'heading', attrs: { level: 2 }, content: [text('Titre 2')] },
+  paragraph(
+    text('Texte grand', textStyle({ fontSize: '18px' })),
+    text(' et '),
+    text('cursif', textStyle({ fontFamily: 'Ecriture A' })),
+    text(' et '),
+    text('orange', textStyle({ color: 'rgb(255, 141, 46)' })),
+    text(' et '),
+    text('surligné', {
+      type: 'customHighlight',
+      attrs: { color: 'rgb(250, 234, 156)' },
+    }),
+    text(' et '),
+    text('gras', { type: 'bold' }),
+  ),
+  ...['info', 'warning'].map((type) => ({
+    type: 'information-pane',
+    attrs: { type },
+    content: [paragraph(text(`Volet ${type}`))],
+  })),
+  {
+    type: 'bulletList',
+    content: [listItem('Première puce'), listItem('Seconde puce')],
+  },
+  {
+    type: 'orderedList',
+    attrs: { start: 1 },
+    content: [listItem('Un'), listItem('Deux')],
+  },
+  {
+    type: 'table',
+    content: [
+      tableRow('tableHeader', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi'),
+      tableRow('tableCell', 'Maths', 'Français', 'Sport', 'Anglais'),
+    ],
+  },
+  paragraph({
+    type: 'inlineMath',
+    attrs: { latex: '\\frac{-b + \\sqrt{b^2 - 4ac}}{2a}' },
+  }),
+  // Neither link has a target, as when the author sets none
+  paragraph(
+    text('Lien externe', {
+      type: 'hyperlink',
+      attrs: { href: 'https://www.example.org', target: null },
+    }),
+    text(' et '),
+    {
+      type: 'linker',
+      attrs: {
+        'href': '/actualites/threads/207',
+        'target': null,
+        'title': 'Actualité de la classe',
+        'data-id': '207',
+        'data-app-prefix': 'actualites',
+      },
+    },
+    text(' dans le texte'),
+  ),
+];
+
 /**
  * Copy of a reply, as the conversation module sends it: the sender name is
  * missing, as observed on the recette, and the quoted history follows the text.
@@ -135,10 +233,8 @@ const conversationBody = (
   body: {
     type: 'doc',
     content: [
-      {
-        type: 'paragraph',
-        content: [{ type: 'text', text: 'Contenu signalé' }],
-      },
+      paragraph(text('Contenu signalé')),
+      ...FORMATTED_CONTENT,
       {
         type: 'attachments',
         attrs: {
@@ -154,12 +250,7 @@ const conversationBody = (
       {
         // Node name of @edifice.io/tiptap-extensions, typo included
         type: 'converstationHistory',
-        content: [
-          {
-            type: 'paragraph',
-            content: [{ type: 'text', text: 'Message cité dans la réponse' }],
-          },
-        ],
+        content: [paragraph(text('Message cité dans la réponse'))],
       },
     ],
   },

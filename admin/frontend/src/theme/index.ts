@@ -260,6 +260,25 @@ const themeOptions: ThemeOptions = {
         },
       }),
     },
+    // The pages are shown in an iframe of the admin console, which already has its
+    // margins: they take its whole width, aligned with its title and tabs
+    // TODO: remove this override once the pages are no longer served in an iframe, and
+    // restore their top padding (`py: 6` in ReportCase.tsx and ReportCaseProcess.tsx)
+    MuiContainer: {
+      defaultProps: {
+        maxWidth: false,
+        disableGutters: true,
+      },
+      styleOverrides: {
+        // Keeps the content away from the scrollbar of the iframe
+        root: ({ theme }) => ({
+          paddingRight: theme.spacing(2),
+          [theme.breakpoints.up('sm')]: {
+            paddingRight: theme.spacing(3),
+          },
+        }),
+      },
+    },
     MuiButton: {
       defaultProps: {
         disableElevation: true,

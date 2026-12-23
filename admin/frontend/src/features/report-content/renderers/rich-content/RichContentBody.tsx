@@ -4,8 +4,14 @@ import { Editor, type Content, type EditorRef } from '@edifice.io/react/editor';
 import Box from '@mui/material/Box';
 import { useTranslation } from 'react-i18next';
 
-import { embeddedAttachmentStyles } from '../attachments/attachmentStyles';
 import { UnformattedContent } from '../RawContent';
+import {
+  EDIFICE_CONTENT_PROPS,
+  EDIFICE_CONTENT_RESET,
+} from './edificeContentProps';
+
+// Limited to EDIFICE_CONTENT_PROPS at build (see vite/plugins/scopeEdificeCss.ts)
+import '@edifice.io/bootstrap/dist/index.css';
 
 export interface RichContentBodyProps {
   /** Tiptap document of the copy. */
@@ -36,7 +42,7 @@ const hasVisibleContent = (node: unknown): boolean => {
  * Read-only Edifice editor rendering the copy of a rich content.
  * Imports the editor: only load it through `React.lazy` (see `RichContent`),
  * so the editor stays out of the main bundle.
- * The Edifice CSS is not loaded in the admin: the minimal styles are scoped here.
+ * It comes with the Edifice CSS, so the content looks as in its application.
  */
 export default function RichContentBody({
   content,
@@ -66,35 +72,43 @@ export default function RichContentBody({
   return (
     <Box
       data-testid="reports-content-body"
-      sx={(theme) => ({
-        ...theme.typography.body1,
-        'overflowWrap': 'anywhere',
-        '& .ProseMirror': { outline: 'none' },
-        '& p': { m: 0, mb: 1 },
-        '& img, & video': { maxWidth: '100%', height: 'auto' },
-        '& ul, & ol': { pl: 3 },
-        '& table': { borderCollapse: 'collapse', maxWidth: '100%' },
-        // A wide table scrolls inside the copy instead of widening the page
-        '& .tableWrapper': { overflowX: 'auto' },
-        '& td, & th': {
-          border: `1px solid ${theme.palette.divider}`,
-          p: 1,
+      {...EDIFICE_CONTENT_PROPS}
+      sx={{
+        // Doubled specificity: the Edifice CSS comes with this lazy chunk, after
+        // the MUI styles
+        '&.edifice-content': {
+          ...EDIFICE_CONTENT_RESET,
+          'overflowWrap': 'anywhere',
+          // A wide table scrolls inside the copy instead of widening the page
+          '& .tableWrapper': { overflowX: 'auto' },
+          '& :has(> .ProseMirror)': { minWidth: 0 },
+          // Internal link, a chip (see openLinksInNewTab). Edifice cuts a long title,
+          // with no other way to read it
+          '& .badge-linker': { maxWidth: '100%', whiteSpace: 'normal' },
+          // Quoted history of a conversation reply, everything after a horizontal
+          // rule: Edifice hides it until its toggle is used, there is none here
+          '& .conversation-history': {
+            opacity: 1,
+            height: 'auto',
+            overflow: 'visible',
+            // Look of the unfolded history in Edifice (.conversation-history-body)
+            marginLeft: '12px',
+            marginTop: '4px',
+            paddingLeft: '16px',
+            borderLeft: '1px solid #c7c7c7',
+          },
+          // Inline styles of Edifice, in rem: larger here than in its applications
+          '& .node-attachments [data-drag-handle]': {
+            padding: '12px !important',
+            borderRadius: '8px !important',
+          },
+          // Its URL was dropped (see sanitizeContent): it would do nothing
+          '& .node-attachments a:not([href])': { display: 'none' },
+          // Full name of a file: it may cover the download button and must not
+          // catch the click
+          '& .node-attachments .tooltip': { pointerEvents: 'none' },
         },
-        '& blockquote': {
-          borderLeft: `4px solid ${theme.palette.divider}`,
-          pl: 2,
-          ml: 0,
-        },
-        // Quoted history of a conversation reply, everything after a horizontal
-        // rule: shown unfolded, apart from the text above it
-        '& .conversation-history': {
-          ml: 1.5,
-          mt: 1,
-          pl: 2,
-          borderLeft: `1px solid ${theme.palette.divider}`,
-        },
-        ...embeddedAttachmentStyles,
-      })}
+      }}
     >
       <Editor
         ref={editorRef}

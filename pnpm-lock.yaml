@@ -292,6 +292,9 @@ importers:
       nx:
         specifier: 23.2.0
         version: 23.2.0
+      postcss:
+        specifier: 8.5.33
+        version: 8.5.33
       prettier:
         specifier: 3.9.6
         version: 3.9.6
