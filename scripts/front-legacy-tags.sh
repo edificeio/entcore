@@ -8,6 +8,9 @@
 # the tag of its branch when a lib publishes it, and the catalog tag otherwise.
 # FRONT_TAG (Jenkins parameter) replaces the branch name.
 #
+# The libs are read on the Nexus registry (.npmrc) under their @edifice.io name,
+# installed under their legacy name through an npm alias (see the catalog).
+#
 # PNPM_FILTERS (optional, e.g. "--filter ./portal/frontend"): limits the update to
 # the projects that build.sh installed for a single module.
 #
@@ -20,14 +23,20 @@ if [ -z "$tag" ]; then
 fi
 
 specs=""
-for lib in entcore ode-ts-client ode-ngjs-front ngx-ode-core ngx-ode-sijil ngx-ode-ui; do
-  if grep -q "^  $lib: $tag\$" pnpm-workspace.yaml; then
+# <legacy name>:<name on Nexus>
+for entry in entcore:infra-front ode-ts-client:ts-client ode-ngjs-front:ngjs-front \
+    ngx-ode-core:ngx-core ngx-ode-sijil:ngx-sijil ngx-ode-ui:ngx-ui; do
+  lib=${entry%%:*}
+  pkg="@edifice.io/${entry#*:}"
+  if grep -q "^  $lib: npm:$pkg@$tag\$" pnpm-workspace.yaml; then
     continue # already the catalog tag, applied by update:edifice
   fi
-  if [ -n "$(pnpm view "$lib" "dist-tags.$tag" 2>/dev/null)" ]; then
-    specs="$specs $lib@$tag"
+  # "<pkg>@<tag>": without a version, pnpm view reads the "latest" tag, which
+  # the Nexus packages do not have.
+  if [ -n "$(pnpm view "$pkg@$tag" version 2>/dev/null)" ]; then
+    specs="$specs $lib@npm:$pkg@$tag"
   else
-    echo "[front-legacy-tags] no '$tag' tag for $lib: keeping the catalog version"
+    echo "[front-legacy-tags] no '$tag' tag for $pkg: keeping the catalog version"
   fi
 done
 

@@ -16,20 +16,23 @@ packages:
 # (`pnpm install --lockfile-only`), otherwise `--frozen-lockfile` fails.
 # The build resolves them to their latest publication with
 # `pnpm run update:edifice` (see build.sh).
+# The legacy libs (entcore, ngx-ode-*, ode-*) are npm aliases to their
+# @edifice.io name on the Nexus registry (.npmrc): keep the key, which is the
+# import name, and change only what follows the last '@'.
 catalog:
   '@edifice.io/bootstrap': develop
   '@edifice.io/client': develop
   '@edifice.io/react': develop
   '@edifice.io/tiptap-extensions': develop
   '@edifice.io/utilities': develop
-  entcore: dev
+  entcore: npm:@edifice.io/infra-front@dev
   entcore-generic-icons: https://github.com/edificeio/generic-icons.git
-  entcore-toolkit: dev
-  ngx-ode-core: dev
-  ngx-ode-sijil: dev
-  ngx-ode-ui: dev
-  ode-ngjs-front: dev
-  ode-ts-client: dev
+  entcore-toolkit: npm:@edifice.io/toolkit@dev
+  ngx-ode-core: npm:@edifice.io/ngx-core@dev
+  ngx-ode-sijil: npm:@edifice.io/ngx-sijil@dev
+  ngx-ode-ui: npm:@edifice.io/ngx-ui@dev
+  ode-ngjs-front: npm:@edifice.io/ngjs-front@dev
+  ode-ts-client: npm:@edifice.io/ts-client@dev
 
 # Third-party tooling shared by the 5 React frontends (`catalog:react-fronts`),
 # kept apart from the internal dependencies above, which the release tooling
@@ -49,14 +52,16 @@ catalogs:
 # The packages below (all used by admin) require rxjs: declared as a peer, they
 # share the rxjs 6 of admin. Otherwise Node resolution walks up to the rxjs 5
 # of the workspace root (AngularJS) and the admin build fails.
+# Keys are the real package names (@edifice.io/...), not the alias keys of the
+# catalog: an alias key matches nothing here.
 packageExtensions:
   ngx-infinite-scroll@14:
     peerDependencies:
       rxjs: ^6.0.0
-  ngx-ode-core: # any version: they are prereleases (4.7.4-develop-enabling.2)
+  '@edifice.io/ngx-core': # any version: they are prereleases (4.9.0-dev.1)
     peerDependencies:
       rxjs: ^6.0.0
-  ngx-ode-ui:
+  '@edifice.io/ngx-ui':
     peerDependencies:
       rxjs: ^6.0.0
   rxjs-compat@6:
