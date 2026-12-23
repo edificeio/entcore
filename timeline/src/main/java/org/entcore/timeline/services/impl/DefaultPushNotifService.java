@@ -208,14 +208,14 @@ public class DefaultPushNotifService extends Renders implements TimelinePushNoti
             final JsonObject data = new JsonObject();
             final JsonObject apns = new JsonObject();
             final JsonObject pushNotif = notification.getJsonObject("pushNotif", new JsonObject());
-            String body = pushNotif.getString("body", "");
+            String body = HtmlUtils.unescapeHtmlEntities(pushNotif.getString("body", ""));
             body = body.length() < MAX_BODY_LENGTH ? body : body.substring(0, MAX_BODY_LENGTH)+"...";
 
             // Caution : Push-notif length can't exceed 4kb
             // @see https://firebase.google.com/docs/cloud-messaging/http-server-ref#downstream-http-messages-plain-text
 
             notif.put("title", HtmlUtils.unescapeHtmlEntities(keys.getString(pushNotif.getString("title"), pushNotif.getString("title", ""))));
-            notif.put("body",HtmlUtils.unescapeHtmlEntities(body));
+            notif.put("body", body);
             if (notification.containsKey("type"))
                 data.put("type", notification.getString("type"));
             if (notification.containsKey("event-type"))

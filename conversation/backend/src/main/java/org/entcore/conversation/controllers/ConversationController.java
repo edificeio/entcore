@@ -49,6 +49,7 @@ import org.entcore.common.storage.Storage;
 import org.entcore.common.user.UserInfos;
 import org.entcore.common.user.UserUtils;
 import org.entcore.common.utils.Config;
+import org.entcore.common.utils.HtmlUtils;
 import org.entcore.common.utils.StringUtils;
 import org.entcore.common.utils.Zip;
 import org.entcore.conversation.Conversation;
@@ -546,7 +547,7 @@ public class ConversationController extends BaseController {
 										if(StringUtils.isEmpty(message.getString("scheduleAt"))) {
 											JsonObject timelineParams = new JsonObject()
 													.put("subject", result.getString("subject"))
-													.put("body", StringUtils.stripHtmlTag(result.getString("body")))
+													.put("body", HtmlUtils.stripTagsKeepLineBreaks(result.getString("body")))
 													.put("id", result.getString("id"))
 													.put("thread_id", result.getString("thread_id"))
 													.put("sentIds", message1.getJsonArray("allUsers", new fr.wseduc.webutils.collections.JsonArray()));
@@ -2001,7 +2002,7 @@ public class ConversationController extends BaseController {
 								JsonObject result = event.right().getValue();
 								JsonObject timelineParams = new JsonObject()
 										.put("subject", result.getString("subject"))
-										.put("body", StringUtils.stripHtmlTag(result.getString("body")))
+										.put("body", HtmlUtils.stripTagsKeepLineBreaks(result.getString("body")))
 										.put("id", result.getString("id"))
 										.put("thread_id", result.getString("thread_id"))
 										.put("sentIds", m.getJsonArray("allUsers", new fr.wseduc.webutils.collections.JsonArray()))
@@ -2240,7 +2241,7 @@ public class ConversationController extends BaseController {
 					final JsonObject result = either.right().getValue();
 					timelineNotification(request, new JsonObject()
 							.put("subject", result.getString("subject"))
-							.put("body", StringUtils.stripHtmlTag(result.getString("body")))
+							.put("body", HtmlUtils.stripTagsKeepLineBreaks(result.getString("body")))
 							.put("id", result.getString("id"))
 							.put("thread_id", result.getString("thread_id"))
 							.put("sentIds", named.getJsonArray("allUsers", new JsonArray()))
