@@ -8,6 +8,12 @@ import { server } from '~/mocks/server';
 import { render, screen } from '~/mocks/setup';
 import RichContentBody from './RichContentBody';
 
+const css = vi.hoisted(() => ({ loaded: false }));
+vi.mock('@edifice.io/bootstrap/dist/index.css', () => {
+  css.loaded = true;
+  return {};
+});
+
 // Records what the editor receives, and whether the blog translations were
 // there when it mounted
 vi.mock('@edifice.io/react/editor', () => ({
@@ -61,6 +67,12 @@ describe('RichContentBody', () => {
     const body = await screen.findByTestId('reports-content-body');
     expect(body).toHaveClass('edifice-content');
     expect(body).toHaveAttribute('data-product', 'neo');
+    expect(css.loaded).toBe(true);
+    // What must come neither from the admin nor from the page of Edifice
+    expect(body).toHaveStyle({
+      'letter-spacing': 'normal',
+      'background': 'transparent',
+    });
   });
 
   it('hands the extensions to the editor', async () => {

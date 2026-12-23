@@ -50,6 +50,47 @@ describe('openLinksInNewTab', () => {
     },
   );
 
+  // The view of an internal link gives the opened page a hold on the admin,
+  // which it could redirect
+  it.each(['https://www.example.org/a', '//www.example.org/a'])(
+    'turns an internal link leading to %s into a link cut off from the admin',
+    (href) => {
+      const link = (text: string) => ({
+        type: 'text',
+        text,
+        marks: [
+          {
+            type: 'hyperlink',
+            attrs: { href, target: '_blank', rel: 'noopener noreferrer' },
+          },
+        ],
+      });
+      const external = (attrs: object, content?: unknown[]) => ({
+        type: 'linker',
+        attrs: { href, target: null, ...attrs },
+        content,
+      });
+
+      expect(
+        openLinksInNewTab(
+          doc(
+            external({ title: 'actu' }),
+            external({ title: null }, [{ type: 'text', text: 'contenu' }]),
+            external({ title: '' }),
+          ),
+        ),
+      ).toEqual(doc(link('actu'), link('contenu'), link(href)));
+    },
+  );
+
+  it('keeps an internal link with the full URL of the platform', () => {
+    const node = (target: string | null) => ({
+      type: 'linker',
+      attrs: { href: `${window.location.origin}/blog#/view/1`, target },
+    });
+    expect(openLinksInNewTab(doc(node(null)))).toEqual(doc(node('_blank')));
+  });
+
   it('opens an internal link without URL in a new tab', () => {
     // Its view then opens about:blank: in the frame, it would replace the case
     const node = (target: string | null) => ({

@@ -39,6 +39,11 @@ describe('scopeEdificeCss', () => {
       '.edifice-content[data-product=neo][data-theme=na] .x{color:red}',
     ],
     [
+      'the root and the themes in a :where()',
+      ':where(:root,[data-product]){--a:1rem}',
+      ':where(.edifice-content){--a:10px}',
+    ],
+    [
       'the rules of a media query',
       '@media (min-width:768px){p{margin:1rem}}',
       '@media (min-width:768px){.edifice-content p{margin:10px}}',
@@ -85,7 +90,14 @@ describe('scopeEdificeCss on the published Edifice CSS', () => {
     root.walkRules((rule) => {
       const parent = rule.parent as Rule['parent'] & { name?: string };
       if (parent?.name?.endsWith('keyframes')) return;
-      leaks.push(...rule.selectors.filter((s) => !s.startsWith(EDIFICE_SCOPE)));
+      leaks.push(
+        ...rule.selectors.filter(
+          (selector) =>
+            !selector.replace(/^:where\(/, '').startsWith(EDIFICE_SCOPE) ||
+            // Below the scope, it would match nothing: its styles would be lost
+            /:root/.test(selector),
+        ),
+      );
     });
     expect(leaks).toEqual([]);
   });

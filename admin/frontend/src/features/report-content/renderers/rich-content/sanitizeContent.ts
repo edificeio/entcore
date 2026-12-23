@@ -1,3 +1,5 @@
+import { isSameOrigin } from './isSameOrigin';
+
 /** Attributes of a node or mark holding a URL. */
 const URL_ATTRIBUTES = new Set(['src', 'href']);
 
@@ -17,7 +19,7 @@ const ATTACHMENTS_TYPE = 'attachments';
 const SAFE_CLASSES = new Set(['info', 'warning']);
 
 /** Attributes the editor appends to a class name: one word, no class of its own. */
-const CLASS_PART_ATTRIBUTES = new Set(['type', 'language']);
+const CLASS_PART_ATTRIBUTES = new Set(['type', 'language', 'data-app-prefix']);
 
 const SCHEME = /^([a-z][a-z0-9+.-]*):/i;
 
@@ -30,16 +32,6 @@ const isSafeUrl = (url: string, inFrame: boolean): boolean => {
   if (!scheme) return true;
   if (scheme === 'data') return !inFrame && DATA_IMAGE.test(compact);
   return SAFE_SCHEMES.has(scheme);
-};
-
-/** Whether a URL leads to the platform itself. */
-const isSameOrigin = (url: string): boolean => {
-  try {
-    const { origin } = window.location;
-    return new URL(url, origin).origin === origin;
-  } catch {
-    return false;
-  }
 };
 
 const sanitizeClass = (value: string): string | null =>

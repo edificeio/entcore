@@ -17,7 +17,17 @@ const ROOT =
 /** Theme attributes, set on `<html>` by the Edifice applications. */
 const THEME = /^((?:\[data-(?:product|theme|skin|bs-theme)[^\]]*\])+)/;
 
+/** The same ones inside a `:where()`, which holds no other selector. */
+const WHERE = /^:where\(([^()]*)\)/;
+
+const isOnScope = (selector: string): boolean =>
+  ROOT.test(selector) || THEME.test(selector);
+
 const scopeSelector = (selector: string): string => {
+  const where = WHERE.exec(selector)?.[1]?.split(',');
+  if (where?.every((item) => isOnScope(item.trim()))) {
+    return selector.replace(WHERE, `:where(${EDIFICE_SCOPE})`);
+  }
   const onScope = [ROOT, THEME].find((pattern) => pattern.test(selector));
   return onScope
     ? selector.replace(onScope, `${EDIFICE_SCOPE}$1`)

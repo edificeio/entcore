@@ -143,6 +143,7 @@ describe('sanitizeContent', () => {
     it.each([
       ['information-pane', 'type', 'warning'],
       ['codeBlock', 'language', 'java'],
+      ['linker', 'data-app-prefix', 'blog'],
     ])('added to a %s through its %s', (type, attr, value) => {
       const node = (v: string | null) => doc({ type, attrs: { [attr]: v } });
       expect(sanitizeContent(node(value))).toEqual(node(value));

@@ -174,4 +174,47 @@ describe('RichContent with the real editor', () => {
     fireEvent.click(await screen.findByText('interne'));
     expect(open).toHaveBeenCalledWith('/actualites/threads/207', '_blank');
   });
+
+  it.each([
+    ['a paragraph', 'paragraph', {}],
+    ['an alert', 'alert', { class: 'info' }],
+  ])(
+    'shows an internal link to another site in %s, without fallback',
+    async (_, type, attrs) => {
+      const open = vi.spyOn(window, 'open').mockReturnValue(null);
+      render(
+        <RichContent
+          content={{
+            type: 'doc',
+            content: [
+              {
+                type,
+                attrs,
+                content: [
+                  {
+                    type: 'linker',
+                    attrs: {
+                      'href': 'https://www.example.org/a',
+                      'title': 'ailleurs',
+                      'data-id': '1',
+                      'data-app-prefix': 'blog',
+                    },
+                  },
+                ],
+              },
+            ],
+          }}
+        />,
+      );
+
+      const link = await screen.findByRole('link', { name: 'ailleurs' });
+      expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+      expect(link).toHaveAttribute('target', '_blank');
+      fireEvent.click(link);
+      expect(open).not.toHaveBeenCalledWith(expect.anything(), '_blank');
+      expect(
+        screen.queryByTestId('reports-content-render-error'),
+      ).not.toBeInTheDocument();
+    },
+  );
 });
