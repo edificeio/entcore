@@ -7,19 +7,19 @@ settings:
 catalogs:
   default:
     '@edifice.io/bootstrap':
-      specifier: develop
+      specifier: develop-orga
       version: 2.6.20-develop.20261221175844
     '@edifice.io/client':
-      specifier: develop
+      specifier: develop-orga
       version: 2.6.20-develop.20261221175844
     '@edifice.io/react':
-      specifier: develop
+      specifier: develop-orga
       version: 2.6.20-develop.20261221175844
     '@edifice.io/tiptap-extensions':
-      specifier: develop
+      specifier: develop-orga
       version: 2.6.20-develop.20261221175844
     '@edifice.io/utilities':
-      specifier: develop
+      specifier: develop-orga
       version: 2.6.20-develop.20261221175844
     entcore:
       specifier: npm:@edifice.io/infra-front@dev
