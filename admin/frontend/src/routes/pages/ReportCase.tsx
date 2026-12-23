@@ -29,7 +29,7 @@ export const Component = () => {
   );
 
   return (
-    <Container component="main" sx={{ py: 6 }}>
+    <Container component="main" sx={{ pb: 6 }}>
       <Stack spacing={4} sx={{ alignItems: 'stretch' }}>
         {/* As in Figma: back link on the left, process button on the right */}
         <Stack
