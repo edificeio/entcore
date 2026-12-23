@@ -60,9 +60,13 @@ vi.mock('@edifice.io/react', async () => {
         <div data-testid="masonry">{children}</div>
       ),
       {
-        Item: ({ children }: { children: React.ReactNode }) => (
-          <div>{children}</div>
-        ),
+        Item: ({
+          children,
+          span,
+        }: {
+          children: React.ReactNode;
+          span?: number;
+        }) => <div data-span={span}>{children}</div>,
       },
     ),
     useBreakpoint: mocks.useBreakpoint,
@@ -124,7 +128,7 @@ vi.mock('@edifice.io/react/homepage', () => ({
   AlloRegionContainer: () => null,
   BriefMeContainer: () => null,
   CantineContainer: () => null,
-  CommunitiesContainer: () => null,
+  CommunitiesContainer: () => <div data-testid="communities-container" />,
   EdumalinContainer: () => null,
   GenerationHdfContainer: () => null,
   QwantContainer: () => null,
@@ -161,14 +165,16 @@ vi.mock('~/hooks/useWidgetPreferences', () => ({
 const setPreferences = ({
   deployed,
   hidden = [],
+  workflows = [],
 }: {
   deployed: string[];
   hidden?: string[];
+  workflows?: string[];
 }) =>
   mocks.useWidgetPreferences.mockReturnValue({
     widgets: deployed.map((name) => ({ name })),
     profiles: ['Student'],
-    workflows: [],
+    workflows,
     isVisible: (name: string) => !hidden.includes(name),
     isLocked: () => false,
   });
@@ -253,6 +259,36 @@ describe('CRNA Root - widgets', () => {
 });
 
 describe('CRNA Root - order', () => {
+  it('starts with the communities on the full width', async () => {
+    setPreferences({
+      deployed: ['mediacentre-widget', 'communities-widget'],
+      workflows: ['community.access'],
+    });
+
+    render(<Root />);
+
+    const communities = await screen.findByTestId('communities-container');
+    expect(communities.parentElement).toHaveAttribute('data-span', '2');
+    expect(
+      communities.compareDocumentPosition(
+        screen.getByTestId('mediacentre-container'),
+      ) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('leaves the communities out without the right of the application', async () => {
+    setPreferences({
+      deployed: ['mediacentre-widget', 'communities-widget'],
+    });
+
+    render(<Root />);
+
+    await screen.findByTestId('mediacentre-container');
+    expect(
+      screen.queryByTestId('communities-container'),
+    ).not.toBeInTheDocument();
+  });
+
   it('ends its own order with the 3018 and RSS widgets', async () => {
     setPreferences({
       deployed: [
@@ -382,7 +418,7 @@ describe('CRNA Root - widgets personalization panel', () => {
       ),
     ).toHaveAttribute(
       'data-order',
-      'mediacentre-widget,avantages-widget,carnet-de-bord,bookmark-widget,stop-3018-widget,rss-widget',
+      'communities-widget,mediacentre-widget,avantages-widget,carnet-de-bord,bookmark-widget,stop-3018-widget,rss-widget',
     );
   });
 

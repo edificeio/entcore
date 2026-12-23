@@ -39,6 +39,11 @@ type OverlayPanel = 'flash-history' | 'notifications' | 'widgets' | null;
  * user, right of its application, locked by an admin or not hidden by the user.
  */
 export const CRNA_WIDGETS: WidgetOrderEntry[] = [
+  {
+    name: 'communities-widget',
+    fullWidth: true,
+    defaultVisibleFor: ['Teacher', 'Student'],
+  },
   { name: 'mediacentre-widget' },
   { name: 'avantages-widget' },
   { name: 'carnet-de-bord' },
