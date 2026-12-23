@@ -151,6 +151,18 @@ describe('sanitizeContent', () => {
     });
   });
 
+  // Not from the messaging app, whose copies come from HTML: from a module that
+  // would hand its own JSON over. The editor makes classes of these values too
+  it.each([
+    ['linker', 'class', { 'd-none': true }],
+    ['linker', 'class', ['info', { 'd-none': true }]],
+    ['linker', 'data-app-prefix', { icon: 'blog d-none' }],
+  ])('drops the %s whose %s is not a text: %j', (type, attr, value) => {
+    expect(sanitizeContent(doc({ type, attrs: { [attr]: value } }))).toEqual(
+      doc({ type, attrs: { [attr]: null } }),
+    );
+  });
+
   it('keeps only the attachments of the platform', () => {
     const attachments = (...hrefs: (string | null)[]) =>
       doc({

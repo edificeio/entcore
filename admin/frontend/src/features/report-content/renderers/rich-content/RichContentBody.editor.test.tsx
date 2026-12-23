@@ -3,12 +3,18 @@ import { Suspense } from 'react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { stubMatchMedia } from '~/mocks/matchMedia';
-import { fireEvent, render, screen } from '~/mocks/setup';
+import { render, screen } from '~/mocks/setup';
 import { RichContent } from './RichContent';
 import RichContentBody from './RichContentBody';
 
 // The real Edifice editor: what the moderator actually sees
 beforeAll(stubMatchMedia);
+// Not in jsdom, which has no layout: read by the editor next to a link
+beforeAll(() => {
+  Range.prototype.getClientRects ??= () => [] as unknown as DOMRectList;
+  Range.prototype.getBoundingClientRect ??= () =>
+    document.body.getBoundingClientRect();
+});
 
 const renderBody = (content: object) =>
   render(
@@ -127,11 +133,6 @@ describe('RichContent with the real editor', () => {
   });
 
   it('opens the links in a new tab, not in the frame of the admin', async () => {
-    // Not in jsdom, which has no layout: read by the editor next to a node view
-    Range.prototype.getClientRects ??= () => [] as unknown as DOMRectList;
-    Range.prototype.getBoundingClientRect ??= () =>
-      document.body.getBoundingClientRect();
-    const open = vi.spyOn(window, 'open').mockReturnValue(null);
     render(
       <RichContent
         content={{
@@ -170,9 +171,12 @@ describe('RichContent with the real editor', () => {
     expect(
       await screen.findByRole('link', { name: 'externe' }),
     ).toHaveAttribute('target', '_blank');
-    // The Edifice view of an internal link opens it by script
-    fireEvent.click(await screen.findByText('interne'));
-    expect(open).toHaveBeenCalledWith('/actualites/threads/207', '_blank');
+    const internal = screen.getByRole('link', { name: 'interne' });
+    expect(internal).toHaveAttribute('href', '/actualites/threads/207');
+    expect(internal).toHaveAttribute('target', '_blank');
+    expect(internal).toHaveAttribute('rel', 'noopener noreferrer');
+    // Still the chip of the messaging app
+    expect(internal).toHaveClass('badge', 'badge-linker');
   });
 
   it.each([
@@ -181,7 +185,6 @@ describe('RichContent with the real editor', () => {
   ])(
     'shows an internal link to another site in %s, without fallback',
     async (_, type, attrs) => {
-      const open = vi.spyOn(window, 'open').mockReturnValue(null);
       render(
         <RichContent
           content={{
@@ -210,11 +213,37 @@ describe('RichContent with the real editor', () => {
       const link = await screen.findByRole('link', { name: 'ailleurs' });
       expect(link).toHaveAttribute('rel', 'noopener noreferrer');
       expect(link).toHaveAttribute('target', '_blank');
-      fireEvent.click(link);
-      expect(open).not.toHaveBeenCalledWith(expect.anything(), '_blank');
       expect(
         screen.queryByTestId('reports-content-render-error'),
       ).not.toBeInTheDocument();
     },
   );
+
+  it('hides the download button of an attachment without URL', async () => {
+    render(
+      <RichContent
+        content={{
+          type: 'doc',
+          content: [
+            {
+              type: 'attachments',
+              attrs: {
+                links: [
+                  { href: '/file', name: 'sujet.pdf' },
+                  { href: 'https://www.example.org/a', name: 'ailleurs.pdf' },
+                ],
+              },
+            },
+          ],
+        }}
+      />,
+    );
+
+    expect(await screen.findByText('ailleurs.pdf')).toBeVisible();
+    // Its link was dropped (see sanitizeContent): the button would do nothing
+    const buttons = document.querySelectorAll('.node-attachments a');
+    expect(buttons).toHaveLength(2);
+    expect(buttons[0]).toBeVisible();
+    expect(buttons[1]).not.toBeVisible();
+  });
 });

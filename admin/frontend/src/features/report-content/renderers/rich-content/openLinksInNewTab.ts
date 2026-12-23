@@ -1,9 +1,11 @@
-import { isSameOrigin } from './isSameOrigin';
-
 /** Marks of a link typed in a text, and node of a link to an ENT resource. */
 const LINK_MARK = 'hyperlink';
 const LINK_MARKS = new Set([LINK_MARK, 'link']);
 const LINK_NODE = 'linker';
+
+/** Classes of the chip Edifice draws for an internal link (`LinkerRenderer`). */
+const LINKER_CLASS =
+  'badge rounded-pill bg-gray-200 fw-800 align-middle badge-linker mx-4 my-2';
 
 /** Links handled outside the browser: a new tab would stay blank. */
 const NOT_A_PAGE = /^\s*(?:mailto|tel):/i;
@@ -45,23 +47,30 @@ const textOf = (node: unknown): string => {
 };
 
 /**
- * An internal link. Its view opens the page without `noopener`: when the author
- * made it lead to another site, that page could redirect the admin. Such a link
- * becomes the link of a text, which has `noopener`.
+ * An internal link, as the link of a text that looks like its chip. Its own view
+ * opens the page without `noopener`: that page, or the one it redirects to, could
+ * then redirect the admin. Only the icon of the application is lost.
+ * As in its view, the words the author linked come before the title of the
+ * resource: nothing reported may be hidden.
  */
-const convertLinker = (linker: TiptapElement): TiptapElement => {
+const convertLinker = (linker: TiptapElement): TiptapElement[] => {
   const { href, title } = linker.attrs ?? {};
-  if (typeof href !== 'string' || isSameOrigin(href)) return inNewTab(linker);
-  return {
-    type: 'text',
-    text: (typeof title === 'string' && title) || textOf(linker) || href,
-    marks: [inNewTab({ type: LINK_MARK, attrs: { href } })],
-  };
+  if (typeof href !== 'string' || !href) return [inNewTab(linker)];
+  const { type, attrs } = inNewTab({ type: LINK_MARK, attrs: { href } });
+  const words = textOf(linker);
+  const text = (typeof title === 'string' && title) || words || href;
+  return [
+    ...(words && words !== text ? [{ type: 'text', text: words }] : []),
+    {
+      type: 'text',
+      text,
+      marks: [{ type, attrs: { ...attrs, class: LINKER_CLASS } }],
+    },
+  ];
 };
 
 const convert = (node: unknown): unknown => {
   if (!isElement(node)) return node;
-  if (node.type === LINK_NODE) return convertLinker(node);
   const converted = { ...node };
   if (Array.isArray(node.marks)) {
     converted.marks = node.marks.map((mark) =>
@@ -71,7 +80,11 @@ const convert = (node: unknown): unknown => {
     );
   }
   if (Array.isArray(node.content)) {
-    converted.content = node.content.map(convert);
+    converted.content = node.content.flatMap((child) =>
+      isElement(child) && child.type === LINK_NODE
+        ? convertLinker(child)
+        : [convert(child)],
+    );
   }
   return converted;
 };

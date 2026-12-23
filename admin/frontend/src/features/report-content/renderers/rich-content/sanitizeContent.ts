@@ -1,5 +1,3 @@
-import { isSameOrigin } from './isSameOrigin';
-
 /** Attributes of a node or mark holding a URL. */
 const URL_ATTRIBUTES = new Set(['src', 'href']);
 
@@ -34,6 +32,16 @@ const isSafeUrl = (url: string, inFrame: boolean): boolean => {
   return SAFE_SCHEMES.has(scheme);
 };
 
+/** Whether a URL leads to the platform itself. */
+const isSameOrigin = (url: string): boolean => {
+  try {
+    const { origin } = window.location;
+    return new URL(url, origin).origin === origin;
+  } catch {
+    return false;
+  }
+};
+
 const sanitizeClass = (value: string): string | null =>
   value
     .split(/\s+/)
@@ -58,12 +66,15 @@ const sanitizeAttr = (
   value: unknown,
   inFrame: boolean,
 ): unknown => {
+  // First: the editor also makes classes of the keys of an object
+  if (key === 'class')
+    return typeof value === 'string' ? sanitizeClass(value) : null;
+  if (CLASS_PART_ATTRIBUTES.has(key))
+    return typeof value === 'string' && !/\s/.test(value) ? value : null;
   if (Array.isArray(value))
     return value.map((item) => sanitizeAttr(key, item, inFrame));
   if (isObject(value)) return sanitizeAttrs(value, inFrame);
   if (typeof value !== 'string') return value;
-  if (key === 'class') return sanitizeClass(value);
-  if (CLASS_PART_ATTRIBUTES.has(key)) return /\s/.test(value) ? null : value;
   return URL_ATTRIBUTES.has(key) && !isSafeUrl(value, inFrame) ? null : value;
 };
 

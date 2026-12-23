@@ -82,10 +82,9 @@ export default function RichContentBody({
           // A wide table scrolls inside the copy instead of widening the page
           '& .tableWrapper': { overflowX: 'auto' },
           '& :has(> .ProseMirror)': { minWidth: 0 },
-          // Title of an internal link: Edifice cuts a long one, with no other way
-          // to read it
-          '& .badge-linker': { maxWidth: '100%' },
-          '& .badge-linker .text-truncate': { whiteSpace: 'normal' },
+          // Internal link, a chip (see openLinksInNewTab). Edifice cuts a long title,
+          // with no other way to read it
+          '& .badge-linker': { maxWidth: '100%', whiteSpace: 'normal' },
           // Quoted history of a conversation reply, everything after a horizontal
           // rule: Edifice hides it until its toggle is used, there is none here
           '& .conversation-history': {
@@ -103,6 +102,8 @@ export default function RichContentBody({
             padding: '12px !important',
             borderRadius: '8px !important',
           },
+          // Its URL was dropped (see sanitizeContent): it would do nothing
+          '& .node-attachments a:not([href])': { display: 'none' },
           // Full name of a file: it may cover the download button and must not
           // catch the click
           '& .node-attachments .tooltip': { pointerEvents: 'none' },
