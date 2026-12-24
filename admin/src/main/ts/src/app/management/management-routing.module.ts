@@ -21,6 +21,7 @@ import { StructureUserPositionsComponent } from './structure-user-positions/stru
 import { ConfigResolver } from '../core/resolvers/config.resolver';
 import { RenewalCodeComponent } from './renewal-code/renewal-code.component';
 import { AafUsersComponent } from './aaf-users/aaf-users.component';
+import { ResourcesComponent } from './resources/resources.component';
 
 export let routes: Routes = [
      {
@@ -126,6 +127,10 @@ export let routes: Routes = [
             {
                 path: 'aaf-users',
                 component: AafUsersComponent
+            },
+            {
+                path: 'resources',
+                component: ResourcesComponent
             },
             {
                 path: 'positions',

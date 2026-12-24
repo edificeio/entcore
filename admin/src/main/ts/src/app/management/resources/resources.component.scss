@@ -1,0 +1,267 @@
+@import "../../../assets/variables";
+
+.resources section {
+  margin-top: 24px;
+}
+
+.resources-period-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.resources-period {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-style: italic;
+  margin: 0;
+}
+
+// The admin's orange cube spinner, shrunk inline instead of its full-screen overlay
+.resources-spinner ::ng-deep div.spinner-wrapper {
+  position: static;
+  width: auto;
+  height: auto;
+  background: none;
+
+  div.spinner-cube {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.resources-period-select {
+  display: block;
+  flex: 0 0 220px;
+
+  // Fills the reserved width so that its right edge lines up with the tiles below
+  ::ng-deep .form-select > ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  ::ng-deep .form-select__options--selected {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+  }
+  ::ng-deep .form-select__options {
+    margin-left: 0;
+  }
+  // ode-mono-select always lists its placeholder as a selectable first option
+  ::ng-deep .form-select__list > .form-select__options:first-child {
+    display: none;
+  }
+}
+
+.resources-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.resources-tile {
+  display: flex;
+  flex: 1 1 200px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 16px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+}
+
+.resources-tile-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.resources-trend {
+  flex: none;
+  overflow: visible;
+}
+
+.resources-trend-line {
+  fill: none;
+  stroke: $accent;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+// Hidden until its day is hovered; the hit area is wider than the dot
+.resources-trend-dot {
+  fill: $accent;
+  stroke: white;
+  stroke-width: 2;
+  opacity: 0;
+}
+
+.resources-trend-hit {
+  fill: transparent;
+}
+
+.resources-trend-point:hover .resources-trend-dot {
+  opacity: 1;
+}
+
+.resources-tile-value {
+  font-size: 1.6em;
+  font-weight: bold;
+}
+
+.resources-tile-ratio {
+  margin-left: 8px;
+  font-size: 0.6em;
+  font-weight: bold;
+  color: $grey-graphite;
+}
+
+.resources-count {
+  margin-left: 8px;
+}
+
+.resources-empty {
+  font-style: italic;
+  margin: 12px 0;
+}
+
+.resources-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.resources-table {
+  width: 100%;
+}
+
+.resources-actions-cell {
+  width: 48px;
+  text-align: right;
+}
+
+.resources-actions-button {
+  background: none;
+  border: none;
+  box-shadow: none;
+  padding: 4px 8px;
+  color: $grey-dark;
+  cursor: pointer;
+
+  // Overrides the admin's orange hover background on buttons, icon included
+  &:hover:not(:disabled) {
+    background: none;
+    border: none;
+    color: $accent;
+
+    i {
+      color: $accent !important;
+    }
+  }
+}
+
+.resources-quiethours-header {
+  display: flex;
+  margin-top: 24px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.resources-quiethours-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+
+  // Drawn by hand: with accent-color, the browser picks a dark tick on this light orange
+  input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    border: 2px solid $grey-medium;
+    border-radius: 3px;
+    background: white center / 16px no-repeat;
+    cursor: pointer;
+    transition: background-color 0.15s, border-color 0.15s;
+
+    &:checked {
+      border-color: $accent;
+      background-color: $accent;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E");
+    }
+
+    &:focus-visible {
+      outline: 2px solid rgba($accent, 0.5);
+      outline-offset: 2px;
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+}
+
+.resources-schedule-description {
+  margin-top: 4px;
+  color: $grey-graphite;
+}
+
+.resources-schedule-devices {
+  width: 140px;
+  color: $grey-graphite;
+  white-space: nowrap;
+}
+
+.resources-schedule-locked {
+  padding: 4px 8px;
+  color: $grey-graphite;
+}
+
+.resources-assign-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.resources-assign-choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+
+  input {
+    margin: 0;
+    accent-color: $accent;
+  }
+}
+
+.resources-warning {
+  color: #ff8d2e;
+}
+
+// The menus render in an overlay outside the component; the admin's button styles would make enabled items orange
+::ng-deep .resources-menu .mat-menu-item:not([disabled]) {
+  color: rgba(0, 0, 0, 0.87);
+
+  &:hover {
+    background-color: rgba(0, 0, 0, 0.04);
+    border-color: transparent;
+    color: $accent;
+  }
+}
+
+// Material's disabled grey, further faded by the admin's button opacity, is hard to read
+::ng-deep .resources-menu .mat-menu-item[disabled] {
+  opacity: 1;
+  color: rgba(0, 0, 0, 0.54);
+}

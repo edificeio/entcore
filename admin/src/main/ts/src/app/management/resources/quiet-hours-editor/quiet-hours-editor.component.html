@@ -1,0 +1,102 @@
+<ode-lightbox [show]="true" (onClose)="cancel.emit()">
+  <form class="quiethours-editor" (ngSubmit)="submit()" novalidate data-testid="resources-quiethours-editor">
+    <h2>
+      <s5l>{{ editing ? 'management.resources.quiethours.editor.edit.title' : 'management.resources.quiethours.editor.create.title' }}</s5l>
+    </h2>
+
+    <label class="quiethours-editor-field">
+      <span><s5l>management.resources.quiethours.editor.name</s5l></span>
+      <input type="text"
+             name="name"
+             maxlength="60"
+             [(ngModel)]="draftName"
+             [disabled]="editing || saving"
+             [placeholder]="'management.resources.quiethours.editor.name.placeholder' | translate"
+             data-testid="resources-quiethours-editor-name"/>
+    </label>
+    <p class="quiethours-editor-error" *ngIf="submitted && nameError"><s5l>{{ nameError }}</s5l></p>
+
+    <!-- Templates are only offered on creation: an existing schedule is edited row by row -->
+    <label class="quiethours-editor-field" *ngIf="!editing">
+      <span><s5l>management.resources.quiethours.editor.template</s5l></span>
+      <!-- A MatSelect rather than a native one: its options show each template's description; opening below the field, as centering assumes fixed-height options -->
+      <mat-select class="quiethours-editor-select quiethours-editor-template"
+                  panelClass="quiethours-template-panel"
+                  disableOptionCentering
+                  name="template"
+                  [ngModel]="templateId"
+                  (ngModelChange)="selectTemplate($event)"
+                  [disabled]="saving"
+                  data-testid="resources-quiethours-editor-template">
+        <mat-select-trigger>{{ templateName(templateId) | translate }}</mat-select-trigger>
+        <mat-option *ngFor="let id of templateIds" [value]="id" [attr.data-testid]="'resources-quiethours-editor-template-' + id">
+          <span class="quiethours-template-name">{{ templateName(id) | translate }}</span>
+          <span class="quiethours-template-description">{{ templateDescription(id) | translate }}</span>
+        </mat-option>
+      </mat-select>
+    </label>
+
+    <table class="quiethours-editor-table">
+      <thead>
+        <tr>
+          <th><s5l>management.resources.quiethours.editor.from</s5l></th>
+          <th><s5l>management.resources.quiethours.editor.to</s5l></th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let interval of intervals; let i = index; trackBy: trackByIndex"
+            [class.invalid]="submitted && !isValidInterval(interval)"
+            [attr.data-testid]="'resources-quiethours-editor-row-' + i">
+          <td>
+            <div class="quiethours-editor-time">
+              <select class="quiethours-editor-select quiethours-editor-day" [name]="'fromDay' + i" [(ngModel)]="interval.fromDay" (ngModelChange)="onIntervalsEdited()" [disabled]="saving">
+                <option *ngFor="let day of days" [ngValue]="day">{{ 'management.resources.quiethours.day.' + day | translate }}</option>
+              </select>
+              <select [name]="'fromHour' + i" [(ngModel)]="interval.fromHour" (ngModelChange)="onIntervalsEdited()" [disabled]="saving" class="quiethours-editor-select quiethours-editor-hour">
+                <option *ngFor="let hour of hours" [ngValue]="hour">{{ formatHour(hour) }}</option>
+              </select>
+            </div>
+          </td>
+          <td>
+            <div class="quiethours-editor-time">
+              <select class="quiethours-editor-select quiethours-editor-day" [name]="'toDay' + i" [(ngModel)]="interval.toDay" (ngModelChange)="onIntervalsEdited()" [disabled]="saving">
+                <option *ngFor="let day of days" [ngValue]="day">{{ 'management.resources.quiethours.day.' + day | translate }}</option>
+              </select>
+              <select [name]="'toHour' + i" [(ngModel)]="interval.toHour" (ngModelChange)="onIntervalsEdited()" [disabled]="saving" class="quiethours-editor-select quiethours-editor-hour">
+                <option *ngFor="let hour of hours" [ngValue]="hour">{{ formatHour(hour) }}</option>
+              </select>
+            </div>
+          </td>
+          <td class="quiethours-editor-remove">
+            <!-- A schedule keeps at least its first row -->
+            <button *ngIf="i > 0"
+                    type="button"
+                    (click)="removeInterval(i)"
+                    [disabled]="saving"
+                    [title]="'management.resources.quiethours.editor.remove' | translate"
+                    [attr.aria-label]="'management.resources.quiethours.editor.remove' | translate">
+              <svg class="quiethours-editor-cross" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M3 3l10 10M13 3L3 13"/>
+              </svg>
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <button type="button" class="quiethours-editor-add" (click)="addInterval()" [disabled]="saving"
+            data-testid="resources-quiethours-editor-add">
+      <s5l>management.resources.quiethours.editor.add</s5l>
+    </button>
+    <p class="quiethours-editor-error" *ngIf="submitted && intervalsError"><s5l>{{ intervalsError }}</s5l></p>
+
+    <div class="quiethours-editor-actions">
+      <button type="button" class="cancel" (click)="cancel.emit()" [disabled]="saving">
+        <s5l>management.resources.quiethours.editor.cancel</s5l>
+      </button>
+      <button type="submit" [disabled]="saving" data-testid="resources-quiethours-editor-save">
+        <s5l>management.resources.quiethours.editor.save</s5l>
+      </button>
+    </div>
+  </form>
+</ode-lightbox>

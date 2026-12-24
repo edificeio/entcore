@@ -1,0 +1,289 @@
+<div class="container has-shadow resources">
+  <h2><s5l>management.resources.chromebooks.title</s5l></h2>
+
+  <!-- Fleet utilization -->
+  <section class="resources-utilization" *ngIf="showUtilization" data-testid="resources-utilization">
+    <h3><s5l>management.resources.utilization.title</s5l></h3>
+    <div class="resources-period-bar">
+      <p class="resources-period">
+        <ng-container *ngIf="utilizationLoading">
+          <ode-spinner-cube class="resources-spinner" [waitingFor]="utilizationSpinner"></ode-spinner-cube>
+          <s5l>management.resources.loading</s5l>
+        </ng-container>
+        <ng-container *ngIf="!utilizationLoading && utilization">
+          {{ 'management.resources.utilization.period' | translate:{
+            from: formatDay(utilization.observedPeriod?.from),
+            to: formatDay(utilization.observedPeriod?.to),
+            days: utilization.observedPeriod?.days } }}
+        </ng-container>
+      </p>
+      <ode-mono-select class="resources-period-select"
+                       [options]="utilizationPeriods"
+                       [ngModel]="utilizationDays"
+                       (ngModelChange)="onUtilizationDaysChange($event)"
+                       data-testid="resources-utilization-period"></ode-mono-select>
+    </div>
+    <ng-container *ngIf="!utilizationLoading && utilization">
+      <div class="resources-tiles">
+        <div class="resources-tile">
+          <div class="resources-tile-text">
+            <span class="resources-tile-value">
+              {{ utilization.poweredOnDevicePercentage | number:'1.0-1' }} %
+              <small class="resources-tile-ratio">{{ utilization.poweredOnDeviceCount }} / {{ utilization.deviceCount }}</small>
+            </span>
+            <span class="resources-tile-label"><s5l>management.resources.utilization.poweredOn</s5l></span>
+          </div>
+          <ng-container *ngTemplateOutlet="trendCurve; context: { trend: poweredOnTrend, format: formatPercentPoint, testid: 'poweredOn' }"></ng-container>
+        </div>
+        <div class="resources-tile">
+          <div class="resources-tile-text">
+            <span class="resources-tile-value">{{ formatDuration(utilization.averagePoweredOnMinutesPerDay) }}</span>
+            <span class="resources-tile-label"><s5l>management.resources.utilization.dailyTime</s5l></span>
+          </div>
+          <ng-container *ngTemplateOutlet="trendCurve; context: { trend: dailyTimeTrend, format: formatDurationPoint, testid: 'dailyTime' }"></ng-container>
+        </div>
+      </div>
+    </ng-container>
+  </section>
+
+  <!-- Daily trend of a utilization tile; each day shows its value on hover -->
+  <ng-template #trendCurve let-trend="trend" let-format="format" let-testid="testid">
+    <svg *ngIf="trend" class="resources-trend"
+         [attr.viewBox]="'0 0 ' + trendWidth + ' ' + trendHeight"
+         [attr.width]="trendWidth" [attr.height]="trendHeight"
+         role="img" [attr.aria-label]="'management.resources.utilization.trend' | translate"
+         [attr.data-testid]="'resources-trend-' + testid">
+      <path class="resources-trend-line" [attr.d]="trend.path"></path>
+      <g *ngFor="let point of trend.points" class="resources-trend-point">
+        <circle class="resources-trend-dot" [attr.cx]="point.x" [attr.cy]="point.y" r="3"></circle>
+        <rect class="resources-trend-hit"
+              [attr.x]="point.x - 6" y="0" width="12" [attr.height]="trendHeight">
+          <title>{{ format(point) }}</title>
+        </rect>
+      </g>
+    </svg>
+  </ng-template>
+
+  <ng-container *ngIf="canManagePolicy">
+    <!-- Enrolled devices -->
+    <section class="resources-devices" data-testid="resources-devices">
+      <h3>
+        <s5l>management.resources.devices.title</s5l>
+        <strong class="badge resources-count" *ngIf="devices.data.length > 0">{{ devices.data.length }}</strong>
+      </h3>
+      <div class="resources-empty resources-loading" *ngIf="devicesLoading">
+        <ode-spinner-cube class="resources-spinner" [waitingFor]="devicesSpinner"></ode-spinner-cube>
+        <s5l>management.resources.loading</s5l>
+      </div>
+      <div class="resources-empty" *ngIf="noDevices">
+        <s5l>management.resources.devices.empty</s5l>
+      </div>
+
+      <table mat-table [dataSource]="devices" class="resources-table" [hidden]="devices.data.length === 0">
+        <ng-container matColumnDef="serialNumber">
+          <th mat-header-cell *matHeaderCellDef><s5l>management.resources.devices.serialNumber</s5l></th>
+          <td mat-cell *matCellDef="let device">{{ device.serialNumber || '-' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="model">
+          <th mat-header-cell *matHeaderCellDef><s5l>management.resources.devices.model</s5l></th>
+          <td mat-cell *matCellDef="let device">{{ device.model || '-' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef><s5l>management.resources.devices.status</s5l></th>
+          <td mat-cell *matCellDef="let device">{{ device.status ? (statusLabel(device.status) | translate) : '-' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="attribution">
+          <th mat-header-cell *matHeaderCellDef><s5l>management.resources.devices.attribution</s5l></th>
+          <!-- Devices are shared by the structure (mobile classrooms) until per-user assignment exists -->
+          <td mat-cell *matCellDef="let device"><s5l>management.resources.devices.attribution.structure</s5l></td>
+        </ng-container>
+        <ng-container matColumnDef="quietHours">
+          <th mat-header-cell *matHeaderCellDef><s5l>management.resources.devices.quiethours</s5l></th>
+          <td mat-cell *matCellDef="let device">
+            <ng-container *ngIf="deviceQuietHours(device) as quietHours; else noQuietHoursLabel">{{ quietHours.translatable ? (quietHours.label | translate) : quietHours.label }}</ng-container>
+            <ng-template #noQuietHoursLabel>-</ng-template>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef class="resources-actions-cell"></th>
+          <td mat-cell *matCellDef="let device" class="resources-actions-cell">
+            <button type="button"
+                    class="resources-actions-button"
+                    [matMenuTriggerFor]="deviceMenu"
+                    [matMenuTriggerData]="{ device: device }"
+                    [attr.aria-label]="'management.resources.devices.actions' | translate"
+                    [attr.data-testid]="'resources-device-actions-' + device.deviceId">
+              <i class="fa fa-ellipsis-h" aria-hidden="true"></i>
+            </button>
+          </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="columns"></tr>
+        <tr mat-row *matRowDef="let device; columns: columns" [attr.data-testid]="'resources-device-' + device.deviceId"></tr>
+      </table>
+
+      <mat-menu #deviceMenu="matMenu" xPosition="before" class="resources-menu">
+        <ng-template matMenuContent let-device="device">
+          <button mat-menu-item type="button" [disabled]="!deviceAssignmentAvailable">
+            <s5l>management.resources.devices.assign</s5l>
+          </button>
+          <button mat-menu-item type="button"
+                  [disabled]="!canOpenQuietHoursAssignment"
+                  (click)="openQuietHoursAssignment(device)"
+                  [attr.data-testid]="'resources-device-quiethours-' + device.deviceId">
+            <s5l>management.resources.devices.quiethours.assign</s5l>
+          </button>
+        </ng-template>
+      </mat-menu>
+
+      <!-- mat-paginator forces display:block, so [hidden] goes on a wrapper -->
+      <div [hidden]="devices.data.length <= pageSize">
+        <mat-paginator [pageSize]="pageSize" [hidePageSize]="true"></mat-paginator>
+      </div>
+    </section>
+
+    <!-- Quiet hours of the devices -->
+    <section class="resources-quiethours" *ngIf="hasDevices" data-testid="resources-quiethours">
+      <label class="resources-quiethours-toggle">
+        <input type="checkbox"
+               [checked]="quietHoursEnabled"
+               [disabled]="scheduleLoading"
+               (click)="onQuietHoursToggle($event)"
+               data-testid="resources-quiethours-checkbox"/>
+        <b><s5l>management.resources.quiethours.title</s5l></b>
+      </label>
+      <p><s5l>management.resources.quiethours.paragraph</s5l></p>
+      <p class="resources-warning" *ngIf="quietHoursEnabled && customSchedule">
+        <s5l>management.resources.quiethours.custom</s5l>
+      </p>
+
+      <!-- Schedules assignable to the devices, once enabled on the structure -->
+      <ng-container *ngIf="canOpenQuietHoursAssignment">
+        <div class="resources-quiethours-header">
+          <h4><s5l>management.resources.quiethours.schedules</s5l></h4>
+          <button type="button"
+                  [disabled]="orgUnitsLoading"
+                  (click)="openScheduleCreation()"
+                  data-testid="resources-quiethours-create">
+            <s5l>management.resources.quiethours.create</s5l>
+          </button>
+        </div>
+        <table mat-table [dataSource]="schedules" class="resources-table" data-testid="resources-schedules">
+          <ng-container matColumnDef="name">
+            <td mat-cell *matCellDef="let schedule">
+              <b>{{ schedule.translatable ? (schedule.name | translate) : schedule.name }}</b>
+              <div class="resources-schedule-description" *ngIf="schedule.description; else scheduleIntervals">
+                {{ schedule.description | translate }}
+              </div>
+              <ng-template #scheduleIntervals>
+                <div class="resources-schedule-description" *ngIf="schedule.schedule; else unreadableSchedule">
+                  {{ schedule.summary }}
+                </div>
+              </ng-template>
+              <ng-template #unreadableSchedule>
+                <div class="resources-schedule-description"><s5l>management.resources.quiethours.schedules.unreadable</s5l></div>
+              </ng-template>
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="devices">
+            <td mat-cell *matCellDef="let schedule" class="resources-schedule-devices">
+              <ng-container [ngSwitch]="deviceCount(schedule)">
+                <s5l *ngSwitchCase="0">management.resources.quiethours.schedules.devices.none</s5l>
+                <s5l *ngSwitchCase="1">management.resources.quiethours.schedules.devices.one</s5l>
+                <ng-container *ngSwitchDefault>
+                  {{ 'management.resources.quiethours.schedules.devices.many' | translate:{ count: deviceCount(schedule) } }}
+                </ng-container>
+              </ng-container>
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="actions">
+            <td mat-cell *matCellDef="let schedule" class="resources-actions-cell">
+              <i *ngIf="schedule.locked; else scheduleActions"
+                 class="fa fa-lock resources-schedule-locked"
+                 [title]="'management.resources.quiethours.locked' | translate"
+                 [attr.aria-label]="'management.resources.quiethours.locked' | translate"></i>
+              <ng-template #scheduleActions>
+                <button type="button"
+                        class="resources-actions-button"
+                        [matMenuTriggerFor]="scheduleMenu"
+                        [matMenuTriggerData]="{ schedule: schedule }"
+                        [attr.aria-label]="'management.resources.quiethours.schedules.actions' | translate"
+                        [attr.data-testid]="'resources-schedule-actions-' + schedule.id">
+                  <i class="fa fa-ellipsis-h" aria-hidden="true"></i>
+                </button>
+              </ng-template>
+            </td>
+          </ng-container>
+          <tr mat-row *matRowDef="let schedule; columns: scheduleColumns" [attr.data-testid]="'resources-schedule-' + schedule.id"></tr>
+        </table>
+
+        <mat-menu #scheduleMenu="matMenu" xPosition="before" class="resources-menu">
+          <ng-template matMenuContent let-schedule="schedule">
+            <button mat-menu-item type="button"
+                    [disabled]="!schedule.schedule"
+                    (click)="openScheduleEdition(schedule)"
+                    [attr.data-testid]="'resources-schedule-edit-' + schedule.id">
+              <s5l>management.resources.quiethours.schedules.edit</s5l>
+            </button>
+            <!-- Google refuses to delete an org unit still holding devices -->
+            <button mat-menu-item type="button"
+                    [disabled]="deviceCount(schedule) > 0"
+                    [title]="deviceCount(schedule) > 0 ? ('management.resources.quiethours.delete.used' | translate) : ''"
+                    (click)="askScheduleDeletion(schedule)"
+                    [attr.data-testid]="'resources-schedule-delete-' + schedule.id">
+              <s5l>management.resources.quiethours.schedules.delete</s5l>
+            </button>
+          </ng-template>
+        </mat-menu>
+      </ng-container>
+    </section>
+  </ng-container>
+</div>
+
+<ode-lightbox-confirm
+  lightboxTitle="management.resources.quiethours.confirm.title"
+  [show]="showConfirm"
+  (onCancel)="showConfirm = false"
+  (onConfirm)="save()">
+  <p><b>{{ confirmText | translate }}</b></p>
+</ode-lightbox-confirm>
+
+<ode-lightbox-confirm
+  lightboxTitle="management.resources.quiethours.assign.title"
+  confirmText="management.resources.quiethours.assign.confirm"
+  [show]="!!assignedDevice"
+  [disableConfirm]="!canAssignQuietHours"
+  (onCancel)="closeQuietHoursAssignment()"
+  (onConfirm)="assignQuietHours()">
+  <ng-container *ngIf="assignedDevice">
+    <p>
+      {{ 'management.resources.quiethours.assign.device' | translate:{
+        serialNumber: assignedDevice.serialNumber || '-',
+        model: assignedDevice.model || '-' } }}
+    </p>
+    <div class="resources-assign-choices" role="radiogroup">
+      <label class="resources-assign-choice" *ngFor="let schedule of schedules">
+        <input type="radio" name="resources-assign-schedule"
+               [value]="schedule.id" [(ngModel)]="assignedScheduleId" [disabled]="assigning"/>
+        {{ schedule.translatable ? (schedule.name | translate) : schedule.name }}
+      </label>
+    </div>
+  </ng-container>
+</ode-lightbox-confirm>
+
+<ode-lightbox-confirm
+  lightboxTitle="management.resources.quiethours.delete.confirm.title"
+  [show]="!!deletedSchedule"
+  (onCancel)="deletedSchedule = null"
+  (onConfirm)="deleteSchedule()">
+  <p><b>{{ 'management.resources.quiethours.delete.confirm.content' | translate:{ name: deleteConfirmText } }}</b></p>
+</ode-lightbox-confirm>
+
+<ode-quiet-hours-editor
+  *ngIf="editedSchedule"
+  [name]="editedSchedule.name"
+  [schedule]="editedSchedule.schedule"
+  [editing]="!!editedSchedule.id"
+  [usedNames]="usedScheduleNames"
+  [saving]="scheduleSaving"
+  (save)="saveSchedule($event)"
+  (cancel)="closeScheduleEditor()"></ode-quiet-hours-editor>

@@ -9,6 +9,7 @@ import { StructureModel } from '../../core/store/models/structure.model';
 import { CalendarService } from '../calendar/calendar.service';
 import { ImportEDTReportsService } from '../import-edt/import-edt-reports.service';
 import { RenewalCodeService } from '../renewal-code/renewal-code.service';
+import { CHROME_POLICY_RIGHT, CHROME_REPORTING_RIGHT } from '../resources/resources.service';
 import { SubjectsService } from '../subjects/subjects.service';
 import { ZimbraService } from '../zimbra/zimbra.service';
 
@@ -33,6 +34,7 @@ export class ManagementRootComponent extends OdeComponent implements OnInit, OnD
         { label: "management.structure.notification.schedules.tab", view: "notification-schedules", active: "notification-schedules", testId: "management-tabs-notification-schedules-button" },
         { label: "management.renewal.code.tab", view: "renewal-code", active: "renewal-code", testId: "management-tabs-renewal-code-button" },
         { label: "management.aaf.users.tab", view: "aaf-users", active: "aaf-users", testId: "management-tabs-aaf-users-button" },
+        { label: "management.resources.tab", view: "resources", active: "resources", testId: "management-tabs-resources-button" },
     ];
 
     private structure: StructureModel;
@@ -64,6 +66,7 @@ export class ManagementRootComponent extends OdeComponent implements OnInit, OnD
         this.tabEnable("gar", false);
         // ADMC only: tabEnable removes a tab without right for any non-ADMC user
         this.tabEnable("aaf-users", false);
+        this.resourcesTabEnable();
         this.changeDetector.markForCheck();
         // Watch selected structure
         this.subscriptions.add(routing.observe(this.route, 'data').subscribe((data: Data) => {
@@ -142,6 +145,12 @@ export class ManagementRootComponent extends OdeComponent implements OnInit, OnD
             this.displayRenewalCode = !!conf.displayRenewalCode;
             this.tabEnable("renewal-code", this.displayRenewalCode);
         });
+    }
+
+    async resourcesTabEnable(): Promise<void> {
+        /* Remove resources tab if the user can reach none of the Chromebook endpoints */
+        const session: Session = await SessionModel.getSession();
+        this.tabEnable("resources", session.hasRight(CHROME_POLICY_RIGHT) || session.hasRight(CHROME_REPORTING_RIGHT));
     }
 
     onError(error: Error) {

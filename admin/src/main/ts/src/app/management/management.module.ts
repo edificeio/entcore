@@ -2,6 +2,8 @@ import {CommonModule} from '@angular/common';
 import {FormsModule} from '@angular/forms';
 import {RouterModule} from '@angular/router';
 import {NgModule} from '@angular/core';
+import {MatMenuModule} from '@angular/material/menu';
+import {MatSelectModule} from '@angular/material/select';
 import {MatPaginatorModule, MatPaginatorIntl} from '@angular/material/paginator';
 import {MatSortModule} from '@angular/material/sort';
 import {MatTableModule} from '@angular/material/table';
@@ -50,6 +52,8 @@ import { SharedModule } from '../_shared/shared.module';
 import { ConfigResolver } from '../core/resolvers/config.resolver';
 import { RenewalCodeComponent } from './renewal-code/renewal-code.component';
 import { AafUsersComponent } from './aaf-users/aaf-users.component';
+import { ResourcesComponent } from './resources/resources.component';
+import { QuietHoursEditorComponent } from './resources/quiet-hours-editor/quiet-hours-editor.component';
 import {CommunicationRulesService} from "../communication/communication-rules.service";
 
 @NgModule({
@@ -60,6 +64,8 @@ import {CommunicationRulesService} from "../communication/communication-rules.se
         NgxOdeSijilModule.forChild(),
         RouterModule.forChild(routes),
         MatPaginatorModule,
+        MatMenuModule,
+        MatSelectModule,
         MatDialogModule,
         MatSortModule,
         MatTableModule,
@@ -106,6 +112,8 @@ import {CommunicationRulesService} from "../communication/communication-rules.se
         StructureUserPositionComponent,
         RenewalCodeComponent,
         AafUsersComponent,
+        ResourcesComponent,
+        QuietHoursEditorComponent,
     ],
     exports: [
         RouterModule

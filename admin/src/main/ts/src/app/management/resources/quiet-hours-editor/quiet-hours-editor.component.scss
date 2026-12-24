@@ -1,0 +1,224 @@
+@import "../../../../assets/variables";
+
+.quiethours-editor {
+  width: 600px;
+  max-width: 100%;
+
+  // The lightbox already pads its content (24px); the title shares the top line with its close icon
+  h2 {
+    margin: 0 0 20px;
+    padding-right: 40px;
+    line-height: 20px;
+  }
+}
+
+.quiethours-editor-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: bold;
+
+  & + & {
+    margin-top: 16px;
+  }
+
+  input {
+    font-weight: normal;
+  }
+}
+
+.quiethours-editor-template {
+  display: block;
+  width: 100%;
+
+  // Same look as the native selects: their font, centered text and chevron, not Material's arrow.
+  // The field sits in a bold label, and Material sets its own font and trigger height.
+  ::ng-deep .mat-select-trigger {
+    display: flex;
+    align-items: center;
+    height: 100%;
+  }
+
+  ::ng-deep .mat-select-value {
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: normal;
+    line-height: normal;
+    color: $grey-dark;
+  }
+
+  ::ng-deep .mat-select-arrow-wrapper {
+    display: none;
+  }
+}
+
+// The options render in an overlay outside the component: name on top, description below.
+// Doubled panel class to outweigh Material's fixed 3em option height, loaded after this stylesheet.
+::ng-deep .quiethours-template-panel.mat-select-panel .mat-option {
+  height: auto;
+  padding: 8px 16px;
+  line-height: 1.4;
+  white-space: normal;
+
+  .mat-option-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .quiethours-template-name {
+    color: rgba(0, 0, 0, 0.87);
+  }
+
+  .quiethours-template-description {
+    font-size: 0.85em;
+    color: $grey-graphite;
+  }
+
+  &.mat-selected .quiethours-template-name {
+    color: $accent;
+    font-weight: bold;
+  }
+}
+
+.quiethours-editor-table {
+  width: 100%;
+  // The admin fixes every table's layout, giving each column the same width and clipping the selects
+  table-layout: auto;
+  margin-top: 20px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  border-collapse: separate;
+  border-spacing: 0;
+
+  th {
+    padding: 12px 16px;
+    text-align: left;
+    font-weight: normal;
+    color: $grey-graphite;
+    border-bottom: 1px solid #ddd;
+  }
+
+  td {
+    overflow: visible;
+    padding: 10px 16px;
+    border-bottom: 1px solid #ddd;
+    white-space: nowrap;
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+
+  tr.invalid td {
+    background: rgba($accent, 0.08);
+  }
+
+}
+
+.quiethours-editor-time {
+  display: flex;
+  gap: 8px;
+}
+
+// Native selects redrawn in the console's style: light border, orange focus, its own chevron
+.quiethours-editor-select {
+  flex: none;
+  appearance: none;
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  height: 36px;
+  margin: 0;
+  padding: 0 32px 0 12px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  background: white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='%235b6472' d='M2 4l4 4 4-4z'/%3E%3C/svg%3E") no-repeat right 10px center / 12px;
+  color: $grey-dark;
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+
+  &:hover:not(:disabled) {
+    border-color: $grey-dark;
+  }
+
+  &:focus {
+    outline: none;
+    border-color: $accent;
+    box-shadow: 0 0 0 2px rgba($accent, 0.25);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.quiethours-editor-day {
+  width: 120px;
+}
+
+.quiethours-editor-hour {
+  width: 86px;
+}
+
+.quiethours-editor-remove {
+  width: 40px;
+  text-align: right;
+
+  button {
+    background: none;
+    border: none;
+    box-shadow: none;
+    padding: 4px 8px;
+    line-height: 0;
+    color: rgba(0, 0, 0, 0.87);
+
+    &:hover:not(:disabled) {
+      background: none;
+      color: $accent;
+    }
+  }
+}
+
+.quiethours-editor-cross {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.quiethours-editor-add {
+  margin-top: 8px;
+  padding: 4px 0;
+  background: none;
+  border: none;
+  box-shadow: none;
+  color: $accent;
+
+  // The admin's button hover would turn it white on orange
+  &:hover:not(:disabled) {
+    background: none;
+    border: none;
+    color: $accent;
+    text-decoration: underline;
+  }
+}
+
+.quiethours-editor-error {
+  color: #ff8d2e;
+  margin: 8px 0 0;
+}
+
+.quiethours-editor-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+
+  button {
+    margin: 0;
+  }
+}
