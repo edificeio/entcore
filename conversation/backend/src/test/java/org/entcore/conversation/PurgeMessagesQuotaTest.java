@@ -32,6 +32,7 @@ import org.entcore.common.utils.Config;
 import org.entcore.conversation.service.ConversationService;
 import org.entcore.conversation.service.impl.SqlConversationService;
 import org.entcore.test.TestHelper;
+import org.junit.Before;
 import org.junit.BeforeClass;
 import org.junit.ClassRule;
 import org.junit.Test;
@@ -85,6 +86,14 @@ public class PurgeMessagesQuotaTest {
         });
     }
 
+    @Before
+    public void cleanTables(TestContext context) {
+        Config.getInstance().setConfig(new JsonObject());
+        released.clear();
+        raw("TRUNCATE conversation.messages, conversation.usermessages_v2, conversation.folders CASCADE")
+            .onComplete(context.asyncAssertSuccess());
+    }
+
     private Future<JsonArray> raw(String query) {
         final Promise<JsonArray> promise = Promise.promise();
         Sql.getInstance().raw(query, result -> {
@@ -129,5 +138,66 @@ public class PurgeMessagesQuotaTest {
                 async.complete();
             })
             .onFailure(context::fail);
+    }
+
+    private static final String USER = "00000000-0000-0000-0003-000000000001";
+    private static final String OLD = "00000000-0000-0000-0004-000000000001";
+    private static final String PROTECTED = "00000000-0000-0000-0004-000000000002";
+
+    /** One message of 1970, held by one user. */
+    private Future<JsonArray> insertOldMessage(String id, String subject) {
+        return raw("INSERT INTO conversation.messages (id, body, \"from\", \"to\", state, date, subject) VALUES "
+                + "('" + id + "', 'b', 'x', '[]', 'SENT', 0, '" + subject + "')")
+            .compose(v -> raw("INSERT INTO conversation.usermessages_v2 (user_id, message_id, total_quota, msg_state, msg_date) VALUES "
+                + "('" + USER + "', '" + id + "', 100, 'SENT', 0)"));
+    }
+
+    @Test
+    public void purgeShouldOnlyProtectTheExactSubject(TestContext context) {
+        insertOldMessage(OLD, "Message de persdir bis")
+            .compose(v -> insertOldMessage(PROTECTED, "Message de persdir"))
+            .compose(v -> conversationService.purgeMessages())
+            .compose(v -> raw("SELECT um.message_id::text, um.msg_date > 0 AND m.date > 0 FROM conversation.usermessages_v2 um "
+                + "JOIN conversation.messages m ON m.id = um.message_id::text"))
+            .onComplete(context.asyncAssertSuccess(kept ->
+                context.assertEquals(new JsonArray().add(new JsonArray().add(PROTECTED).add(true)), kept,
+                    "Only the message with the exact protected subject must stay, its date refreshed on both tables")));
+    }
+
+    @Test
+    public void purgeShouldNotRunWhenTheProtectedSubjectCannotBeSearched(TestContext context) {
+        // Only stop words : the full text search finds nothing, the message would lose its protection.
+        Config.getInstance().setConfig(new JsonObject().put("purge-messages", new JsonObject().put("protected-subject", "le de la")));
+        insertOldMessage(PROTECTED, "le de la")
+            .compose(v -> conversationService.purgeMessages().transform(purge -> Future.succeededFuture(purge.failed())))
+            .compose(failed -> raw("SELECT count(*) FROM conversation.usermessages_v2").map(rows -> {
+                context.assertTrue(failed, "The purge must fail rather than drop the protection");
+                return rows;
+            }))
+            .onComplete(context.asyncAssertSuccess(rows -> context.assertEquals(1L, rows.getJsonArray(0).getLong(0))));
+    }
+
+    @Test
+    public void timeoutShouldNotDeleteWithoutGivingTheStorageBack(TestContext context) {
+        Config.getInstance().setConfig(new JsonObject().put("purge-messages", new JsonObject().put("query-timeout", 1000)));
+        final Promise<Void> pause = Promise.promise();
+        insertOldMessage(OLD, "s")
+            .compose(v -> raw("CREATE FUNCTION conversation.slowDelete() RETURNS TRIGGER AS $$ BEGIN "
+                + "PERFORM pg_sleep(2); RETURN OLD; END $$ LANGUAGE plpgsql"))
+            .compose(v -> raw("CREATE TRIGGER slowDelete_trigger BEFORE DELETE ON conversation.usermessages_v2 "
+                + "FOR EACH ROW EXECUTE PROCEDURE conversation.slowDelete()"))
+            .compose(v -> conversationService.purgeMessages().transform(purge -> Future.succeededFuture(purge.failed())))
+            .compose(failed -> {
+                context.assertTrue(failed, "The batch outlasts the timeout");
+                // Long enough for a statement left running in the database to end.
+                test.vertx().setTimer(2500, t -> pause.complete());
+                return pause.future();
+            })
+            .compose(v -> raw("DROP TRIGGER slowDelete_trigger ON conversation.usermessages_v2"))
+            .compose(v -> raw("SELECT count(*) FROM conversation.usermessages_v2"))
+            .onComplete(context.asyncAssertSuccess(rows -> {
+                context.assertTrue(released.isEmpty());
+                context.assertEquals(1L, rows.getJsonArray(0).getLong(0), "No storage given back, so the message must still be there");
+            }));
     }
 }

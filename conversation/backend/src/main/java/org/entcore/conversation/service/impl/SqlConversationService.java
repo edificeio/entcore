@@ -52,6 +52,7 @@ import org.entcore.conversation.service.ConversationService;
 import org.entcore.conversation.util.FolderUtil;
 import org.entcore.conversation.util.MessageUtil;
 import org.entcore.conversation.util.QuotaUtil;
+import org.entcore.conversation.util.SqlUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -996,7 +997,8 @@ public class SqlConversationService implements ConversationService{
 		builder.prepared(getTotalQuota, values2);
 		builder.prepared(deleteUserMessages, values3);
 
-		sql.transaction(builder.build(), SqlResult.validResultsHandler(result));
+		// The quota is given back from this result: a large deletion must not outlast the wait.
+		sql.transaction(builder.build(), new DeliveryOptions().setSendTimeout(sendTimeout), SqlResult.validResultsHandler(result));
 	}
 
 	@Override
@@ -1807,7 +1809,8 @@ public class SqlConversationService implements ConversationService{
 
 		/* Perform the transaction */
 
-		sql.transaction(builder.build(), SqlResult.validResultsHandler(result));
+		// The quota is given back from this result: a large deletion must not outlast the wait.
+		sql.transaction(builder.build(), new DeliveryOptions().setSendTimeout(sendTimeout), SqlResult.validResultsHandler(result));
 
 	}
 
@@ -2338,31 +2341,32 @@ public class SqlConversationService implements ConversationService{
 
 	/**
 	 * Repousse à maintenant la date des messages de supervision dont l'objet correspond, afin de les soustraire à la purge des anciens messages.
+	 * Aucun index ne porte sur l'objet : la recherche passe par l'index plein texte, qui le contient, puis compare l'objet exact.
 	 */
 	private Future<Void> refreshProtectedMessages(final String protectedSubject, final int timeout) {
-		final String update = "UPDATE " + messageTable + " SET date = (EXTRACT(EPOCH FROM NOW())::bigint) * 1000 WHERE subject = ?;";
 		// The purge filters on usermessages_v2.msg_date: the links must be refreshed too, or the protection is lost.
-		final String updateLinks = "UPDATE " + userMessageTable + " um SET msg_date = (EXTRACT(EPOCH FROM NOW())::bigint) * 1000 " +
-				"FROM " + messageTable + " m WHERE m.subject = ? AND um.message_id = m.id::UUID";
-		final SqlStatementsBuilder builder = new SqlStatementsBuilder()
-				.prepared(update, new JsonArray().add(protectedSubject))
-				.prepared(updateLinks, new JsonArray().add(protectedSubject));
-		final DeliveryOptions deliveryOptions = new DeliveryOptions();
-		deliveryOptions.setSendTimeout(timeout);
-		final Promise<Void> promise = Promise.promise();
-		sql.transaction(builder.build(), deliveryOptions, result -> {
-			if ("ok".equals(result.body().getString(STATUS_FIELD))) {
-				final JsonArray results = result.body().getJsonArray("results", new JsonArray());
-				final int rows = results.isEmpty() ? 0 : results.getJsonObject(0).getInteger("rows", 0);
-				log.info("Refreshed date of " + rows + " protected supervision message(s)");
-				promise.complete();
-			} else {
-				final String error = result.body().getString("message", "Unknown error");
-				log.error("Failed refreshing protected supervision messages: " + error);
-				promise.fail(error);
-			}
-		});
-		return promise.future();
+		final String query =
+			"WITH protected AS (" +
+				"UPDATE " + messageTable + " SET date = (EXTRACT(EPOCH FROM NOW())::bigint) * 1000 " +
+				"WHERE subject = ? AND text_searchable @@ plainto_tsquery('fr', ?) " +
+				"RETURNING id" +
+			"), links AS (" +
+				"UPDATE " + userMessageTable + " um SET msg_date = (EXTRACT(EPOCH FROM NOW())::bigint) * 1000 " +
+				"FROM protected p WHERE um.message_id = p.id::UUID" +
+			") " +
+			"SELECT count(*), numnode(plainto_tsquery('fr', ?)) FROM protected;";
+		final JsonArray values = new JsonArray().add(protectedSubject).add(protectedSubject).add(protectedSubject);
+		return SqlUtil.preparedWithTimeout(sql, query, values, timeout)
+			.<Void>compose(result -> {
+				final JsonArray row = result.getJsonArray("results").getJsonArray(0);
+				// An empty full text query (only stop words) matches nothing, whether or not there are messages to protect.
+				if (row.getLong(1) == 0) {
+					return Future.failedFuture("no searchable word in protected-subject: " + protectedSubject);
+				}
+				log.info("Refreshed date of " + row.getLong(0) + " protected supervision message(s)");
+				return Future.succeededFuture();
+			})
+			.onFailure(err -> log.error("Failed refreshing protected supervision messages: " + err.getMessage()));
 	}
 
 	private Future<Void> purgeMessagesBatch(final String query, final int batchSize, final int timeout, final int maxBatches, final int batchNumber, final int totalDeleted) {
@@ -2371,35 +2375,24 @@ public class SqlConversationService implements ConversationService{
 			return Future.succeededFuture();
 		}
 
-		DeliveryOptions deliveryOptions = new DeliveryOptions();
-		deliveryOptions.setSendTimeout(timeout);
-
-		Promise<Void> promise = Promise.promise();
-		sql.prepared(query, new JsonArray().add(batchSize), deliveryOptions, result -> {
-			if ("ok".equals(result.body().getString(STATUS_FIELD))) {
-				final JsonArray perUser = result.body().getJsonArray("results", new JsonArray());
+		// A batch cancelled by the timeout is rolled back : no row is deleted without its quota being given back.
+		return SqlUtil.preparedWithTimeout(sql, query, new JsonArray().add(batchSize), timeout)
+			.onFailure(err -> log.error("An error occurred purging old messages (batch " + batchNumber + "): " + err.getMessage()))
+			.compose(result -> {
+				final JsonArray perUser = result.getJsonArray("results", new JsonArray());
 				int deleted = 0;
 				for (Object row : perUser) {
 					deleted += ((JsonArray) row).getLong(2).intValue();
 				}
 				if (deleted == 0) {
 					log.info("Old messages purge completed, total deleted: " + totalDeleted + " usermessages");
-					promise.complete();
-				} else {
-					log.info("Old messages purge batch " + batchNumber + " deleted " + deleted + " usermessages");
-					final int deletedInBatch = deleted;
-					releasePurgedQuota(perUser)
-						.compose(v -> purgeMessagesBatch(query, batchSize, timeout, maxBatches, batchNumber + 1, totalDeleted + deletedInBatch))
-						.onComplete(promise);
+					return Future.succeededFuture();
 				}
-			} else {
-				String error = result.body().getString("message", "Unknown error");
-				log.error("An error occurred purging old messages (batch " + batchNumber + "): " + error);
-				promise.fail(error);
-			}
-		});
-
-		return promise.future();
+				log.info("Old messages purge batch " + batchNumber + " deleted " + deleted + " usermessages");
+				final int deletedInBatch = deleted;
+				return releasePurgedQuota(perUser)
+					.compose(v -> purgeMessagesBatch(query, batchSize, timeout, maxBatches, batchNumber + 1, totalDeleted + deletedInBatch));
+			});
 	}
 
 	/**

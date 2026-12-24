@@ -19,9 +19,9 @@
 
 package org.entcore.conversation.service.impl;
 
-import io.vertx.core.eventbus.DeliveryOptions;
 import org.entcore.common.sql.Sql;
 import org.entcore.common.storage.Storage;
+import org.entcore.conversation.util.SqlUtil;
 import io.vertx.core.Handler;
 import io.vertx.core.Vertx;
 import io.vertx.core.json.JsonArray;
@@ -34,7 +34,6 @@ import java.io.FileNotFoundException;
 import java.nio.file.NoSuchFileException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicInteger;
 
 public class DeleteOrphan implements Handler<Long> {
 
@@ -51,12 +50,25 @@ public class DeleteOrphan implements Handler<Long> {
 		"AND NOT EXISTS (SELECT 1 FROM conversation.usermessagesattachments uma WHERE uma.attachment_id = a.id) " +
 		"LIMIT ?;";
 
-	private static final String DELETE_ORPHAN_MESSAGE =
-		"DELETE FROM conversation.messages WHERE id IN " +
-		"(SELECT id FROM conversation.messages m " +
-		"WHERE m.orphan = TRUE " +
-		"AND NOT EXISTS (SELECT 1 FROM conversation.usermessages_v2 um WHERE um.message_id = m.id::UUID) " +
-		"LIMIT ?);";
+	/**
+	 * Replies go before their parent : deleting the parent first makes the foreign key (ON DELETE SET NULL) rewrite
+	 * each orphan reply, full text and indexes included, although it is about to be deleted too.
+	 * OFFSET 0 forces the replies to be searched by parent_id : right after a purge the statistics still count no
+	 * orphan, and PostgreSQL would read every orphan message for each candidate.
+	 */
+	static final String DELETE_ORPHAN_MESSAGE =
+		"WITH deleted AS (" +
+			"DELETE FROM conversation.messages WHERE id IN " +
+			"(SELECT id FROM conversation.messages m " +
+			"WHERE m.orphan = TRUE " +
+			"AND NOT EXISTS (SELECT 1 FROM conversation.usermessages_v2 um WHERE um.message_id = m.id::UUID) " +
+			"AND NOT EXISTS (SELECT 1 FROM (SELECT r.orphan FROM conversation.messages r WHERE r.parent_id = m.id OFFSET 0) replies WHERE replies.orphan) " +
+			"LIMIT ?) " +
+			"RETURNING id" +
+		"), originals AS (" +
+			"DELETE FROM conversation.originalmessages om USING deleted d WHERE om.message_id = d.id" +
+		") " +
+		"SELECT id FROM deleted;";
 
 	private static final String DELETE_ORPHAN_THREAD =
 		"WITH to_delete AS " +
@@ -73,6 +85,12 @@ public class DeleteOrphan implements Handler<Long> {
 
 	private static final String DELETE_ORPHAN_ATTACHMENT_BATCH =
 		"DELETE FROM conversation.attachments WHERE id = ANY(?::text[]);";
+
+	private static final String COUNT_REMAINING_ORPHANS =
+		"SELECT " +
+		"(SELECT COUNT(*) FROM (SELECT 1 FROM conversation.messages WHERE orphan = TRUE LIMIT 100000) m), " +
+		"(SELECT COUNT(*) FROM (SELECT 1 FROM conversation.threads WHERE orphan = TRUE LIMIT 100000) t), " +
+		"(SELECT COUNT(*) FROM (SELECT 1 FROM conversation.attachments WHERE orphan = TRUE LIMIT 100000) a);";
 
 	private final long sqlTimeout;
 	private final int batchSize;
@@ -117,25 +135,22 @@ public class DeleteOrphan implements Handler<Long> {
 	}
 
 	private Future<Void> unflagRelinkedThreads() {
-		final Sql sql = Sql.getInstance();
-		Promise<Void> promise = Promise.promise();
-		sql.prepared(UNFLAG_RELINKED_THREADS, new JsonArray(),
-			new DeliveryOptions().setSendTimeout(sqlTimeout),
-			result -> {
-				if (STATUS_OK.equals(result.body().getString(STATUS_FIELD))) {
-					int unflagged = result.body().getInteger("rows", 0);
-					if (unflagged > 0) {
-						log.info("Unflagged " + unflagged + " orphan threads linked again to a user");
-					}
-				} else {
-					// Not blocking : the deletion re-checks the links anyway
-					log.error("Failed to unflag orphan threads linked again to a user: " + result.body().getString(MESSAGE_FIELD, UNKNOWN_ERROR));
+		return SqlUtil.preparedWithTimeout(Sql.getInstance(), UNFLAG_RELINKED_THREADS, new JsonArray(), sqlTimeout)
+			.<Void>map(result -> {
+				int unflagged = result.getInteger("rows", 0);
+				if (unflagged > 0) {
+					log.info("Unflagged " + unflagged + " orphan threads linked again to a user");
 				}
-				promise.complete();
+				return null;
+			})
+			.recover(err -> {
+				// Not blocking : the deletion re-checks the links anyway
+				log.error("Failed to unflag orphan threads linked again to a user: " + err.getMessage());
+				return Future.succeededFuture();
 			});
-		return promise.future();
 	}
 
+	/** A failed batch ends the deletion of this type of entity until the next run : a new batch would run the same search. */
 	private Future<Void> deleteInBatchesSequential(String query, String entityType, int batchNumber, int totalDeleted) {
 		if (batchNumber >= maxBatches) {
 			if (totalDeleted > 0) {
@@ -144,37 +159,20 @@ public class DeleteOrphan implements Handler<Long> {
 			return Future.succeededFuture();
 		}
 
-		final Sql sql = Sql.getInstance();
-		Promise<Void> promise = Promise.promise();
-
-		sql.prepared(query, new JsonArray().add(batchSize),
-			new DeliveryOptions().setSendTimeout(sqlTimeout),
-			result -> {
-				if (STATUS_OK.equals(result.body().getString(STATUS_FIELD))) {
-					int deletedCount = result.body().getInteger("rows", 0);
-					if (deletedCount > 0) {
-						log.info("Batch " + batchNumber + " deleted " + deletedCount + " orphan " + entityType);
-					}
-
-					// Stop if no more orphans found
-					if (deletedCount == 0) {
-						promise.complete();
-					} else {
-						// Continue with next batch
-						deleteInBatchesSequential(query, entityType, batchNumber + 1, totalDeleted + deletedCount)
-							.onComplete(promise);
-					}
-				} else {
-					String error = result.body().getString(MESSAGE_FIELD, UNKNOWN_ERROR);
-					log.error("Batch " + batchNumber + " failed for orphan " + entityType + ": " + error);
-
-					// Continue with next batch despite error
-					deleteInBatchesSequential(query, entityType, batchNumber + 1, totalDeleted)
-						.onComplete(promise);
+		return SqlUtil.preparedWithTimeout(Sql.getInstance(), query, new JsonArray().add(batchSize), sqlTimeout)
+			.compose(result -> {
+				int deletedCount = result.getInteger("rows", 0);
+				// Stop if no more orphans found
+				if (deletedCount == 0) {
+					return Future.<Void>succeededFuture();
 				}
+				log.info("Batch " + batchNumber + " deleted " + deletedCount + " orphan " + entityType);
+				return deleteInBatchesSequential(query, entityType, batchNumber + 1, totalDeleted + deletedCount);
+			})
+			.recover(err -> {
+				log.error("Batch " + batchNumber + " failed for orphan " + entityType + ", stopping until the next run: " + err.getMessage());
+				return Future.succeededFuture();
 			});
-
-		return promise.future();
 	}
 
 	private Future<Void> deleteOrphanAttachments() {
@@ -190,44 +188,22 @@ public class DeleteOrphan implements Handler<Long> {
 			return Future.succeededFuture();
 		}
 
-		final Sql sql = Sql.getInstance();
-		Promise<Void> promise = Promise.promise();
-
-		sql.prepared(SELECT_ORPHAN_ATTACHMENT, new JsonArray().add(batchSize),
-			new DeliveryOptions().setSendTimeout(sqlTimeout),
-			result -> {
-				if (!STATUS_OK.equals(result.body().getString(STATUS_FIELD))) {
-					String error = result.body().getString(MESSAGE_FIELD, UNKNOWN_ERROR);
-					log.error("Batch " + batchNumber + " failed to select orphan attachments: " + error);
-
-					// Continue with next batch despite error
-					processOrphanAttachmentsSequential(batchNumber + 1, totalProcessed)
-						.onComplete(promise);
-					return;
-				}
-
-				JsonArray attachments = result.body().getJsonArray("results", new JsonArray());
+		return SqlUtil.preparedWithTimeout(Sql.getInstance(), SELECT_ORPHAN_ATTACHMENT, new JsonArray().add(batchSize), sqlTimeout)
+			.compose(result -> {
+				JsonArray attachments = result.getJsonArray("results", new JsonArray());
 				if (attachments.size() == 0) {
 					log.info("No more orphan attachments found");
-					promise.complete();
-					return;
+					return Future.<Void>succeededFuture();
 				}
 
 				log.info("Processing " + attachments.size() + " orphan attachments in batch " + batchNumber);
-				processAttachmentBatch(attachments)
-					.onSuccess(v -> processOrphanAttachmentsSequential(batchNumber + 1, totalProcessed + attachments.size())
-						.onComplete(promise)
-					)
-					.onFailure(err -> {
-						log.error("Batch " + batchNumber + " failed to process attachments: " + err.getMessage());
-
-						// Continue with next batch despite error
-						processOrphanAttachmentsSequential(batchNumber + 1, totalProcessed)
-							.onComplete(promise);
-					});
+				return processAttachmentBatch(attachments)
+					.compose(v -> processOrphanAttachmentsSequential(batchNumber + 1, totalProcessed + attachments.size()));
+			})
+			.recover(err -> {
+				log.error("Batch " + batchNumber + " failed for orphan attachments, stopping until the next run: " + err.getMessage());
+				return Future.succeededFuture();
 			});
-
-		return promise.future();
 	}
 
 	private Future<Void> processAttachmentBatch(JsonArray attachments) {
@@ -322,25 +298,14 @@ public class DeleteOrphan implements Handler<Long> {
 			return Future.succeededFuture();
 		}
 
-		final Sql sql = Sql.getInstance();
 		// Format PostgreSQL array : {id1,id2,id3}
 		String pgArray = "{" + String.join(",", attachmentIds) + "}";
 
-		Promise<Void> promise = Promise.promise();
-		sql.prepared(DELETE_ORPHAN_ATTACHMENT_BATCH, new JsonArray().add(pgArray),
-			new DeliveryOptions().setSendTimeout(sqlTimeout),
-			result -> {
-				if (STATUS_OK.equals(result.body().getString(STATUS_FIELD))) {
-					int deleted = result.body().getInteger("rows", 0);
-					log.info("Deleted " + deleted + " orphan attachment records");
-					promise.complete();
-				} else {
-					String error = result.body().getString(MESSAGE_FIELD, UNKNOWN_ERROR);
-					log.error("Error deleting orphan attachment records: " + error);
-					promise.fail(error);
-				}
+		return SqlUtil.preparedWithTimeout(Sql.getInstance(), DELETE_ORPHAN_ATTACHMENT_BATCH, new JsonArray().add(pgArray), sqlTimeout)
+			.map(result -> {
+				log.info("Deleted " + result.getInteger("rows", 0) + " orphan attachment records");
+				return null;
 			});
-		return promise.future();
 	}
 
 	/**
@@ -376,73 +341,27 @@ public class DeleteOrphan implements Handler<Long> {
 	}
 
 	private Future<Void> logRemainingOrphans() {
-		final Sql sql = Sql.getInstance();
-
-		String countMessages =
-			"SELECT COUNT(*) AS count FROM (SELECT 1 FROM conversation.messages m " +
-			"WHERE m.orphan = TRUE " +
-			"LIMIT 100000) subquery";
-
-		String countThreads =
-			"SELECT COUNT(*) AS count FROM (SELECT 1 FROM conversation.threads t " +
-			"WHERE t.orphan = TRUE " +
-			"ORDER BY t.date LIMIT 100000) subquery";
-
-		String countAttachments =
-			"SELECT COUNT(*) AS count FROM (SELECT 1 FROM conversation.attachments a " +
-			"WHERE a.orphan = TRUE " +
-			"LIMIT 100000) subquery";
-
-		AtomicInteger remainingMessages = new AtomicInteger(0);
-		AtomicInteger remainingThreads = new AtomicInteger(0);
-		AtomicInteger remainingAttachments = new AtomicInteger(0);
-
-		Promise<Void> promise = Promise.promise();
-		sql.prepared(countMessages, new JsonArray(), result1 -> {
-			if (!STATUS_OK.equals(result1.body().getString(STATUS_FIELD))) {
+		return countRemainingOrphans()
+			.<Void>map(counts -> {
+				long total = counts.getLong(0) + counts.getLong(1) + counts.getLong(2);
+				if (total > 0) {
+					log.info("Orphan cleanup completed. Remaining orphans: " + counts.getLong(0) + " messages, " + counts.getLong(1) + " threads, " + counts.getLong(2) + " attachments (total: " + total + ")");
+				} else {
+					log.info("Orphan cleanup completed. No orphans remaining.");
+				}
+				return null;
+			})
+			.recover(err -> {
 				// Don't fail for logging issues
-				promise.complete();
-				return;
-			}
-
-			JsonArray results1 = result1.body().getJsonArray("results", new JsonArray());
-			if (results1.size() > 0 && results1.getValue(0) instanceof JsonObject) {
-				remainingMessages.set(results1.getJsonObject(0).getInteger("count", 0));
-			}
-
-			sql.prepared(countThreads, new JsonArray(), result2 -> {
-				if (!STATUS_OK.equals(result2.body().getString(STATUS_FIELD))) {
-					promise.complete();
-					return;
-				}
-
-				JsonArray results2 = result2.body().getJsonArray("results", new JsonArray());
-				if (results2.size() > 0 && results2.getValue(0) instanceof JsonObject) {
-					remainingThreads.set(results2.getJsonObject(0).getInteger("count", 0));
-				}
-
-				sql.prepared(countAttachments, new JsonArray(), result3 -> {
-					if (!STATUS_OK.equals(result3.body().getString(STATUS_FIELD))) {
-						promise.complete();
-						return;
-					}
-
-					JsonArray results3 = result3.body().getJsonArray("results", new JsonArray());
-					if (results3.size() > 0 && results3.getValue(0) instanceof JsonObject) {
-						remainingAttachments.set(results3.getJsonObject(0).getInteger("count", 0));
-					}
-					int totalRemaining = remainingMessages.get() + remainingThreads.get() + remainingAttachments.get();
-					if (totalRemaining > 0) {
-						log.info("Orphan cleanup completed. Remaining orphans: " + remainingMessages.get() + " messages, " + remainingThreads.get() + " threads, " + remainingAttachments.get() + " attachments (total: " + totalRemaining + ")");
-					} else {
-						log.info("Orphan cleanup completed. No orphans remaining.");
-					}
-
-					promise.complete();
-				});
+				log.warn("Failed to count the remaining orphans: " + err.getMessage());
+				return Future.succeededFuture();
 			});
-		});
-		return promise.future();
+	}
+
+	/** Flagged messages, threads and attachments, in this order, each up to 100000. Package-private for the tests. */
+	Future<JsonArray> countRemainingOrphans() {
+		return SqlUtil.preparedWithTimeout(Sql.getInstance(), COUNT_REMAINING_ORPHANS, new JsonArray(), sqlTimeout)
+			.map(result -> result.getJsonArray("results").getJsonArray(0));
 	}
 
 	private static class StorageResult {
