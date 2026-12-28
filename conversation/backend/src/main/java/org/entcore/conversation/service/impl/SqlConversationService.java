@@ -620,12 +620,15 @@ public class SqlConversationService implements ConversationService{
 				"SELECT m.id, m.subject, m.from, p.msg_state AS state, m.\"fromName\", m.to, m.\"toName\", m.cc, m.\"ccName\", " +
 				"  m.cci, m.\"cciName\", m.\"displayNames\", p.msg_date AS date, m.\"noReply\", p.unread, " +
 				"  EXISTS (SELECT 1 FROM " + messageTable + " r " +
-				"          WHERE r.parent_id = m.id AND r.from = ? AND r.state IN (?,?)) AS response, " +
+				"          WHERE r.parent_id = m.id AND r.from = ? AND r.state IN (?,?) AND r.forwarded IS NOT TRUE) AS response, " +
+				"  EXISTS (SELECT 1 FROM " + messageTable + " r " +
+				"          WHERE r.parent_id = m.id AND r.from = ? AND r.state IN (?,?) AND r.forwarded) AS forwarded, " +
 				"  EXISTS (SELECT 1 FROM " + userMessageAttachmentTable + " uma " +
 				"          WHERE uma.user_id = ? AND uma.message_id = m.id) AS \"hasAttachment\" " +
 				"FROM page p JOIN " + messageTable + " m ON m.id = p.message_id " +
 				"ORDER BY p.msg_date DESC";
 		final JsonArray pageValues = whereValues.copy()
+				.add(user.getUserId()).add(State.SENT.name()).add(State.RECALL.name())
 				.add(user.getUserId()).add(State.SENT.name()).add(State.RECALL.name())
 				.add(user.getUserId());
 
@@ -2099,7 +2102,22 @@ public class SqlConversationService implements ConversationService{
 				.add(forwardId)
 				.add(messageId);
 
-		sql.prepared(query, values, SqlResult.validUniqueResultHandler(result));
+		// parent_id is set here too: the listing finds the forwards of a message through it,
+		// whether or not the client gave In-Reply-To when creating the draft.
+		String flagQuery =
+			"UPDATE " + messageTable + " SET forwarded = true, parent_id = ? " +
+			"WHERE id = ? AND \"from\" = ? AND state = ?";
+
+		JsonArray flagValues = new fr.wseduc.webutils.collections.JsonArray()
+				.add(forwardId)
+				.add(messageId)
+				.add(user.getUserId())
+				.add(State.DRAFT.name());
+
+		SqlStatementsBuilder builder = new SqlStatementsBuilder();
+		builder.prepared(query, values);
+		builder.prepared(flagQuery, flagValues);
+		sql.transaction(builder.build(), SqlResult.validUniqueResultHandler(0, result));
 	}
 
 	/////////////////////////

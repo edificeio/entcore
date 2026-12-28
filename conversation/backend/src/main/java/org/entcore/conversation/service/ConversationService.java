@@ -210,6 +210,11 @@ public interface ConversationService {
 	void getAttachment(String messageId, String attachmentId, UserInfos user, Handler<Either<String, JsonObject>> result);
 	void getAllAttachments(String messageId, UserInfos user, Handler<Either<String, JsonArray>> result);
 	void removeAttachment(String messageId, String attachmentId, UserInfos user, final Handler<Either<String, JsonObject>> result);
+	/**
+	 * Link the attachments of a forwarded message to the draft that forwards it, and flag this draft as a forward.
+	 * @param forwardId ID of the original message
+	 * @param messageId ID of the draft
+	 */
 	void forwardAttachments(String forwardId, String messageId, UserInfos user, Handler<Either<String, JsonObject>> result);
 
 	// Message d'absence
