@@ -21,11 +21,11 @@ packages:
 # @edifice.io name on the Nexus registry (.npmrc): keep the key, which is the
 # import name, and change only what follows the last '@'.
 catalog:
-  '@edifice.io/bootstrap': develop
-  '@edifice.io/client': develop
-  '@edifice.io/react': develop
-  '@edifice.io/tiptap-extensions': develop
-  '@edifice.io/utilities': develop
+  '@edifice.io/bootstrap': develop-b2school
+  '@edifice.io/client': develop-b2school
+  '@edifice.io/react': develop-b2school
+  '@edifice.io/tiptap-extensions': develop-b2school
+  '@edifice.io/utilities': develop-b2school
   entcore: npm:@edifice.io/infra-front@dev
   entcore-generic-icons: https://github.com/edificeio/generic-icons.git
   entcore-toolkit: npm:@edifice.io/toolkit@dev
