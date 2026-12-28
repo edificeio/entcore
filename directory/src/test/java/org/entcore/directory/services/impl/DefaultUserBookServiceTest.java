@@ -18,6 +18,9 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.testcontainers.containers.Neo4jContainer;
 
+import java.util.Set;
+import java.util.stream.Collectors;
+
 import static org.apache.commons.lang3.StringUtils.isEmpty;
 
 @RunWith(VertxUnitRunner.class)
@@ -246,6 +249,35 @@ public class DefaultUserBookServiceTest {
                     testContext.assertEquals("2015-03-12", candidate.getString("birthDate"));
                     testContext.assertEquals(new JsonArray().add(new JsonArray().add("bd-class-1").add("birthday class 1")),
                             candidate.getJsonArray("classes"));
+                }));
+    }
+
+    /**
+     * <p>Ensures that a student gets the birthdays of his/her classmates, and his/her own. They all belong to the same
+     * profile group of the class, unlike a teacher and his/her students.</p>
+     */
+    @Test
+    public void testListBirthdayCandidatesOfStudent(final TestContext testContext) {
+        final UserTest student = UserTestBuilder.anUserTest().id("bds.student").login("bds-student")
+                .displayName("Bds Student").birthdate("2015-03-05").profile(Profile.Student).build();
+        final UserTest classmate = UserTestBuilder.anUserTest().id("bds.classmate").login("bds-classmate")
+                .displayName("Bds Classmate").birthdate("2015-03-12").profile(Profile.Student).build();
+        dataHelper.start()
+                .withStructure(new StructureTest("bds-structure", "birthday student structure"))
+                    .withClass(new ClassTest("bds-class", "birthday student class"), "bds-structure")
+                .withUser(student)
+                    .studentInClass(student.getId(), "bds-class")
+                .withUser(classmate)
+                    .studentInClass(classmate.getId(), "bds-class")
+                .execute()
+                .compose(v -> defaultUserBookService.listBirthdayCandidates(student.getId(), 3))
+                .onComplete(testContext.asyncAssertSuccess(candidates -> {
+                    final Set<String> ids = candidates.stream()
+                            .map(o -> ((JsonObject) o).getString("id"))
+                            .collect(Collectors.toSet());
+                    testContext.assertEquals(2, candidates.size(), "Each student once, got " + candidates.encode());
+                    testContext.assertTrue(ids.contains(classmate.getId()), "The classmate is missing : " + ids);
+                    testContext.assertTrue(ids.contains(student.getId()), "The student is missing : " + ids);
                 }));
     }
 

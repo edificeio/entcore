@@ -683,8 +683,11 @@ public class DefaultUserBookService implements UserBookService {
 	Future<JsonArray> listBirthdayCandidates(String userId, int month) {
 		final Promise<JsonArray> promise = Promise.promise();
 		final String query =
-				"MATCH (u:User {id: {userId}})-[:IN]->(:ProfileGroup)-[:DEPENDS]->(c:Class)" +
-				"<-[:DEPENDS]-(:ProfileGroup)<-[:IN]-(m:User) " +
+				// Two MATCH on purpose : within a single one, a relationship is never traversed twice, which would leave out
+				// the classmates of a student, as they are all in the same profile group of the class
+				"MATCH (u:User {id: {userId}})-[:IN]->(:ProfileGroup)-[:DEPENDS]->(c:Class) " +
+				"WITH DISTINCT c " +
+				"MATCH (c)<-[:DEPENDS]-(:ProfileGroup)<-[:IN]-(m:User) " +
 				"WHERE HEAD(m.profiles) = 'Student' AND m.birthDate =~ {regex} " +
 				"RETURN m.id as id, m.displayName as username, m.birthDate as birthDate, " +
 				"COLLECT(DISTINCT [c.id, c.name]) as classes ";
