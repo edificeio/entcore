@@ -286,7 +286,7 @@ public class FolderTest {
     private void send(TestContext context, JsonObject msg, UserInfos from, Handler<Either<String, JsonObject>> result) {
         final JsonArray allUsers = msg.getJsonArray("allUsers");
         msg.remove("allUsers");
-        conversationService.saveDraft(null, null, msg, from, res1 -> {
+        conversationService.saveDraft(null, null, false, msg, from, res1 -> {
             context.assertTrue(res1.isRight());
             final String id = msg.getString("id");
             msg.put("allUsers", allUsers);

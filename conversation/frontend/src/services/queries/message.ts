@@ -419,6 +419,7 @@ export const useCreateOrUpdateDraft = () => {
         {
           payload,
           inReplyToId: messageUpdated.parent_id,
+          isForward: !!transferMessageId,
         },
         {
           onSuccess: async ({ id }) => {
@@ -460,6 +461,7 @@ export const useCreateDraft = () => {
     mutationFn: ({
       payload,
       inReplyToId,
+      isForward,
     }: {
       payload: {
         subject?: string;
@@ -470,7 +472,8 @@ export const useCreateDraft = () => {
         noReply?: boolean;
       };
       inReplyToId?: string;
-    }) => messageService.createDraft(payload, inReplyToId),
+      isForward?: boolean;
+    }) => messageService.createDraft(payload, inReplyToId, isForward),
     onSuccess: ({ id }) => {
       if (!message) return;
 

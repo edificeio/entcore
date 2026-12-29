@@ -52,6 +52,25 @@ describe('Conversation Message Mutation Methods', () => {
     expect(response).toHaveProperty('id');
   });
 
+  test('flags the draft as a forward only when asked to', async () => {
+    const postMock = vi.spyOn(odeServices.http(), 'post');
+    const payload = { body: 'New content' };
+
+    await messageService.createDraft(payload, 'original', true);
+    expect(postMock).toHaveBeenLastCalledWith(
+      `${baseUrl}/draft?In-Reply-To=original&forward=true`,
+      payload,
+    );
+
+    await messageService.createDraft(payload, 'original');
+    expect(postMock).toHaveBeenLastCalledWith(
+      `${baseUrl}/draft?In-Reply-To=original`,
+      payload,
+    );
+
+    postMock.mockRestore();
+  });
+
   test('makes a PUT request to update a draft message', async () => {
     const response = await messageService.updateDraft('message_draft', {
       body: 'New content',

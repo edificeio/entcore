@@ -180,15 +180,15 @@ public class SqlConversationService implements ConversationService{
 	}
 
 	@Override
-	public void saveDraft(String parentMessageId, String threadId, JsonObject message, UserInfos user, Handler<Either<String, JsonObject>> result, HttpServerRequest request) {
-		save(parentMessageId, threadId, message, true, user, result, request);
+	public void saveDraft(String parentMessageId, String threadId, boolean forward, JsonObject message, UserInfos user, Handler<Either<String, JsonObject>> result, HttpServerRequest request) {
+		save(parentMessageId, threadId, forward, message, true, user, result, request);
 	}
 
 	public void saveDraftAsMessage(String parentMessageId, String threadId, JsonObject message, UserInfos user, Handler<Either<String, JsonObject>> result, HttpServerRequest request) {
-		save(parentMessageId, threadId, message, false, user, result, request);
+		save(parentMessageId, threadId, false, message, false, user, result, request);
 	}
 
-	private void save(String parentMessageId, String threadId, JsonObject message, final boolean asDraft, UserInfos user, Handler<Either<String, JsonObject>> result, HttpServerRequest request){
+	private void save(String parentMessageId, String threadId, final boolean forward, JsonObject message, final boolean asDraft, UserInfos user, Handler<Either<String, JsonObject>> result, HttpServerRequest request){
 		message
 			.put("id", UUID.randomUUID().toString())
 			.put("from", user.getUserId())
@@ -203,6 +203,9 @@ public class SqlConversationService implements ConversationService{
 
 		if(parentMessageId != null)
 			message.put("parent_id", parentMessageId);
+
+		if(forward && !StringUtils.isEmpty(parentMessageId))
+			message.put("forwarded", true);
 
 		if(threadId != null){
 			message.put("thread_id", threadId);
@@ -2102,6 +2105,7 @@ public class SqlConversationService implements ConversationService{
 				.add(forwardId)
 				.add(messageId);
 
+		// Fallback for the clients that do not flag the forward when creating the draft.
 		// parent_id is set here too: the listing finds the forwards of a message through it,
 		// whether or not the client gave In-Reply-To when creating the draft.
 		String flagQuery =

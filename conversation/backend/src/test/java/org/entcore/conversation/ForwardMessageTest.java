@@ -83,6 +83,20 @@ public class ForwardMessageTest {
             .map(id);
     }
 
+    /** Draft of USER created through the service, as POST draft does. */
+    private static Future<String> savedDraft(String parentId, boolean forward) {
+        final Promise<String> promise = Promise.promise();
+        final JsonObject message = new JsonObject().put("subject", "s").put("to", new JsonArray());
+        conversationService.saveDraft(parentId, null, forward, message, user(USER), res -> {
+            if (res.isRight()) {
+                promise.complete(message.getString("id"));
+            } else {
+                promise.fail(res.left().getValue());
+            }
+        }, null);
+        return promise.future();
+    }
+
     private static Future<Void> send(String id) {
         return raw("UPDATE conversation.messages SET state = 'SENT' WHERE id = '" + id + "'").mapEmpty();
     }
@@ -135,6 +149,20 @@ public class ForwardMessageTest {
                     .compose(v -> send(draftId)))
                 .compose(v -> assertFlags(context, USER, id, false, true))
                 .compose(v -> assertFlags(context, OTHER, id, false, false)))
+            .onComplete(context.asyncAssertSuccess());
+    }
+
+    @Test
+    public void saveDraft_shouldFlagAForwardWithoutTheAttachmentsCall(TestContext context) {
+        original().compose(id -> savedDraft(id, true).compose(ForwardMessageTest::send)
+                .compose(v -> assertFlags(context, USER, id, false, true)))
+            .onComplete(context.asyncAssertSuccess());
+    }
+
+    @Test
+    public void saveDraft_shouldNotFlagAReply(TestContext context) {
+        original().compose(id -> savedDraft(id, false).compose(ForwardMessageTest::send)
+                .compose(v -> assertFlags(context, USER, id, true, false)))
             .onComplete(context.asyncAssertSuccess());
     }
 
