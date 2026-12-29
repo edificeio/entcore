@@ -787,32 +787,35 @@ public class UserBookController extends BaseController {
 								@Override
 								public void handle(Either<String, JsonObject> result) {
 									if (result.isRight()) {
+										final long now = System.currentTimeMillis();
 										if("language".equals(application)){
-											CookieHelper.set("langVersion", System.currentTimeMillis()+"", request);
+											CookieHelper.set("langVersion", now+"", request);
 										}
 										if("theme".equals(application)){
-											CookieHelper.set("themeVersion", System.currentTimeMillis()+"", request);
+											CookieHelper.set("themeVersion", now+"", request);
 										}
-										renderJson(request, result.right().getValue());
-
+										final JsonObject response = result.right().getValue();
 										UserUtils.getSession(eb, request, new Handler<JsonObject>() {
 											public void handle(JsonObject session) {
-												final JsonObject cache = session.getJsonObject("cache");
-
-												if(cache.containsKey("preferences")){
-													JsonObject prefs = cache.getJsonObject("preferences");
-													prefs.put(application, params.getString("conf"));
-													if ("theme".equals(application)) {
-														prefs.remove(THEME_ATTRIBUTE + getHost(request));
-													}
-													UserUtils.addSessionAttribute(eb, user.getUserId(), "preferences", prefs, new Handler<Boolean>() {
-														public void handle(Boolean event) {
-															UserUtils.removeSessionAttribute(eb,  user.getUserId(), THEME_ATTRIBUTE + getHost(request), null);
-															if(!event)
-																log.error("Could not add preferences attribute to session.");
-														}
-													});
+												final JsonObject cache = session != null ? session.getJsonObject("cache") : null;
+												if (cache == null || !cache.containsKey("preferences")) {
+													log.debug("Refreshing preferences cache for user " + user.getUserId());
+													refreshPreferences(user, request, refreshed -> renderJson(request, response));
+													return;
 												}
+												JsonObject prefs = cache.getJsonObject("preferences");
+												prefs.put(application, params.getString("conf"));
+												if ("theme".equals(application)) {
+													prefs.remove(THEME_ATTRIBUTE + getHost(request));
+												}
+												UserUtils.addSessionAttribute(eb, user.getUserId(), "preferences", prefs, new Handler<Boolean>() {
+													public void handle(Boolean event) {
+														if(!Boolean.TRUE.equals(event))
+															log.error("Could not add preferences attribute to session.");
+														UserUtils.removeSessionAttribute(eb, user.getUserId(), THEME_ATTRIBUTE + getHost(request),
+																removed -> renderJson(request, response));
+													}
+												});
 											}
 										});
 									} else {
