@@ -53,8 +53,8 @@
     </modules>
 
     <properties>
-        <revision>7.0.5</revision>
-        <entCoreLibsVersion>6.16.15</entCoreLibsVersion>
+        <revision>7.1.0</revision>
+        <entCoreLibsVersion>6.17.0</entCoreLibsVersion>
         <junitVersion>4.13.2</junitVersion>
         <testContainerVersion>1.19.3</testContainerVersion>
         <modPostgresVersion>2.2.1</modPostgresVersion>
