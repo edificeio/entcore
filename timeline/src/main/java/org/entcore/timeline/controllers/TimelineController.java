@@ -325,90 +325,82 @@ public class TimelineController extends BaseController {
 		final String version = RequestUtils.acceptVersion(request);
 		final boolean receivedOnly = "3.0".equals(version) && request.params().contains("receivedOnly");
 
-		UserUtils.getUserInfos(eb, request, new Handler<UserInfos>() {
+		UserUtils.getUserInfos(eb, request, user -> {
+            if (user != null) {
+                getExternalNotifications(notifs -> {
+                    if (notifs.isLeft()) {
+                        badRequest(request, notifs.left().getValue());
+                        return;
+                    }
 
-			@Override
-			public void handle(final UserInfos user) {
-				if (user != null) {
-					getExternalNotifications(new Handler<Either<String, JsonObject>>() {
-						public void handle(Either<String, JsonObject> notifs) {
-							if (notifs.isLeft()) {
-								badRequest(request, notifs.left().getValue());
-								return;
-							}
+                    String page = request.params().get("page");
+                    List<String> types = request.params().getAll("type");
+                    int offset = 0;
+                    try {
+                        offset = PAGELIMIT * Integer.parseInt(page);
+                    } catch (NumberFormatException e) {}
 
-							String page = request.params().get("page");
-							List<String> types = request.params().getAll("type");
-							int offset = 0;
-							try {
-								offset = PAGELIMIT * Integer.parseInt(page);
-							} catch (NumberFormatException e) {}
+                    store.get(user, types, offset, PAGELIMIT, notifs.right().getValue(), mine, both, receivedOnly, version, res -> {
+                        if (res != null && "ok".equals(res.getString("status"))) {
+                            if ("2.0".equals(version)) {
+                                renderJson(request, res);
+                                return;
+                            }
+                            JsonArray results = res.getJsonArray("results", new JsonArray());
+                            final JsonArray compiledResults = new JsonArray();
 
-							store.get(user, types, offset, PAGELIMIT, notifs.right().getValue(), mine, both, receivedOnly, version, new Handler<JsonObject>() {
-								public void handle(final JsonObject res) {
-									if (res != null && "ok".equals(res.getString("status"))) {
-										if ("2.0".equals(version)) {
-											renderJson(request, res);
-											return;
-										}
-										JsonArray results = res.getJsonArray("results", new JsonArray());
-										final JsonArray compiledResults = new JsonArray();
+                            final AtomicInteger countdown = new AtomicInteger(results.size());
+                            final Handler<Void> endHandler = new Handler<Void>() {
+                                public void handle(Void v) {
+                                    if (countdown.decrementAndGet() <= 0) {
+                                        res.put("results", compiledResults);
+                                        renderJson(request, res);
+                                    }
+                                }
+                            };
+                            if (results.size() == 0)
+                                endHandler.handle(null);
 
-										final AtomicInteger countdown = new AtomicInteger(results.size());
-										final Handler<Void> endHandler = new Handler<Void>() {
-											public void handle(Void v) {
-												if (countdown.decrementAndGet() <= 0) {
-													res.put("results", compiledResults);
-													renderJson(request, res);
-												}
-											}
-										};
-										if (results.size() == 0)
-											endHandler.handle(null);
+                            for (Object notifObj : results) {
+                                if (!(notifObj instanceof JsonObject)) continue;
+                                final JsonObject notif = (JsonObject) notifObj;
+                                if (!Utils.getOrElse(notif.getString("message"), "").isEmpty()) {
+                                    compiledResults.add(notif);
+                                    endHandler.handle(null);
+                                    continue;
+                                }
 
-										for (Object notifObj : results) {
-											if (!(notifObj instanceof JsonObject)) continue;
-											final JsonObject notif = (JsonObject) notifObj;
-											if (!Utils.getOrElse(notif.getString("message"), "").isEmpty()) {
-												compiledResults.add(notif);
-												endHandler.handle(null);
-												continue;
-											}
+                                String key = notif.getString("type", "").toLowerCase()
+                                    + "."
+                                    + notif.getString("event-type", "").toLowerCase();
 
-											String key = notif.getString("type", "").toLowerCase()
-												+ "."
-												+ notif.getString("event-type", "").toLowerCase();
+                                String stringifiedRegisteredNotif = registeredNotifications.get(key);
+                                if (stringifiedRegisteredNotif == null) {
+                                    log.error("Failed to retrieve registered from the shared map notification with key : " + key);
+                                    endHandler.handle(null);
+                                    continue;
+                                }
+                                JsonObject registeredNotif = new JsonObject(stringifiedRegisteredNotif);
 
-											String stringifiedRegisteredNotif = registeredNotifications.get(key);
-											if (stringifiedRegisteredNotif == null) {
-												log.error("Failed to retrieve registered from the shared map notification with key : " + key);
-												endHandler.handle(null);
-												continue;
-											}
-											JsonObject registeredNotif = new JsonObject(stringifiedRegisteredNotif);
+                                StringReader reader = new StringReader(registeredNotif.getString("template", ""));
+                                processTemplate(request,notif.getJsonObject("params",new JsonObject()),key, reader, new Handler<Writer>() {
+                                    public void handle(Writer writer) {
+                                        notif.put("message", writer.toString());
+                                        compiledResults.add(notif);
+                                        endHandler.handle(null);
+                                    }
+                                });
+                            }
+                        } else {
+                            renderError(request, res);
+                        }
+                    });
+                });
 
-											StringReader reader = new StringReader(registeredNotif.getString("template", ""));
-											processTemplate(request,notif.getJsonObject("params",new JsonObject()),key, reader, new Handler<Writer>() {
-												public void handle(Writer writer) {
-													notif.put("message", writer.toString());
-													compiledResults.add(notif);
-													endHandler.handle(null);
-												}
-											});
-										}
-									} else {
-										renderError(request, res);
-									}
-								}
-							});
-						}
-					});
-
-				} else {
-					unauthorized(request);
-				}
-			}
-		});
+            } else {
+                unauthorized(request);
+            }
+        });
 	}
 
 	@Get("/notifications/since")

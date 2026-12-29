@@ -132,6 +132,7 @@ public class DefaultTimelineEventStore implements TimelineEventStore {
 					.put("params", 1)
 					.put("date", 1)
 					.put("sender", 1)
+					.put("moderationUri", 1)
 					.put("comments", 1)
 					.put("type", 1)
 					.put("event-type", 1)
@@ -222,16 +223,13 @@ public class DefaultTimelineEventStore implements TimelineEventStore {
 			// 5. Compose final query
 			final JsonArray and = new JsonArray();
 			and.add(typesQuery);
-			if (filtersQuery.size() > 0) and.add(filtersQuery);
+			if (!filtersQuery.isEmpty()) {
+				and.add(filtersQuery);
+			}
 			query.put("$and", and);
 
 			mongo.find(timelineCollection, query, sort, keys,
-					offset, limit, 100, new Handler<Message<JsonObject>>() {
-						@Override
-						public void handle(Message<JsonObject> message) {
-							result.handle(message.body());
-						}
-					});
+					offset, limit, 100, message -> result.handle(message.body()));
 		} else {
 			result.handle(invalidArguments());
 		}
