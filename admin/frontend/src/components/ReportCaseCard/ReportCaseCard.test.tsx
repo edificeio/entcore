@@ -61,6 +61,37 @@ describe('ReportCaseCard', () => {
     expect(heading).toHaveAttribute('id', TITLE_ID);
   });
 
+  it('says a reported message has no subject when its title is empty', async () => {
+    render(
+      <ReportCaseCard
+        reportCase={buildCase({ module: 'conversation', title: '' })}
+        titleId={TITLE_ID}
+        structureId="structure-1"
+      />,
+    );
+
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Signalement - conversation - (Aucun objet)',
+      }),
+    ).toBeVisible();
+    // Content title row, besides the heading
+    expect(screen.getByText('(Aucun objet)')).toBeVisible();
+  });
+
+  it('does not talk about a subject for an untitled content of another app', async () => {
+    render(
+      <ReportCaseCard
+        reportCase={buildCase({ module: 'blog', title: '' })}
+        titleId={TITLE_ID}
+        structureId="structure-1"
+      />,
+    );
+
+    await screen.findByRole('heading', { level: 2 });
+    expect(screen.queryByText(/Aucun objet/)).not.toBeInTheDocument();
+  });
+
   it('lists each reason and each reporter once', async () => {
     render(
       <ReportCaseCard
