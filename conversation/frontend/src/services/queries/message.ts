@@ -1,6 +1,7 @@
 import { odeServices } from '@edifice.io/client';
 import { useEdificeClient, useToast } from '@edifice.io/react';
 import {
+  InfiniteData,
   queryOptions,
   useMutation,
   useQuery,
@@ -10,7 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 import { useI18n } from '~/hooks/useI18n';
 import { useMessageIdAndAction } from '~/hooks/useMessageIdAndAction';
-import { Message, MessageBase } from '~/models';
+import { Message, MessageBase, MessageMetadata } from '~/models';
 import {
   baseUrl,
   createDefaultMessage,
@@ -576,7 +577,7 @@ export const useSendDraft = () => {
           return Promise.reject(error);
         });
     },
-    onSuccess: (_response, { payload, draftId }) => {
+    onSuccess: (_response, { payload, draftId, inReplyToId }) => {
       toast.success(t('message.sent'));
 
       if (
@@ -597,6 +598,22 @@ export const useSendDraft = () => {
       invalidateQueriesWithFirstPage(queryClient, {
         queryKey: folderQueryKeys.messages('outbox'),
       });
+
+      if (inReplyToId) {
+        // Refresh the cached lists showing the original message (replied/forwarded icons).
+        // The draft does not tell a reply from a forward, so only the backend knows which icon applies.
+        queryClient.invalidateQueries({
+          queryKey: folderQueryKeys.messages(),
+          predicate: ({ state }) => {
+            const data = state.data as
+              | InfiniteData<MessageMetadata[]>
+              | undefined;
+            return !!data?.pages?.some((page) =>
+              page.some(({ id }) => id === inReplyToId),
+            );
+          },
+        });
+      }
 
       // Delete message from draft list in query cache
       deleteMessagesFromQueryCache('draft', [draftId]);
