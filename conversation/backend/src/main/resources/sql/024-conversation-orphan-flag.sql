@@ -13,15 +13,7 @@ CREATE INDEX IF NOT EXISTS idx_attachments_orphan ON conversation.attachments(id
 CREATE INDEX IF NOT EXISTS idx_threads_orphan ON conversation.threads(id) WHERE orphan;
 
 -- 3. Fonctions trigger : marquage léger (UPDATE bool)
-CREATE OR REPLACE FUNCTION conversation.flagOrphanMessage() RETURNS TRIGGER AS $$
-    BEGIN
-        IF NOT EXISTS (SELECT 1 FROM conversation.usermessages WHERE message_id = OLD.message_id) THEN
-            UPDATE conversation.messages SET orphan = TRUE WHERE id = OLD.message_id;
-        END IF;
-        RETURN NULL;
-    END;
-$$ LANGUAGE plpgsql;
-
+--    Le trigger des messages est posé par 031, sur usermessages_v2 : usermessages peut déjà avoir été supprimée.
 CREATE OR REPLACE FUNCTION conversation.flagOrphanAttachment() RETURNS TRIGGER AS $$
     BEGIN
         IF NOT EXISTS (SELECT 1 FROM conversation.usermessagesattachments WHERE attachment_id = OLD.attachment_id) THEN
@@ -44,11 +36,6 @@ $$ LANGUAGE plpgsql;
 --    usermessagesattachments se déclenche aussi via le CASCADE depuis usermessages.
 --    PostgreSQL n'a pas de CREATE TRIGGER IF NOT EXISTS : le DROP IF EXISTS préalable
 --    est la forme idempotente portable (CREATE OR REPLACE TRIGGER exigerait PG >= 14).
-DROP TRIGGER IF EXISTS flagOrphanMessage_trigger ON conversation.usermessages;
-CREATE TRIGGER flagOrphanMessage_trigger
-AFTER DELETE ON conversation.usermessages
-    FOR EACH ROW EXECUTE PROCEDURE conversation.flagOrphanMessage();
-
 DROP TRIGGER IF EXISTS flagOrphanAttachment_trigger ON conversation.usermessagesattachments;
 CREATE TRIGGER flagOrphanAttachment_trigger
 AFTER DELETE ON conversation.usermessagesattachments

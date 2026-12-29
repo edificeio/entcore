@@ -85,7 +85,9 @@ public class OrphanMessageTriggerTest {
     @Test
     public void upgradeFrom71x_shouldFlagOnlyWhenTheLastLinkGoes(TestContext context) {
         // Back to the 7.1.x schema : usermessages_v2 is there, nothing about the orphan flag is.
-        raw("DROP FUNCTION conversation.flagOrphanMessage() CASCADE; "
+        // The legacy table may have been dropped too, at the end of the manual migration.
+        raw("DROP TABLE conversation.usermessages; "
+                + "DROP FUNCTION conversation.flagOrphanMessage() CASCADE; "
                 + "DROP FUNCTION conversation.flagOrphanAttachment() CASCADE; "
                 + "DROP FUNCTION conversation.flagOrphanThread() CASCADE; "
                 + "ALTER TABLE conversation.messages DROP COLUMN orphan; "
