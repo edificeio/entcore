@@ -16,7 +16,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 
 /**
  * A message must be flagged orphan when its last usermessages_v2 link goes, whether the schema is created from
- * scratch or upgraded from 7.1.x, where 029 is already played but the orphan flag (024) is not.
+ * scratch or upgraded from 7.1.x, where 029 is already played but the orphan flag (031) is not.
  */
 @RunWith(VertxUnitRunner.class)
 public class OrphanMessageTriggerTest {
@@ -93,8 +93,21 @@ public class OrphanMessageTriggerTest {
                 + "ALTER TABLE conversation.messages DROP COLUMN orphan; "
                 + "ALTER TABLE conversation.attachments DROP COLUMN orphan; "
                 + "ALTER TABLE conversation.threads DROP COLUMN orphan;")
-            .compose(v -> play("024-conversation-orphan-flag.sql"))
-            .compose(v -> play("031-conversation-orphan-message-trigger.sql"))
+            .compose(v -> play("031-conversation-orphan-flag.sql"))
+            .compose(v -> flagsWhileDeletingLinks())
+            .onComplete(context.asyncAssertSuccess(flags -> context.assertEquals("false,true", flags)));
+    }
+
+    @Test
+    public void replay_shouldKeepTheFlagsAndTheTrigger(TestContext context) {
+        // Environments that played it under its former name, 024-conversation-orphan-flag, play it again.
+        raw("UPDATE conversation.messages SET orphan = true WHERE id = '" + MESSAGE + "'")
+            .compose(v -> play("031-conversation-orphan-flag.sql"))
+            .compose(v -> raw("SELECT orphan FROM conversation.messages WHERE id = '" + MESSAGE + "'"))
+            .compose(rows -> {
+                context.assertTrue(rows.getJsonArray(0).getBoolean(0));
+                return raw("UPDATE conversation.messages SET orphan = false WHERE id = '" + MESSAGE + "'");
+            })
             .compose(v -> flagsWhileDeletingLinks())
             .onComplete(context.asyncAssertSuccess(flags -> context.assertEquals("false,true", flags)));
     }
