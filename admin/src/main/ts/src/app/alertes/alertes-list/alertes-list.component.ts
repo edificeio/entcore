@@ -1,10 +1,10 @@
 import { OdeComponent } from 'ngx-ode-core';
 import { Component, OnInit, Injector } from '@angular/core';
 import {HttpClient} from '@angular/common/http';
-import {globalStore} from '../../core/store/global.store';
+import { Data } from '@angular/router';
 import {routing} from '../../core/services/routing.service';
-import {mergeMap, tap} from 'rxjs/operators';
-import {Observable, Subject} from 'rxjs';
+import {catchError, distinctUntilChanged, filter, map, startWith, switchMap, tap} from 'rxjs/operators';
+import {EMPTY, Observable, ReplaySubject, Subject} from 'rxjs';
 import {AlerteModel} from '../../core/store/models/AlerteModel';
 import { MatDialog } from '@angular/material/dialog';
 import {AlertesTraiteesListModalComponent} from '../alertes-traitees-list-modal/alertes-traitees-list-modal.component';
@@ -18,7 +18,8 @@ import { StructureModel } from 'src/app/core/store/models/structure.model';
 })
 export class AlertesListComponent extends OdeComponent implements OnInit {
     structure: StructureModel;
-    $pendingAlertes = new Subject<AlerteModel[]>();
+    // Replayed : the template subscribes again each time it switches between the list and the empty message.
+    $pendingAlertes = new ReplaySubject<AlerteModel[] | null>(1);
     $updateSubject = new Subject<void>();
 
     constructor(injector: Injector,
@@ -29,14 +30,29 @@ export class AlertesListComponent extends OdeComponent implements OnInit {
 
     ngOnInit() {
       super.ngOnInit();
-      this.subscriptions.add(
-          this.$updateSubject
-          .pipe(mergeMap( () => this.getPendingAlertes()))
-          .subscribe(() => {})
+      // The component is reused when the selected structure changes : follow the resolved structure.
+      const structure$ = (routing.observe(this.route, 'data') as Observable<Data>).pipe(
+          map(data => data.structure as StructureModel | undefined),
+          filter(structure => !!structure),
+          distinctUntilChanged()
       );
-      this.structure = globalStore.structures.data.find(s => s.id === routing.getParam(this.route.snapshot, 'structureId'));
       this.subscriptions.add(
-          this.getPendingAlertes().subscribe(() => {})
+          structure$.pipe(
+              tap(structure => {
+                  this.structure = structure;
+                  // Hide the alerts of the previous structure until those of the new one are loaded
+                  this.$pendingAlertes.next(null);
+              }),
+              // switchMap : a late response for the previous structure must not replace the new list
+              switchMap(() => this.$updateSubject.pipe(startWith(undefined as void))),
+              switchMap(() => this.getPendingAlertes().pipe(
+                  // Keep following the structure and the updates after a failed request
+                  catchError(err => {
+                      this.error('Failed to load the pending alerts', err);
+                      return EMPTY;
+                  })
+              ))
+          ).subscribe()
       );
     }
 
@@ -57,11 +73,7 @@ export class AlertesListComponent extends OdeComponent implements OnInit {
             disableClose: true
         });
 
-        this.subscriptions.add(dialogRef.afterClosed().subscribe(result => {
-            this.subscriptions.add(
-                this.getPendingAlertes().subscribe(() => {})
-            );
-        }));
+        this.subscriptions.add(dialogRef.afterClosed().subscribe(() => this.$updateSubject.next()));
     }
 
 }
