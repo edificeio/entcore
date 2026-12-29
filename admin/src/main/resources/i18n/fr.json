@@ -97,6 +97,8 @@
   "alerts.atraiter": "Signalements à traiter",
   "alerts.empty": "Aucun signalement",
   "alerts.history": "Historique",
+  "alerts.list.notify.error.content": "Une erreur est survenue lors du chargement des signalements. Veuillez réessayer.",
+  "alerts.list.notify.error.title": "Erreur de chargement",
   "alerts.list.treated": "Liste des signalements traités",
   "alerts.tab.contents": "Contenus signalés",
   "alerts.tab.notifications": "Notifications signalées",

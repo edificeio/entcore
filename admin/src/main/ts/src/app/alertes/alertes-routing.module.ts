@@ -3,7 +3,7 @@ import { NgModule } from '@angular/core';
 import { Routes, RouterModule } from '@angular/router';
 import { AlertesListComponent } from './alertes-list/alertes-list.component';
 import { ReportedContentsComponent } from './reported-contents/reported-contents.component';
-import { AlertesDefaultTabGuardService, ReportedContentsGuardService } from './reported-contents/reported-contents.guards';
+import { AlertesDefaultTabGuardService, ReportedContentsGuardService, UnsavedReportGuardService } from './reported-contents/reported-contents.guards';
 import { CONTENTS_TAB_PATH, NOTIFICATIONS_TAB_PATH } from './reported-contents/reported-contents.access';
 
 
@@ -16,7 +16,8 @@ const routes: Routes = [
           path: '', pathMatch: 'full', canActivate: [AlertesDefaultTabGuardService], children: []
       },
       {
-          path: CONTENTS_TAB_PATH, component: ReportedContentsComponent, canActivate: [ReportedContentsGuardService]
+          path: CONTENTS_TAB_PATH, component: ReportedContentsComponent,
+          canActivate: [ReportedContentsGuardService], canDeactivate: [UnsavedReportGuardService]
       },
       {
           path: NOTIFICATIONS_TAB_PATH, component: AlertesListComponent

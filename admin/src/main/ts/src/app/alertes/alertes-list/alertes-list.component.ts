@@ -2,6 +2,7 @@ import { OdeComponent } from 'ngx-ode-core';
 import { Component, OnInit, Injector } from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import { Data } from '@angular/router';
+import {NotifyService} from '../../core/services/notify.service';
 import {routing} from '../../core/services/routing.service';
 import {catchError, distinctUntilChanged, filter, map, startWith, switchMap, tap} from 'rxjs/operators';
 import {EMPTY, Observable, ReplaySubject, Subject} from 'rxjs';
@@ -24,7 +25,8 @@ export class AlertesListComponent extends OdeComponent implements OnInit {
 
     constructor(injector: Injector,
                 private httpClient: HttpClient,
-                public dialog: MatDialog) {
+                public dialog: MatDialog,
+                private notify: NotifyService) {
       super(injector);
     }
 
@@ -48,7 +50,7 @@ export class AlertesListComponent extends OdeComponent implements OnInit {
               switchMap(() => this.getPendingAlertes().pipe(
                   // Keep following the structure and the updates after a failed request
                   catchError(err => {
-                      this.error('Failed to load the pending alerts', err);
+                      this.notify.error('alerts.list.notify.error.content', 'alerts.list.notify.error.title', err);
                       return EMPTY;
                   })
               ))

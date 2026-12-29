@@ -1,4 +1,4 @@
-import { Component, Injector, OnInit } from '@angular/core';
+import { Component, ElementRef, Injector, OnInit, ViewChild } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Params } from '@angular/router';
 import { OdeComponent } from 'ngx-ode-core';
@@ -17,6 +17,7 @@ const CASE_PARAM = 'case';
 })
 export class ReportedContentsComponent extends OdeComponent implements OnInit {
     iframeUrl: SafeResourceUrl;
+    @ViewChild('frame') private frame: ElementRef<HTMLIFrameElement> | undefined;
     private structureId: string;
     private caseId: string | undefined;
 
@@ -50,5 +51,19 @@ export class ReportedContentsComponent extends OdeComponent implements OnInit {
                 }
             })
         );
+    }
+
+    /**
+     * Whether the React app holds a decision that would be lost with the iframe.
+     * Browsers do not fire beforeunload when an iframe is removed : fire it, as the React app cancels it in this case.
+     */
+    hasUnsavedDecision(): boolean {
+        const beforeUnload = new Event('beforeunload', { cancelable: true });
+        try {
+            this.frame?.nativeElement.contentWindow?.dispatchEvent(beforeUnload);
+        } catch {
+            // Cross-origin page (e.g. the React dev server, or an external login page) : nothing can be known
+        }
+        return beforeUnload.defaultPrevented;
     }
 }

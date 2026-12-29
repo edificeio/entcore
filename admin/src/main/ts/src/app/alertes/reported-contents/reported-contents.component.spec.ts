@@ -3,7 +3,9 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { COMPONENT_LIFECYCLE_DEBUG_MODE } from 'ngx-ode-core';
+import { BundlesService } from 'ngx-ode-sijil';
 import { ReportedContentsComponent } from './reported-contents.component';
+import { UnsavedReportGuardService } from './reported-contents.guards';
 
 @Component({ template: '<router-outlet></router-outlet>' })
 class OutletComponent {}
@@ -39,13 +41,22 @@ describe('ReportedContentsComponent', () => {
                             path: 'alertes',
                             children: [{
                                 path: '', component: OutletComponent,
-                                children: [{ path: 'contenus', component: ReportedContentsComponent }]
+                                children: [
+                                    {
+                                        path: 'contenus', component: ReportedContentsComponent,
+                                        canDeactivate: [UnsavedReportGuardService]
+                                    },
+                                    { path: 'signalements', component: OutletComponent }
+                                ]
                             }]
                         }]
                     }]
                 }])
             ],
-            providers: [{ provide: COMPONENT_LIFECYCLE_DEBUG_MODE, useValue: false }]
+            providers: [
+                { provide: COMPONENT_LIFECYCLE_DEBUG_MODE, useValue: false },
+                { provide: BundlesService, useValue: { translate: (key: string) => key } }
+            ]
         });
         fixture = TestBed.createComponent(OutletComponent);
         fixture.detectChanges();
@@ -77,5 +88,46 @@ describe('ReportedContentsComponent', () => {
         await navigate('/admin/structure-b/alertes/contenus');
         expect(iframe()).not.toBe(previousIframe);
         expect(fixture.nativeElement.querySelectorAll('iframe').length).toBe(1);
+    });
+
+    describe('when leaving', () => {
+        /** Same as the guard of the React app, see useLeaveGuard.ts */
+        const holdUnsavedDecision = () => iframe().contentWindow.addEventListener('beforeunload', event => {
+            event.preventDefault();
+            event.returnValue = '';
+        });
+
+        beforeEach(async () => {
+            document.body.appendChild(fixture.nativeElement);
+            await navigate('/admin/structure-a/alertes/contenus');
+            await new Promise(resolve => iframe().addEventListener('load', resolve, { once: true }));
+        });
+
+        it('should not ask for a confirmation without any unsaved decision', async () => {
+            const confirm = spyOn(window, 'confirm');
+            await navigate('/admin/structure-b/alertes/contenus');
+            expect(confirm).not.toHaveBeenCalled();
+            expect(iframeSrc()).toBe('/admin/reports/structure-b');
+        });
+
+        it('should keep the unsaved decision when the user refuses to leave', async () => {
+            const confirm = spyOn(window, 'confirm').and.returnValue(false);
+            holdUnsavedDecision();
+            const currentIframe = iframe();
+            await navigate('/admin/structure-b/alertes/contenus');
+            expect(confirm).toHaveBeenCalledTimes(1);
+            expect(iframe()).toBe(currentIframe);
+            await navigate('/admin/structure-a/alertes/signalements');
+            expect(confirm).toHaveBeenCalledTimes(2);
+            expect(iframe()).toBe(currentIframe);
+        });
+
+        it('should change the structure when the user accepts to leave', async () => {
+            const confirm = spyOn(window, 'confirm').and.returnValue(true);
+            holdUnsavedDecision();
+            await navigate('/admin/structure-b/alertes/contenus');
+            expect(confirm).toHaveBeenCalledTimes(1);
+            expect(iframeSrc()).toBe('/admin/reports/structure-b');
+        });
     });
 });

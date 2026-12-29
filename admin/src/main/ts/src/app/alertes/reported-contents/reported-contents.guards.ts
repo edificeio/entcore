@@ -1,6 +1,8 @@
 import { Injectable } from '@angular/core';
-import { ActivatedRouteSnapshot, CanActivate, Router, UrlTree } from '@angular/router';
+import { ActivatedRouteSnapshot, CanActivate, CanDeactivate, Router, UrlTree } from '@angular/router';
+import { BundlesService } from 'ngx-ode-sijil';
 import { routing } from '../../core/services/routing.service';
+import { ReportedContentsComponent } from './reported-contents.component';
 import { canAccessReportedContents, CONTENTS_TAB_PATH, NOTIFICATIONS_TAB_PATH } from './reported-contents.access';
 
 function tabUrl(router: Router, route: ActivatedRouteSnapshot, tab: string): UrlTree {
@@ -32,5 +34,19 @@ export class ReportedContentsGuardService implements CanActivate {
 
     public async canActivate(route: ActivatedRouteSnapshot): Promise<boolean | UrlTree> {
         return await canAccessReportedContents() || tabUrl(this.router, route, NOTIFICATIONS_TAB_PATH);
+    }
+}
+
+/** On leaving /alertes/contenus : asks for a confirmation when a decision is being entered in the React app. */
+@Injectable({
+    providedIn: 'root'
+})
+export class UnsavedReportGuardService implements CanDeactivate<ReportedContentsComponent> {
+
+    constructor(private readonly bundles: BundlesService) {}
+
+    public canDeactivate(component: ReportedContentsComponent): boolean {
+        return !component.hasUnsavedDecision() || window.confirm(
+            `${this.bundles.translate('reports.process.leave.title')}\n\n${this.bundles.translate('reports.process.leave.text')}`);
     }
 }

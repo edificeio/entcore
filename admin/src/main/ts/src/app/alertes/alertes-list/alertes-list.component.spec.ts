@@ -2,9 +2,11 @@ import { HttpClientTestingModule, HttpTestingController } from '@angular/common/
 import { Component, Injectable, NgZone, NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
+import { By } from '@angular/platform-browser';
 import { ActivatedRouteSnapshot, Resolve, Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { COMPONENT_LIFECYCLE_DEBUG_MODE } from 'ngx-ode-core';
+import { NotifyService } from '../../core/services/notify.service';
 import { AlertesListComponent } from './alertes-list.component';
 
 @Component({ template: '<router-outlet></router-outlet>' })
@@ -22,6 +24,7 @@ const reportedUrl = (structureId: string) => `/timeline/reported?structure=${str
 describe('AlertesListComponent', () => {
     let fixture: ComponentFixture<OutletComponent>;
     let http: HttpTestingController;
+    let notify: jasmine.SpyObj<NotifyService>;
 
     const navigate = async (structureId: string) => {
         await TestBed.inject(NgZone).run(() =>
@@ -36,6 +39,7 @@ describe('AlertesListComponent', () => {
     const emptyText = () => fixture.nativeElement.querySelector('.no-alert-text');
 
     beforeEach(() => {
+        notify = jasmine.createSpyObj('NotifyService', ['error']);
         TestBed.configureTestingModule({
             declarations: [OutletComponent, AlertesListComponent],
             imports: [
@@ -58,7 +62,8 @@ describe('AlertesListComponent', () => {
             providers: [
                 StructureStubResolver,
                 { provide: COMPONENT_LIFECYCLE_DEBUG_MODE, useValue: false },
-                { provide: MatDialog, useValue: {} }
+                { provide: MatDialog, useValue: {} },
+                { provide: NotifyService, useValue: notify }
             ],
             schemas: [NO_ERRORS_SCHEMA]
         });
@@ -93,6 +98,16 @@ describe('AlertesListComponent', () => {
         expect(alertesCount()).toBe(1);
     });
 
+    it('should refresh the list after an update', async () => {
+        await navigate('structure-a');
+        respond('structure-a', []);
+        const list: AlertesListComponent = fixture.debugElement.query(By.directive(AlertesListComponent)).componentInstance;
+        list.$updateSubject.next();
+        respond('structure-a', [{ _id: '1' }]);
+        expect(emptyText()).toBeNull();
+        expect(alertesCount()).toBe(1);
+    });
+
     it('should drop the pending request of the previous structure', async () => {
         await navigate('structure-a');
         await navigate('structure-b');
@@ -104,6 +119,7 @@ describe('AlertesListComponent', () => {
     it('should still follow the selected structure after a failed request', async () => {
         await navigate('structure-a');
         http.expectOne(reportedUrl('structure-a')).flush(null, { status: 500, statusText: 'Server Error' });
+        expect(notify.error).toHaveBeenCalledTimes(1);
         await navigate('structure-b');
         respond('structure-b', [{ _id: '3' }]);
         expect(alertesCount()).toBe(1);
