@@ -23,6 +23,14 @@ describe('ReportCard', () => {
     expect(link.getAttribute('href')).not.toContain('/admin/');
   });
 
+  it('opens the reporter page in a new tab', async () => {
+    render(<ReportCard report={buildReport()} />);
+
+    const link = await screen.findByRole('link', { name: 'MARTIN Léa' });
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+
   it('shows the report date, time and reason', async () => {
     render(<ReportCard report={buildReport()} />);
 

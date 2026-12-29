@@ -96,6 +96,23 @@ describe('ReportCaseCard', () => {
     expect(firstReporter.getAttribute('href')).toContain('u1');
   });
 
+  it('opens the author and reporter pages in a new tab', async () => {
+    render(
+      <ReportCaseCard
+        reportCase={buildCase()}
+        titleId={TITLE_ID}
+        structureId="structure-1"
+      />,
+    );
+
+    const author = await screen.findByTestId('reports-case-author-link');
+    const reporters = screen.getAllByTestId('reports-case-reporter-link');
+    for (const link of [author, ...reporters]) {
+      expect(link).toHaveAttribute('target', '_blank');
+      expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    }
+  });
+
   it('shows the processing state of the case', async () => {
     render(
       <ReportCaseCard

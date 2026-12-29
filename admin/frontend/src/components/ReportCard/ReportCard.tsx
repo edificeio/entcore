@@ -66,7 +66,8 @@ export const ReportCard = ({ report }: ReportCardProps) => {
                   <Link
                     href={getUserbookURL(report.reporterId, 'user')}
                     data-testid="reports-report-reporter-link"
-                    target="_top"
+                    target="_blank"
+                    rel="noopener noreferrer"
                   >
                     {report.displayName}
                   </Link>
