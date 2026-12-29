@@ -10,7 +10,7 @@ export interface DecisionCardProps {
   decision: Decision;
 }
 
-/** Card of one moderation decision, whose comments unfold on demand. */
+/** Card of one moderation decision, whose comments, if any, unfold on demand. */
 export const DecisionCard = ({ decision }: DecisionCardProps) => {
   const { t } = useI18n();
   const { formatRawDateTime } = useDate();
@@ -33,10 +33,12 @@ export const DecisionCard = ({ decision }: DecisionCardProps) => {
       collapseLabel={t('reports.decision.hide.comments')}
       data-testid="reports-decision-card"
     >
-      <DecisionComment
-        title={t('reports.decision.comment.internal')}
-        comment={decision.comment}
-      />
+      {decision.comment?.trim() && (
+        <DecisionComment
+          title={t('reports.decision.comment.internal')}
+          comment={decision.comment}
+        />
+      )}
     </CollapsibleCard>
   );
 };

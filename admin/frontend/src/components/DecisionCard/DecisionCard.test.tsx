@@ -36,14 +36,16 @@ describe('DecisionCard', () => {
     ).toHaveAttribute('aria-expanded', 'true');
   });
 
-  it('keeps the toggle for a decision without comment', async () => {
-    render(<DecisionCard decision={decision({ comment: '' })} />);
+  it.each([
+    ['empty', ''],
+    ['blank', ' \n '],
+    ['missing', undefined as unknown as string],
+  ])('has no toggle when the comment is %s', async (_, comment) => {
+    render(<DecisionCard decision={decision({ comment })} />);
 
-    (
-      await screen.findByRole('button', { name: 'Afficher les commentaires' })
-    ).click();
-
-    expect(await screen.findByText('Aucun commentaire')).toBeVisible();
+    expect(await screen.findByText('Contenu mis en quarantaine')).toBeVisible();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.queryByText('Note interne')).not.toBeInTheDocument();
   });
 
   it('shows an unknown status as is', async () => {

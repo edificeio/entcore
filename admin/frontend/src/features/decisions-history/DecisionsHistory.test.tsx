@@ -13,7 +13,7 @@ const decision = (
   userId: `user-${id}`,
   displayName,
   status: 'QUARANTINE',
-  comment: '',
+  comment: 'Raison',
   createdAt,
 });
 
