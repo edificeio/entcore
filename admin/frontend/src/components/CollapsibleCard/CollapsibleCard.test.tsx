@@ -86,6 +86,22 @@ describe('CollapsibleCard', () => {
     );
   });
 
+  it('shows only the header without content', async () => {
+    render(
+      <CollapsibleCard
+        header={<span>Titre</span>}
+        expandLabel="Afficher"
+        collapseLabel="Masquer"
+        defaultExpanded
+        data-testid="card"
+      />,
+    );
+
+    expect(await screen.findByText('Titre')).toBeVisible();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('card-panel')).not.toBeInTheDocument();
+  });
+
   it('keeps each card independent', async () => {
     render(
       <>

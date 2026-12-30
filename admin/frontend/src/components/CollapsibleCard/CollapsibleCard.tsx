@@ -18,8 +18,8 @@ export interface CollapsibleCardProps {
   collapseLabel: string;
   /** Whether the card starts expanded, collapsed by default. */
   defaultExpanded?: boolean;
-  /** Content shown once expanded, under a separator. */
-  children: ReactNode;
+  /** Content shown once expanded, under a separator. Without it, no toggle. */
+  children?: ReactNode;
   /** Set on the card; the toggle gets `<id>-toggle` and the panel `<id>-panel`. */
   'data-testid'?: string;
 }
@@ -60,35 +60,39 @@ export const CollapsibleCard = ({
           </Box>
           {/* Native button: Enter and Space toggle it without extra code.
               Described by the header, so cards with the same label stay distinct. */}
-          <Button
-            type="button"
-            variant="text"
-            size="large"
-            aria-expanded={expanded}
-            aria-controls={panelId}
-            aria-describedby={headerId}
-            onClick={() => setExpanded((value) => !value)}
-            endIcon={
-              <ExpandMoreIcon
-                aria-hidden
-                sx={{
-                  transform: expanded ? 'rotate(180deg)' : 'none',
-                  transition: 'transform 150ms',
-                }}
-              />
-            }
-            data-testid={testId && `${testId}-toggle`}
-            sx={{ flexShrink: 0 }}
-          >
-            {expanded ? collapseLabel : expandLabel}
-          </Button>
+          {children && (
+            <Button
+              type="button"
+              variant="text"
+              size="large"
+              aria-expanded={expanded}
+              aria-controls={panelId}
+              aria-describedby={headerId}
+              onClick={() => setExpanded((value) => !value)}
+              endIcon={
+                <ExpandMoreIcon
+                  aria-hidden
+                  sx={{
+                    transform: expanded ? 'rotate(180deg)' : 'none',
+                    transition: 'transform 150ms',
+                  }}
+                />
+              }
+              data-testid={testId && `${testId}-toggle`}
+              sx={{ flexShrink: 0 }}
+            >
+              {expanded ? collapseLabel : expandLabel}
+            </Button>
+          )}
         </Stack>
-        <Collapse in={expanded} unmountOnExit>
-          <Box id={panelId} data-testid={testId && `${testId}-panel`}>
-            <Divider sx={{ my: 3 }} />
-            {children}
-          </Box>
-        </Collapse>
+        {children && (
+          <Collapse in={expanded} unmountOnExit>
+            <Box id={panelId} data-testid={testId && `${testId}-panel`}>
+              <Divider sx={{ my: 3 }} />
+              {children}
+            </Box>
+          </Collapse>
+        )}
       </CardContent>
     </Card>
   );
