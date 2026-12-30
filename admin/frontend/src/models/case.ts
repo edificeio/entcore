@@ -21,8 +21,9 @@ export interface Case {
   modifiedAt: string;
   status: Status;
   title: string;
-  authorId: string;
-  authorDisplayName: string;
+  /** Null when the account was already deleted, or is unknown, at the time of the report. */
+  authorId: string | null;
+  authorDisplayName: string | null;
   authorFirstName: string;
   authorLastName: string;
   references: string;

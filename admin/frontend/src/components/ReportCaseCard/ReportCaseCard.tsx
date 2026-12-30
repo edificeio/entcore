@@ -1,7 +1,6 @@
 import { Fragment } from 'react';
 
 import { useDate, useDirectory } from '@edifice.io/react';
-import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
@@ -9,13 +8,16 @@ import CardActions from '@mui/material/CardActions';
 import CardContent from '@mui/material/CardContent';
 import CardHeader from '@mui/material/CardHeader';
 import Divider from '@mui/material/Divider';
-import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { Link as RouterLink } from 'react-router-dom';
 
 import { EMPTY_VALUE, InfoRow } from '~/components/InfoRow';
+import { UserAvatar, UserName } from '~/components/UserIdentity';
+import { MAX_REPORTERS_PER_CARD } from '~/config';
 import { useI18n } from '~/hooks/useI18n';
+import { useNearScreen } from '~/hooks/useNearScreen';
+import { useUserAccount } from '~/hooks/useUserAccount';
 import { type Case, type Decision, type Status } from '~/models';
 import { ReportCaseModuleChip } from './ReportCaseModuleChip';
 import { ReportCaseStatusChip } from './ReportCaseStatusChip';
@@ -30,12 +32,30 @@ const ACTION_STATUSES: Status[] = [
   'RESOURCE_DELETED',
 ];
 
-/** Lines a row may take, label included, before it is cut with an ellipsis. */
-const REPORTERS_MAX_LINES = 2;
-
 /** User page of the admin console (Angular app served next to this one). */
 const adminUserURL = (structureId: string, userId: string) =>
   `/admin/${structureId}/users/list/${userId}/details`;
+
+interface ReporterNameProps {
+  userId: string;
+  displayName: string;
+  /** Whether the card is close enough to the screen to look the reporter up. */
+  enabled: boolean;
+}
+
+const ReporterName = ({ userId, displayName, enabled }: ReporterNameProps) => {
+  const { getUserbookURL } = useDirectory();
+  const account = useUserAccount({ userId, displayName, enabled });
+
+  return (
+    <UserName
+      account={account}
+      displayName={displayName}
+      href={getUserbookURL(userId, 'user')}
+      linkTestId="reports-case-reporter-link"
+    />
+  );
+};
 
 export interface ReportCaseCardProps {
   reportCase: Case;
@@ -59,7 +79,13 @@ export const ReportCaseCard = ({
 }: ReportCaseCardProps) => {
   const { t, common_t } = useI18n();
   const { formatRawDate, formatRawDateTime } = useDate();
-  const { getAvatarURL, getUserbookURL } = useDirectory();
+  const { ref, isNearScreen } = useNearScreen();
+  const { authorId, authorDisplayName } = reportCase;
+  const authorAccount = useUserAccount({
+    userId: authorId,
+    displayName: authorDisplayName,
+    enabled: isNearScreen,
+  });
 
   const reasons = [
     ...new Set(reportCase.reports.map((report) => report.reason)),
@@ -75,6 +101,7 @@ export const ReportCaseCard = ({
       ]),
     ),
   ].filter(([, displayName]) => displayName);
+  const otherReportersCount = reporters.length - MAX_REPORTERS_PER_CARD;
   // The latest decision drives both the status chip and the decision line,
   // e.g. a quarantine followed by a deletion shows the deletion
   const lastDecision = (reportCase.decisions ?? []).reduce<
@@ -93,7 +120,7 @@ export const ReportCaseCard = ({
       : undefined;
 
   return (
-    <Card elevation={4} sx={{ p: 1 }} data-testid="reports-case-card">
+    <Card ref={ref} elevation={4} sx={{ p: 1 }} data-testid="reports-case-card">
       <CardHeader
         title={t('reports.case.title', {
           app: common_t(reportCase.module),
@@ -132,11 +159,7 @@ export const ReportCaseCard = ({
             spacing={3}
             sx={{ flex: { md: `0 0 ${LEFT_COLUMN_WIDTH}px` }, minWidth: 0 }}
           >
-            <Avatar
-              src={getAvatarURL(reportCase.authorId, 'user')}
-              alt=""
-              sx={{ width: 64, height: 64 }}
-            />
+            <UserAvatar account={authorAccount} userId={authorId} size={64} />
             {/* 8px + the 4px half-leading of the first row: 12px under the chip, as in Figma */}
             <Stack spacing={1} sx={{ alignItems: 'flex-start', minWidth: 0 }}>
               <ReportCaseModuleChip module={reportCase.module} />
@@ -150,13 +173,14 @@ export const ReportCaseCard = ({
                   {reportCase.title}
                 </InfoRow>
                 <InfoRow label={t('reports.case.author')}>
-                  <Link
-                    href={adminUserURL(structureId, reportCase.authorId)}
-                    data-testid="reports-case-author-link"
-                    target="_top"
-                  >
-                    {reportCase.authorDisplayName}
-                  </Link>
+                  <UserName
+                    account={authorAccount}
+                    displayName={authorDisplayName}
+                    href={
+                      authorId ? adminUserURL(structureId, authorId) : undefined
+                    }
+                    linkTestId="reports-case-author-link"
+                  />
                 </InfoRow>
               </Box>
             </Stack>
@@ -179,24 +203,31 @@ export const ReportCaseCard = ({
             <InfoRow label={t('reports.case.date')}>
               {formatRawDate(reportCase.createdAt)}
             </InfoRow>
-            <InfoRow
-              label={t('reports.case.reporters')}
-              maxLines={REPORTERS_MAX_LINES}
-            >
+            <InfoRow label={t('reports.case.reporters')}>
               {reporters.length > 0
-                ? reporters.map(([reporterId, displayName], index) => (
-                    <Fragment key={reporterId}>
-                      {index > 0 && ', '}
-                      <Link
-                        href={getUserbookURL(reporterId, 'user')}
-                        data-testid="reports-case-reporter-link"
-                        target="_top"
-                      >
-                        {displayName}
-                      </Link>
-                    </Fragment>
-                  ))
+                ? reporters
+                    .slice(0, MAX_REPORTERS_PER_CARD)
+                    .map(([reporterId, displayName], index) => (
+                      <Fragment key={reporterId}>
+                        {index > 0 && ', '}
+                        <ReporterName
+                          userId={reporterId}
+                          displayName={displayName}
+                          enabled={isNearScreen}
+                        />
+                      </Fragment>
+                    ))
                 : EMPTY_VALUE}
+              {otherReportersCount > 0 && (
+                <>
+                  {' '}
+                  <span data-testid="reports-case-reporters-others">
+                    {t('reports.case.reporters.others', {
+                      count: otherReportersCount,
+                    })}
+                  </span>
+                </>
+              )}
             </InfoRow>
           </Box>
         </Stack>

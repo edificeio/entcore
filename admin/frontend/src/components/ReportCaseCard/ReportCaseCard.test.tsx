@@ -1,8 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import { type Case, type Report } from '~/models';
+import {
+  mockDirectory,
+  mockDirectoryFailure,
+  scrollCardsIntoView,
+} from '~/mocks/directory';
 import { renderWithRouter } from '~/mocks/renderWithRouter';
-import { render, screen } from '~/mocks/setup';
+import { render, screen, waitFor } from '~/mocks/setup';
 import { createMockCases } from '~/mocks/moderation/data';
 import { ReportCaseCard } from './ReportCaseCard';
 
@@ -44,7 +49,32 @@ const buildCase = (overrides: Partial<Case> = {}): Case => ({
   ...overrides,
 });
 
+/** Render the card on screen: its directory lookups start. */
+const renderVisible = async (reportCase: Case = buildCase()) => {
+  render(
+    <ReportCaseCard
+      reportCase={reportCase}
+      titleId={TITLE_ID}
+      structureId="structure-1"
+    />,
+  );
+  await screen.findByTestId('reports-case-card');
+  scrollCardsIntoView();
+};
+
+const buildReporters = (count: number): Report[] =>
+  Array.from({ length: count }, (_, i) => ({
+    ...buildCase().reports[0],
+    id: `r${i}`,
+    reporterId: `u${i}`,
+    displayName: `REPORTER ${i}`,
+  }));
+
 describe('ReportCaseCard', () => {
+  beforeEach(() => {
+    mockDirectory();
+  });
+
   it('titles the card with the application and the content title', async () => {
     render(
       <ReportCaseCard
@@ -62,38 +92,28 @@ describe('ReportCaseCard', () => {
   });
 
   it('lists each reason and each reporter once', async () => {
-    render(
-      <ReportCaseCard
-        reportCase={buildCase()}
-        titleId={TITLE_ID}
-        structureId="structure-1"
-      />,
-    );
+    await renderVisible();
 
     expect(
       await screen.findByText('Harcèlement, Incitation à la haine'),
     ).toBeVisible();
-    expect(
-      screen
-        .getAllByTestId('reports-case-reporter-link')
-        .map((link) => link.textContent),
-    ).toEqual(['NOKA Louis', 'ROUX Léa']);
+    await waitFor(() =>
+      expect(
+        screen
+          .getAllByTestId('reports-case-reporter-link')
+          .map((link) => link.textContent),
+      ).toEqual(['NOKA Louis', 'ROUX Léa']),
+    );
   });
 
   it('links the author to the admin console and reporters to the directory', async () => {
-    render(
-      <ReportCaseCard
-        reportCase={buildCase()}
-        titleId={TITLE_ID}
-        structureId="structure-1"
-      />,
-    );
+    await renderVisible();
 
     expect(
       await screen.findByRole('link', { name: 'GROUDER Lucas' }),
     ).toHaveAttribute('href', '/admin/structure-1/users/list/author-1/details');
-    const [firstReporter] = screen.getAllByTestId('reports-case-reporter-link');
-    expect(firstReporter.getAttribute('href')).toContain('u1');
+    const reporter = await screen.findByRole('link', { name: 'NOKA Louis' });
+    expect(reporter.getAttribute('href')).toContain('u1');
   });
 
   it('shows the processing state of the case', async () => {
@@ -139,62 +159,164 @@ describe('ReportCaseCard', () => {
 
   it('keeps homonyms apart and skips reporters without a name', async () => {
     const report = buildCase().reports[0];
-    render(
-      <ReportCaseCard
-        reportCase={buildCase({
-          reports: [
-            {
-              ...report,
-              id: 'r1',
-              reporterId: 'u1',
-              displayName: 'NOKA Louis',
-            },
-            {
-              ...report,
-              id: 'r2',
-              reporterId: 'u2',
-              displayName: 'NOKA Louis',
-            },
-            { ...report, id: 'r3', reporterId: 'u3', displayName: '' },
-          ],
-        })}
-        titleId={TITLE_ID}
-        structureId="structure-1"
-      />,
+    await renderVisible(
+      buildCase({
+        reports: [
+          {
+            ...report,
+            id: 'r1',
+            reporterId: 'u1',
+            displayName: 'NOKA Louis',
+          },
+          {
+            ...report,
+            id: 'r2',
+            reporterId: 'u2',
+            displayName: 'NOKA Louis',
+          },
+          { ...report, id: 'r3', reporterId: 'u3', displayName: '' },
+        ],
+      }),
     );
 
-    const reporters = await screen.findAllByTestId(
-      'reports-case-reporter-link',
+    await waitFor(() =>
+      expect(
+        screen
+          .getAllByTestId('reports-case-reporter-link')
+          .map((link) => link.textContent),
+      ).toEqual(['NOKA Louis', 'NOKA Louis']),
     );
-    expect(reporters.map((link) => link.textContent)).toEqual([
-      'NOKA Louis',
-      'NOKA Louis',
-    ]);
   });
 
-  it('keeps every reporter available to screen readers when the list is cut', async () => {
-    const report = buildCase().reports[0];
-    const reports = Array.from({ length: 12 }, (_, i) => ({
-      ...report,
-      id: `r${i}`,
-      reporterId: `u${i}`,
-      displayName: `REPORTER ${i}`,
-    }));
+  it.each([
+    [6, 'et 1 personne de plus'],
+    [8, 'et 3 personnes de plus'],
+  ])(
+    'names 5 of %i reporters and counts the others, without looking them up',
+    async (count, others) => {
+      const requestedIds = mockDirectory();
+      await renderVisible(buildCase({ reports: buildReporters(count) }));
+
+      expect(
+        await screen.findByRole('link', { name: 'REPORTER 4' }),
+      ).toBeVisible();
+      expect(
+        screen.getByTestId('reports-case-reporters-others'),
+      ).toHaveTextContent(new RegExp(`^${others}$`));
+      expect(screen.queryByText('REPORTER 5')).not.toBeInTheDocument();
+      // 5 reporters and the author
+      expect(requestedIds).toHaveLength(6);
+    },
+  );
+
+  it('counts no other reporter up to 5', async () => {
+    await renderVisible(buildCase({ reports: buildReporters(5) }));
+
+    expect(
+      await screen.findByRole('link', { name: 'REPORTER 4' }),
+    ).toBeVisible();
+    expect(
+      screen.queryByTestId('reports-case-reporters-others'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('names a deleted author "Compte supprimé", without link', async () => {
+    mockDirectory({ 'author-1': null });
+    await renderVisible();
+
+    expect(await screen.findByText('Compte supprimé')).toBeVisible();
+    expect(screen.queryByText('GROUDER Lucas')).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('reports-case-author-link'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('names a deleted reporter "Compte supprimé" and keeps the link of the others', async () => {
+    mockDirectory({ u1: null });
+    await renderVisible();
+
+    expect(await screen.findByText('Compte supprimé')).toBeVisible();
+    expect(screen.queryByText('NOKA Louis')).not.toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'ROUX Léa' })).toBeVisible();
+  });
+
+  it('knows an author without id is deleted, without asking', async () => {
+    const requestedIds = mockDirectory();
+    await renderVisible(buildCase({ authorId: null, reports: [] }));
+
+    expect(await screen.findByText('Compte supprimé')).toBeVisible();
+    expect(requestedIds).toEqual([]);
+  });
+
+  it('shows a dash for an author the copy does not know', async () => {
+    await renderVisible(buildCase({ authorId: null, authorDisplayName: null }));
+
+    expect(await screen.findByText('—')).toBeVisible();
+    expect(screen.queryByText('Compte supprimé')).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('reports-case-author-link'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('asks nothing until the card gets close to the screen', async () => {
+    const requestedIds = mockDirectory();
     render(
       <ReportCaseCard
-        reportCase={buildCase({ reports })}
+        reportCase={buildCase()}
         titleId={TITLE_ID}
         structureId="structure-1"
       />,
     );
 
-    // The cut is visual only (line clamp): no reporter leaves the accessibility tree
+    // The author and two reporters
     expect(
-      await screen.findByRole('link', { name: 'REPORTER 11' }),
+      await screen.findAllByTestId('reports-user-name-skeleton'),
+    ).toHaveLength(3);
+    expect(
+      screen.getByTestId('reports-user-avatar-skeleton'),
     ).toBeInTheDocument();
-    expect(screen.getAllByTestId('reports-case-reporter-link')).toHaveLength(
-      12,
+    expect(requestedIds).toEqual([]);
+
+    scrollCardsIntoView();
+
+    expect(
+      await screen.findByRole('link', { name: 'GROUDER Lucas' }),
+    ).toBeVisible();
+  });
+
+  it('asks once for a person shown on several cards', async () => {
+    const requestedIds = mockDirectory();
+    render(
+      <>
+        {['title-1', 'title-2'].map((titleId) => (
+          <ReportCaseCard
+            key={titleId}
+            reportCase={buildCase()}
+            titleId={titleId}
+            structureId="structure-1"
+          />
+        ))}
+      </>,
     );
+    await screen.findAllByTestId('reports-case-card');
+    scrollCardsIntoView();
+
+    await waitFor(() =>
+      expect(screen.getAllByTestId('reports-case-author-link')).toHaveLength(2),
+    );
+    expect([...requestedIds].sort()).toEqual(['author-1', 'u1', 'u2']);
+  });
+
+  it('keeps names and links when the directory fails', async () => {
+    mockDirectoryFailure();
+    await renderVisible();
+
+    expect(
+      await screen.findByRole('link', { name: 'GROUDER Lucas' }),
+    ).toBeVisible();
+    expect(
+      await screen.findByRole('link', { name: 'NOKA Louis' }),
+    ).toBeVisible();
   });
 
   it('shows a placeholder when the case has no report', async () => {

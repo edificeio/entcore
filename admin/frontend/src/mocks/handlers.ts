@@ -265,6 +265,7 @@ const coreI18nHandlers = [
  */
 export const handlers = [
   ...coreI18nHandlers,
-  ...defaultHandlers,
+  // Before the default handlers, whose directory lookup ignores the asked person
   ...moderationHandlers,
+  ...defaultHandlers,
 ];

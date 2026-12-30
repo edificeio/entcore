@@ -35,6 +35,17 @@ const REPORTERS = [
   { id: 'r-004', displayName: 'ROUX Léa' },
 ];
 
+/** Profiles of these people in the directory; null once their account is deleted. */
+export const MOCK_PROFILES: Record<string, string | null> = {
+  'u-001': 'Student',
+  'u-002': 'Teacher',
+  'u-003': null,
+  'r-001': 'Student',
+  'r-002': 'Teacher',
+  'r-003': 'Relative',
+  'r-004': null,
+};
+
 const SOURCES = [
   { module: 'news', type: 'message', title: 'Sortie scolaire annulée' },
   { module: 'blog', type: 'post', title: 'Retour sur la kermesse' },

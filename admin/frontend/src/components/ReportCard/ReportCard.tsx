@@ -1,17 +1,18 @@
 import { useDate, useDirectory } from '@edifice.io/react';
-import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Divider from '@mui/material/Divider';
-import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import { type Theme } from '@mui/material/styles';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 
 import { EMPTY_VALUE, InfoRow } from '~/components/InfoRow';
+import { UserAvatar, UserName } from '~/components/UserIdentity';
 import { useI18n } from '~/hooks/useI18n';
+import { useNearScreen } from '~/hooks/useNearScreen';
+import { useUserAccount } from '~/hooks/useUserAccount';
 import { type Report } from '~/models';
 
 /** Width of the left column (reporter and report info) in the Figma design. */
@@ -25,12 +26,19 @@ export interface ReportCardProps {
 export const ReportCard = ({ report }: ReportCardProps) => {
   const { t } = useI18n();
   const { formatRawDateTime } = useDate();
-  const { getAvatarURL, getUserbookURL } = useDirectory();
+  const { getUserbookURL } = useDirectory();
+  const { ref, isNearScreen } = useNearScreen();
+  const account = useUserAccount({
+    userId: report.reporterId,
+    displayName: report.displayName,
+    enabled: isNearScreen,
+  });
+  const profile = account.status === 'active' ? account.profile : undefined;
   // The columns sit side by side from md up, one under the other below
   const isWide = useMediaQuery((theme: Theme) => theme.breakpoints.up('md'));
 
   return (
-    <Card variant="outlined" data-testid="reports-report-card">
+    <Card ref={ref} variant="outlined" data-testid="reports-report-card">
       <CardContent sx={{ 'p': 2, '&:last-child': { pb: 2 } }}>
         <Stack
           direction={{ xs: 'column', md: 'row' }}
@@ -52,28 +60,33 @@ export const ReportCard = ({ report }: ReportCardProps) => {
               spacing={2}
               sx={{ alignItems: 'flex-start' }}
             >
-              <Avatar
-                src={getAvatarURL(report.reporterId, 'user')}
-                alt=""
-                sx={{ width: 64, height: 64 }}
+              <UserAvatar
+                account={account}
+                userId={report.reporterId}
+                size={64}
               />
-              <Typography
-                variant="body1"
-                sx={{ minWidth: 0, overflowWrap: 'anywhere' }}
-                data-testid="reports-report-reporter"
-              >
-                {report.displayName ? (
-                  <Link
+              <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+                <Typography
+                  variant="body1"
+                  data-testid="reports-report-reporter"
+                >
+                  <UserName
+                    account={account}
+                    displayName={report.displayName}
                     href={getUserbookURL(report.reporterId, 'user')}
-                    data-testid="reports-report-reporter-link"
-                    target="_top"
+                    linkTestId="reports-report-reporter-link"
+                  />
+                </Typography>
+                {profile && (
+                  <Typography
+                    variant="subtitle1"
+                    component="p"
+                    data-testid="reports-report-reporter-profile"
                   >
-                    {report.displayName}
-                  </Link>
-                ) : (
-                  EMPTY_VALUE
+                    {t(profile)}
+                  </Typography>
                 )}
-              </Typography>
+              </Box>
             </Stack>
             <Box component="dl" sx={{ m: 0 }}>
               <InfoRow label={t('reports.report.date')}>

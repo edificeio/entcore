@@ -1,5 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { mockDirectory } from '~/mocks/directory';
 import { render, screen } from '~/mocks/setup';
 import { type Case, type JsonObject } from '~/models';
 import { ConversationContent } from './ConversationContent';
@@ -62,6 +63,40 @@ const renderContent = (reportCase: Case = buildCase()) =>
   render(<ConversationContent reportCase={reportCase} />);
 
 describe('ConversationContent', () => {
+  beforeEach(() => {
+    mockDirectory();
+  });
+
+  it.each([
+    ['a deleted sender', buildCase(buildBody()), { 'u-001': null }],
+    [
+      'a sender without any id',
+      {
+        ...buildCase(
+          buildBody({ from: { id: '', displayName: 'MOREL Alex' } }),
+        ),
+        authorId: null,
+      },
+      {},
+    ],
+  ])(
+    'keeps the copied name of %s, with the default avatar',
+    async (_, reportCase, people) => {
+      mockDirectory(people);
+      renderContent(reportCase);
+
+      const avatar = await screen.findByTestId('reports-content-sender-avatar');
+      expect(avatar.querySelector('img')).toHaveAttribute(
+        'src',
+        expect.stringContaining('/no-avatar'),
+      );
+      expect(screen.getByTestId('reports-content-sender')).toHaveTextContent(
+        /^MOREL Alex$/,
+      );
+      expect(screen.queryByText('Compte supprimé')).not.toBeInTheDocument();
+    },
+  );
+
   it('shows the subject, sender and recipients', async () => {
     renderContent();
 
@@ -71,8 +106,9 @@ describe('ConversationContent', () => {
     expect(
       screen.getByRole('heading', { level: 2, name: 'Re : Travail de groupe' }),
     ).toBeVisible();
-    expect(screen.getByTestId('reports-content-sender')).toHaveTextContent(
-      'MOREL Alex',
+    expect(await screen.findByText('MOREL Alex')).toHaveAttribute(
+      'data-testid',
+      'reports-content-sender',
     );
   });
 
@@ -118,9 +154,10 @@ describe('ConversationContent', () => {
       buildCase(buildBody({ from: { id: 'u-001', displayName: null } })),
     );
 
-    expect(
-      await screen.findByTestId('reports-content-sender'),
-    ).toHaveTextContent('argus rusard');
+    expect(await screen.findByText('argus rusard')).toHaveAttribute(
+      'data-testid',
+      'reports-content-sender',
+    );
   });
 
   it('uses the case author avatar when the sender id is empty', async () => {
@@ -129,10 +166,11 @@ describe('ConversationContent', () => {
       buildCase(buildBody({ from: { id: '', displayName: 'MOREL Alex' } })),
     );
 
-    await screen.findByText('MOREL Alex');
-    expect(
-      screen.getByTestId('reports-content-sender-avatar').querySelector('img'),
-    ).toHaveAttribute('src', expect.stringContaining('u-001'));
+    const avatar = await screen.findByTestId('reports-content-sender-avatar');
+    expect(avatar.querySelector('img')).toHaveAttribute(
+      'src',
+      expect.stringContaining('u-001'),
+    );
   });
 
   it('names an unknown sender without avatar picture', async () => {
@@ -268,8 +306,9 @@ describe('ConversationContent', () => {
       'touloulou',
     );
     // Without sender in the copy, the case author is shown
-    expect(screen.getByTestId('reports-content-sender')).toHaveTextContent(
-      'argus rusard',
+    expect(await screen.findByText('argus rusard')).toHaveAttribute(
+      'data-testid',
+      'reports-content-sender',
     );
     expect(screen.queryByTestId('reports-content-to')).not.toBeInTheDocument();
   });

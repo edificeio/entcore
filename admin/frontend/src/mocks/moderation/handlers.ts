@@ -9,7 +9,7 @@ import {
   type WorkflowState,
 } from '~/models';
 import { moderationBaseUrl } from '~/services/api';
-import { createMockCases, mockStructureIdOf } from './data';
+import { createMockCases, MOCK_PROFILES, mockStructureIdOf } from './data';
 
 /** Mock page size, until the back-end confirms it. */
 const PAGE_SIZE = 20;
@@ -28,6 +28,17 @@ export const resetModerationMocks = () => {
 };
 
 export const moderationHandlers = [
+  // Authors and reporters only: the connected user is left to the default handler
+  http.get('/userbook/api/person', ({ request }) => {
+    const id = new URL(request.url).searchParams.get('id');
+    if (!id || !(id in MOCK_PROFILES)) return undefined;
+    const profile = MOCK_PROFILES[id];
+    return HttpResponse.json({
+      status: 'ok',
+      result: profile ? [{ id, type: [profile] }] : [],
+    });
+  }),
+
   http.get(`${moderationBaseUrl}/cases/:id`, ({ params }) => {
     const found = cases.find((c) => c.id === params.id);
     return found

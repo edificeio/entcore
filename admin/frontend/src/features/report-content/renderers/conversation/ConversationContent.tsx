@@ -1,12 +1,13 @@
 import { lazy } from 'react';
 
-import { useDate, useDirectory } from '@edifice.io/react';
+import { useDate } from '@edifice.io/react';
 import Box from '@mui/material/Box';
-import Avatar from '@mui/material/Avatar';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
+import { UserAvatar } from '~/components/UserIdentity';
 import { useI18n } from '~/hooks/useI18n';
+import { useUserAccount } from '~/hooks/useUserAccount';
 import { ContentAttachments } from '../attachments';
 import { UnformattedContent } from '../RawContent';
 import { RichContent } from '../rich-content';
@@ -28,12 +29,23 @@ const RECIPIENT_FIELDS = ['to', 'cc', 'cci'] as const;
 /** Copy of a reported message of the conversation module. */
 export const ConversationContent = ({ reportCase }: ContentRendererProps) => {
   const { t } = useI18n();
-  const { getAvatarURL } = useDirectory();
   const { formatLongDateTime } = useDate();
   const body = reportCase.body;
+  const isMessage = isConversationBody(body);
+  const metadata = isMessage ? messageMetadata(body) : {};
+  const { from } = metadata;
+  // The copy may lack the sender: the case knows its author.
+  // A deleted sender is copied with an empty id.
+  const senderId = from?.id || reportCase.authorId;
+  const senderName = from?.displayName || reportCase.authorDisplayName;
+  const senderAccount = useUserAccount({
+    userId: senderId,
+    displayName: senderName,
+    enabled: isMessage,
+  });
 
   // Unexpected shape: still show what was copied
-  if (!isConversationBody(body)) {
+  if (!isMessage) {
     return (
       <Stack spacing={4}>
         <UnformattedContent value={body} />
@@ -42,14 +54,6 @@ export const ConversationContent = ({ reportCase }: ContentRendererProps) => {
     );
   }
 
-  const metadata = messageMetadata(body);
-  const { from } = metadata;
-  // A deleted sender is copied with an empty id
-  const senderId = from?.id || reportCase.authorId;
-  const senderName =
-    from?.displayName ||
-    reportCase.authorDisplayName ||
-    t('reports.detail.content.conversation.unknownSender');
   // UTC in the copy, shown in the local time of the moderator. Copies made
   // before the field existed have none: the date is then left out.
   const sendingDate =
@@ -72,12 +76,11 @@ export const ConversationContent = ({ reportCase }: ContentRendererProps) => {
       </Typography>
 
       <Stack direction="row" spacing={3} sx={{ alignItems: 'flex-start' }}>
-        <Avatar
+        <UserAvatar
+          account={senderAccount}
+          userId={senderId}
+          size={AVATAR_SIZE}
           data-testid="reports-content-sender-avatar"
-          // Without id, the default silhouette rather than a broken picture
-          src={senderId ? getAvatarURL(senderId, 'user') : undefined}
-          alt=""
-          sx={{ width: AVATAR_SIZE, height: AVATAR_SIZE }}
         />
         <Stack spacing={0.5} sx={{ minWidth: 0, flex: 1 }}>
           <Box
@@ -89,8 +92,9 @@ export const ConversationContent = ({ reportCase }: ContentRendererProps) => {
             }}
           >
             <Typography variant="body1" data-testid="reports-content-sender">
-              {/* The copy may lack the sender name: the case knows its author */}
-              {senderName}
+              {/* As copied, like the recipients, even once the account is deleted */}
+              {senderName ||
+                t('reports.detail.content.conversation.unknownSender')}
             </Typography>
             {sentAt ? (
               <Typography

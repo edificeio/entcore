@@ -14,8 +14,6 @@ const INFO_LINE_HEIGHT = 32;
 
 export interface InfoRowProps {
   label: string;
-  /** Cut the value with an ellipsis after this number of lines. */
-  maxLines?: number;
   children: ReactNode;
 }
 
@@ -23,20 +21,13 @@ export interface InfoRowProps {
  * One "label : value" pair of the enclosing list. Term and description flow as
  * one inline text, so a long value wraps after its label instead of below it.
  */
-export const InfoRow = ({ label, maxLines, children }: InfoRowProps) => (
+export const InfoRow = ({ label, children }: InfoRowProps) => (
   <Typography
     component="div"
     variant="body1"
     sx={{
       lineHeight: `${INFO_LINE_HEIGHT}px`,
       overflowWrap: 'anywhere',
-      ...(maxLines && {
-        display: '-webkit-box',
-        WebkitBoxOrient: 'vertical',
-        WebkitLineClamp: maxLines,
-        // Clipped, not removed: screen readers still read the whole value
-        overflow: 'hidden',
-      }),
     }}
   >
     <Box
