@@ -205,7 +205,7 @@ public class SqlConversationService implements ConversationService{
 			message.put("parent_id", parentMessageId);
 
 		if(forward && !StringUtils.isEmpty(parentMessageId))
-			message.put("forwarded", true);
+			message.put("is_forward", true);
 
 		if(threadId != null){
 			message.put("thread_id", threadId);
@@ -623,9 +623,9 @@ public class SqlConversationService implements ConversationService{
 				"SELECT m.id, m.subject, m.from, p.msg_state AS state, m.\"fromName\", m.to, m.\"toName\", m.cc, m.\"ccName\", " +
 				"  m.cci, m.\"cciName\", m.\"displayNames\", p.msg_date AS date, m.\"noReply\", p.unread, " +
 				"  EXISTS (SELECT 1 FROM " + messageTable + " r " +
-				"          WHERE r.parent_id = m.id AND r.from = ? AND r.state IN (?,?) AND r.forwarded IS NOT TRUE) AS response, " +
+				"          WHERE r.parent_id = m.id AND r.from = ? AND r.state IN (?,?) AND NOT r.is_forward) AS response, " +
 				"  EXISTS (SELECT 1 FROM " + messageTable + " r " +
-				"          WHERE r.parent_id = m.id AND r.from = ? AND r.state IN (?,?) AND r.forwarded) AS forwarded, " +
+				"          WHERE r.parent_id = m.id AND r.from = ? AND r.state IN (?,?) AND r.is_forward) AS forwarded, " +
 				"  EXISTS (SELECT 1 FROM " + userMessageAttachmentTable + " uma " +
 				"          WHERE uma.user_id = ? AND uma.message_id = m.id) AS \"hasAttachment\" " +
 				"FROM page p JOIN " + messageTable + " m ON m.id = p.message_id " +
@@ -2109,7 +2109,7 @@ public class SqlConversationService implements ConversationService{
 		// parent_id is set here too: the listing finds the forwards of a message through it,
 		// whether or not the client gave In-Reply-To when creating the draft.
 		String flagQuery =
-			"UPDATE " + messageTable + " SET forwarded = true, parent_id = ? " +
+			"UPDATE " + messageTable + " SET is_forward = true, parent_id = ? " +
 			"WHERE id = ? AND \"from\" = ? AND state = ?";
 
 		JsonArray flagValues = new fr.wseduc.webutils.collections.JsonArray()

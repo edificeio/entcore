@@ -1,3 +1,3 @@
 -- Set on the message created by a forward, to tell it apart from a reply: both reference the original through parent_id.
--- Nullable without default, NULL meaning "not a forward": existing rows are left untouched.
-ALTER TABLE conversation.messages ADD COLUMN IF NOT EXISTS forwarded BOOLEAN;
+-- The constant default does not rewrite the table. Forwards sent before this migration stay at FALSE, and are listed as replies.
+ALTER TABLE conversation.messages ADD COLUMN IF NOT EXISTS is_forward BOOLEAN NOT NULL DEFAULT FALSE;
