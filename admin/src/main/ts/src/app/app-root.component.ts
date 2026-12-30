@@ -1,6 +1,7 @@
 import { Component, Injector } from '@angular/core';
 import { Data } from '@angular/router';
 import { OdeComponent } from 'ngx-ode-core';
+import { ACCESS_DENIED_PATH } from './access-denied/access-denied.component';
 import { ScreebService } from './core/services/screeb.service';
 import { ZendeskGuideService } from './core/services/zendesk-guide.service';
 import { globalStore } from './core/store/global.store';
@@ -70,7 +71,10 @@ export class AppRootComponent extends OdeComponent {
 
         if (this.structures.length === 1 && !this.structures[0].children) {
             this.currentStructure = this.structures[0];
-            this.router.navigateByUrl(this.getNewPath(this.currentStructure.id));
+            // Do not leave the error page for the user's only structure
+            if (this.route.snapshot.firstChild?.routeConfig.path !== ACCESS_DENIED_PATH) {
+                this.router.navigateByUrl(this.getNewPath(this.currentStructure.id));
+            }
         }
 
         this.subscriptions.add(this.route.data.subscribe((data: Data) => {

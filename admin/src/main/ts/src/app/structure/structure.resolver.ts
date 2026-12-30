@@ -1,22 +1,25 @@
 import {Injectable} from '@angular/core';
-import {ActivatedRouteSnapshot, Resolve} from '@angular/router';
+import {ActivatedRouteSnapshot, Resolve, Router} from '@angular/router';
+import { EMPTY, Observable } from 'rxjs';
 
 import { StructureModel } from '../core/store/models/structure.model';
 import { globalStore } from '../core/store/global.store';
 import { SpinnerService } from 'ngx-ode-ui';
 import { ProfilesService } from '../core/services/profiles.service';
+import { ACCESS_DENIED_PATH } from '../access-denied/access-denied.component';
 
 @Injectable()
 export class StructureResolver implements Resolve<StructureModel> {
 
-    constructor(private spinner: SpinnerService) {}
+    constructor(private spinner: SpinnerService, private router: Router) {}
 
-    resolve(route: ActivatedRouteSnapshot): Promise<StructureModel> {
+    resolve(route: ActivatedRouteSnapshot): Promise<StructureModel> | Observable<never> {
         const structure: StructureModel = globalStore.structures.data.find(s => s.id === route.params.structureId);
         if (!structure) {
-            return new Promise((res, rej) => {
-                rej('structure.not.found');
-            });
+            // The store only holds the structures that the user administrates.
+            // Rejecting here would leave a blank page : keep the requested url and show an error page instead.
+            this.router.navigate(['/admin', ACCESS_DENIED_PATH], { skipLocationChange: true });
+            return EMPTY;
         }
 
         return this.spinner.perform('portal-content', sync(structure));

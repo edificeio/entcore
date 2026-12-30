@@ -6,6 +6,7 @@ import {NgxOdeSijilModule} from 'ngx-ode-sijil';
 
 import {CoreModule} from './core/core.module';
 import {AppComponent} from './app.component';
+import { AccessDeniedComponent } from './access-denied/access-denied.component';
 import {AdmlHomeComponent} from './adml-home.component';
 import { NavbarComponent } from "./navbar/navbar.component";
 import { AppRootComponent } from "./app-root.component";
@@ -52,6 +53,7 @@ registerLocaleData(localePt);
     declarations: [
         AppComponent,
         AdmlHomeComponent,
+        AccessDeniedComponent,
         NavbarComponent,
         AppRootComponent,
         HelpZoneComponent
