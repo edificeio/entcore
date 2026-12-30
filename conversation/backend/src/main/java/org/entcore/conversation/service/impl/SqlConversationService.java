@@ -1891,6 +1891,8 @@ public class SqlConversationService implements ConversationService{
 
 	/**
 	 * Prepares SQL statements to mark messages as trashed for a specific user.
+	 * The user is also unlinked from the threads left without any visible message. Only the threads of the trashed
+	 * messages are checked: reading the whole mailbox can take over a minute for the largest ones.
 	 *
 	 * @param builder The SqlStatementsBuilder to which the prepared statements will be added.
 	 * @param messageIds A collection of message IDs to be marked as trashed.
@@ -1911,15 +1913,17 @@ public class SqlConversationService implements ConversationService{
 		values.add(user.getUserId());
 		query.append("AND message_id IN ").append(generateInVars(messageIds, values, "UUID"));
 
+		final JsonArray values2 = new fr.wseduc.webutils.collections.JsonArray().add(user.getUserId());
 		final String deleteUserThreads =
-			"DELETE FROM conversation.userthreads " +
-			"WHERE user_id = ? AND thread_id NOT IN (" +
-				"SELECT DISTINCT m.thread_id " +
-				"FROM " + userMessageTable + " um " +
-				"LEFT JOIN conversation.messages m on m.id = um.message_id::text " +
-				"WHERE user_id = ?::UUID AND trashed = false " +
+			"DELETE FROM conversation.userthreads ut " +
+			"WHERE ut.user_id = ? " +
+			"AND ut.thread_id IN (SELECT m.thread_id FROM " + messageTable + " m WHERE m.id IN " + generateInVars(messageIds, values2) + ") " +
+			"AND NOT EXISTS (" +
+				"SELECT 1 FROM " + messageTable + " m2 " +
+				"JOIN " + userMessageTable + " um ON um.message_id = m2.id::UUID " +
+				"WHERE m2.thread_id = ut.thread_id AND um.user_id = ?::UUID AND um.trashed = false" +
 			")";
-		final JsonArray values2 = new fr.wseduc.webutils.collections.JsonArray().add(user.getUserId()).add(user.getUserId());
+		values2.add(user.getUserId());
 
 		builder.prepared(query.toString(), values);
 		builder.prepared(deleteUserThreads, values2);
