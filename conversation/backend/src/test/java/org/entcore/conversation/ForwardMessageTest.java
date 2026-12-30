@@ -194,6 +194,25 @@ public class ForwardMessageTest {
     }
 
     @Test
+    public void forward_shouldNotRewriteADraftAlreadyFlagged(TestContext context) {
+        // ctid is the physical location of the row, which changes on every update.
+        original().compose(id -> savedDraft(id, true)
+                .compose(draftId -> rowLocation(draftId)
+                    .compose(before -> forward(id, draftId, USER)
+                        .compose(v -> rowLocation(draftId))
+                        .map(after -> {
+                            context.assertEquals(before, after);
+                            return null;
+                        }))))
+            .onComplete(context.asyncAssertSuccess());
+    }
+
+    private static Future<String> rowLocation(String id) {
+        return raw("SELECT ctid::text FROM conversation.messages WHERE id = '" + id + "'")
+            .map(rows -> rows.getJsonArray(0).getString(0));
+    }
+
+    @Test
     public void replyAndForward_shouldSetBothFlags(TestContext context) {
         original().compose(id -> draft(USER, id).compose(ForwardMessageTest::send)
                 .compose(v -> draft(USER, id))

@@ -2114,9 +2114,10 @@ public class SqlConversationService implements ConversationService{
 		// Fallback for the clients that do not flag the forward when creating the draft.
 		// parent_id is set here too: the listing finds the forwards of a message through it,
 		// whether or not the client gave In-Reply-To when creating the draft. An existing parent is kept.
+		// A draft already flagged is skipped: any update of the row recomputes its full text search vector.
 		String flagQuery =
 			"UPDATE " + messageTable + " SET is_forward = true, parent_id = COALESCE(parent_id, ?) " +
-			"WHERE id = ? AND \"from\" = ? AND state = ?";
+			"WHERE id = ? AND \"from\" = ? AND state = ? AND (NOT is_forward OR parent_id IS NULL)";
 
 		JsonArray flagValues = new fr.wseduc.webutils.collections.JsonArray()
 				.add(forwardId)
