@@ -22,14 +22,33 @@ describe('ReportCase page', () => {
     queryClient.clear();
   });
 
-  it('links back to the reports list of the structure', async () => {
-    renderPage();
+  it.each([
+    ['pending', 'case-0000-4000-8000-000000000001', 'pending'],
+    ['deleted', 'case-0000-4000-8000-000000000004', 'settled'],
+    // Still processable, yet listed in the processed tab
+    ['kept', 'case-0000-4000-8000-000000000005', 'settled'],
+  ])(
+    'links back to the tab of the reports list holding a %s case',
+    async (_status, caseId, tab) => {
+      renderPage(caseId);
 
+      // The tab is only known once the case is loaded
+      await screen.findByRole('heading', { level: 1 });
+      expect(
+        screen.getByRole('link', {
+          name: 'Retour à la liste des signalements',
+        }),
+      ).toHaveAttribute('href', `/reports/structure-1?tab=${tab}`);
+    },
+  );
+
+  it('links back to the pending tab when the case cannot be loaded', async () => {
+    renderPage('unknown-case');
+
+    await screen.findByRole('alert');
     expect(
-      await screen.findByRole('link', {
-        name: 'Retour à la liste des signalements',
-      }),
-    ).toHaveAttribute('href', '/reports/structure-1');
+      screen.getByRole('link', { name: 'Retour à la liste des signalements' }),
+    ).toHaveAttribute('href', '/reports/structure-1?tab=pending');
   });
 
   it('links to the processing page of the case', async () => {

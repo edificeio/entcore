@@ -4,11 +4,12 @@ import Stack from '@mui/material/Stack';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import { Link as RouterLink, useParams } from 'react-router-dom';
 
-import { canProcess } from '~/features/report-case-process';
+import { canProcess, tabOfStatus } from '~/features/report-case-process';
 import { ReportCaseDetails } from '~/features/report-details';
 import { useI18n } from '~/hooks/useI18n';
 import { usePageTitle } from '~/hooks/usePageTitle';
 import { useCase } from '~/services';
+import { REPORTS_TAB_PARAM, reportsTabParam } from './reportsTab';
 
 export const loader = async () => {
   return null;
@@ -21,6 +22,9 @@ export const Component = () => {
   const { structureid = '', caseId = '' } = useParams();
   // Shares its cache with ReportCaseDetails: no extra request
   const { data: reportCase } = useCase(caseId);
+
+  // From the status rather than the tab the user came from: also right on a direct link
+  const backTab = reportsTabParam(tabOfStatus(reportCase?.status));
 
   usePageTitle(
     [reportCase?.title, t('reports.page.title'), t('admin.title')]
@@ -43,7 +47,7 @@ export const Component = () => {
         >
           <Button
             component={RouterLink}
-            to={`/reports/${structureid}`}
+            to={`/reports/${structureid}?${REPORTS_TAB_PARAM}=${backTab}`}
             variant="text"
             startIcon={<ChevronLeftIcon />}
             data-testid="report-case-back-link"
