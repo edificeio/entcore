@@ -12,7 +12,7 @@ export interface UserAvatarProps {
   'data-testid'?: string;
 }
 
-/** Decorative picture of a person; the directory serves a default one for a deleted account. */
+/** Decorative picture of a person, the default silhouette for a deleted account. */
 export const UserAvatar = ({
   account,
   userId,
@@ -33,10 +33,12 @@ export const UserAvatar = ({
     );
   }
 
+  // The former picture of a deleted account may still be cached: do not ask for it
+  const hasPicture = !!userId && account.status !== 'deleted';
+
   return (
     <Avatar
-      // Without id, the default silhouette rather than a broken picture
-      src={userId ? getAvatarURL(userId, 'user') : undefined}
+      src={hasPicture ? getAvatarURL(userId, 'user') : undefined}
       alt=""
       sx={{ width: size, height: size }}
       data-testid={dataTestId}
