@@ -1,6 +1,9 @@
-<iframe *ngIf="iframeUrl"
+<!-- ngFor on a single item : creates a new iframe for each url. Changing the src of an existing iframe would add an
+     entry to the browser history, and going back would then restore the previous list without the console. -->
+<iframe #frame
+        *ngFor="let url of iframeUrl ? [iframeUrl] : []"
         class="reported-contents-frame"
-        [src]="iframeUrl"
+        [src]="url"
         [title]="'alerts.tab.contents' | translate"
         data-testid="reported-contents-iframe">
 </iframe>

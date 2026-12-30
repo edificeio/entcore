@@ -3,11 +3,11 @@ import { NgModule } from '@angular/core';
 import { Routes, RouterModule } from '@angular/router';
 import { AlertesListComponent } from './alertes-list/alertes-list.component';
 import { ReportedContentsComponent } from './reported-contents/reported-contents.component';
-import { AlertesDefaultTabGuardService, ReportedContentsGuardService } from './reported-contents/reported-contents.guards';
+import { AlertesDefaultTabGuardService, ReportedContentsGuardService, UnsavedReportGuardService } from './reported-contents/reported-contents.guards';
 import { CONTENTS_TAB_PATH, NOTIFICATIONS_TAB_PATH } from './reported-contents/reported-contents.access';
 
 
-const routes: Routes = [
+export const routes: Routes = [
   {
     path: '', component: AlertesComponent,
     children: [
@@ -16,7 +16,11 @@ const routes: Routes = [
           path: '', pathMatch: 'full', canActivate: [AlertesDefaultTabGuardService], children: []
       },
       {
-          path: CONTENTS_TAB_PATH, component: ReportedContentsComponent, canActivate: [ReportedContentsGuardService]
+          path: CONTENTS_TAB_PATH, component: ReportedContentsComponent,
+          canActivate: [ReportedContentsGuardService], canDeactivate: [UnsavedReportGuardService],
+          // Also run the guards when only ?case= changes : the iframe is replaced in this case too.
+          // Not 'pathParamsOrQueryParamsChange', which ignores the structureId held by an ancestor route.
+          runGuardsAndResolvers: 'paramsOrQueryParamsChange'
       },
       {
           path: NOTIFICATIONS_TAB_PATH, component: AlertesListComponent

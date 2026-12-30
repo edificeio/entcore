@@ -109,8 +109,18 @@ export class AppRootComponent extends OdeComponent {
             console.error('Failed to initialize Screeb:', err);
         });
     }
-    public onSelectStructure(structure: StructureModel) {
-        this.router.navigateByUrl(this.getNewPath(structure.id));
+    public async onSelectStructure(structure: StructureModel) {
+        const path = this.getNewPath(structure.id);
+        // The navbar already shows this structure : update its input right now, as a refused navigation may settle
+        // before the next change detection. The input would not change then, and the navbar would not be restored below.
+        this.currentStructure = structure;
+        this.changeDetector.detectChanges();
+        const navigated = await this.router.navigateByUrl(path);
+        // Navigation refused by a guard : show the structure of the page again, unless another one was selected since
+        if (navigated === false && this.currentStructure === structure) {
+            const structureId = this.router.url.split(/[/?#]/)[2];
+            this.currentStructure = globalStore.structures.data.find(s => s.id === structureId);
+        }
     }
 
     private getNewPath(structureId): string {
