@@ -2092,6 +2092,12 @@ public class SqlConversationService implements ConversationService{
 		if (validationParamsError(user, result, messageId))
 			return;
 
+		// A message must never become its own parent.
+		if (messageId.equals(forwardId)) {
+			result.handle(new Either.Left<>("conversation.error.forward.itself"));
+			return;
+		}
+
 		String query =
 			"WITH messageAttachments AS (" +
 				"SELECT * FROM " + userMessageAttachmentTable + " " +
@@ -2107,9 +2113,9 @@ public class SqlConversationService implements ConversationService{
 
 		// Fallback for the clients that do not flag the forward when creating the draft.
 		// parent_id is set here too: the listing finds the forwards of a message through it,
-		// whether or not the client gave In-Reply-To when creating the draft.
+		// whether or not the client gave In-Reply-To when creating the draft. An existing parent is kept.
 		String flagQuery =
-			"UPDATE " + messageTable + " SET is_forward = true, parent_id = ? " +
+			"UPDATE " + messageTable + " SET is_forward = true, parent_id = COALESCE(parent_id, ?) " +
 			"WHERE id = ? AND \"from\" = ? AND state = ?";
 
 		JsonArray flagValues = new fr.wseduc.webutils.collections.JsonArray()

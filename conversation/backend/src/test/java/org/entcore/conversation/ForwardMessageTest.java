@@ -175,6 +175,25 @@ public class ForwardMessageTest {
     }
 
     @Test
+    public void forward_shouldRejectAMessageForwardingItself(TestContext context) {
+        draft(USER, null).compose(draftId -> forward(draftId, draftId, USER))
+            .onComplete(context.asyncAssertFailure(e ->
+                context.assertEquals("conversation.error.forward.itself", e.getMessage())));
+    }
+
+    @Test
+    public void forward_shouldKeepTheExistingParent(TestContext context) {
+        original().compose(parentId -> original().compose(otherId -> draft(USER, parentId)
+                .compose(draftId -> forward(otherId, draftId, USER)
+                    .compose(v -> raw("SELECT parent_id FROM conversation.messages WHERE id = '" + draftId + "'")))
+                .map(rows -> {
+                    context.assertEquals(parentId, rows.getJsonArray(0).getString(0));
+                    return null;
+                })))
+            .onComplete(context.asyncAssertSuccess());
+    }
+
+    @Test
     public void replyAndForward_shouldSetBothFlags(TestContext context) {
         original().compose(id -> draft(USER, id).compose(ForwardMessageTest::send)
                 .compose(v -> draft(USER, id))
