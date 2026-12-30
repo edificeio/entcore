@@ -15,8 +15,6 @@ export interface UserNameProps {
   displayName?: string | null;
   /** Page of the person; never linked for a deleted account. */
   href?: string;
-  /** Shown when the person has no name. */
-  fallback?: string;
   /** Test id of the link. */
   linkTestId?: string;
 }
@@ -26,7 +24,6 @@ export const UserName = ({
   account,
   displayName,
   href,
-  fallback = EMPTY_VALUE,
   linkTestId,
 }: UserNameProps) => {
   const { t } = useI18n();
@@ -55,7 +52,7 @@ export const UserName = ({
       </span>
     );
   }
-  if (!displayName) return fallback;
+  if (!displayName) return EMPTY_VALUE;
   if (!href) return displayName;
 
   return (

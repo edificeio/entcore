@@ -4,7 +4,7 @@ import { type UserAccount } from '~/hooks/useUserAccount';
 import { render, screen } from '~/mocks/setup';
 import { UserAvatar } from './UserAvatar';
 
-/** Picture of the avatar, null when it shows the default silhouette. */
+/** Picture of the avatar. */
 const findPicture = async (account: UserAccount) => {
   render(
     <UserAvatar account={account} userId="u1" size={64} data-testid="avatar" />,
@@ -20,7 +20,10 @@ describe('UserAvatar', () => {
     );
   });
 
-  it('does not ask for the picture of a deleted account, which may still be cached', async () => {
-    expect(await findPicture({ status: 'deleted' })).not.toBeInTheDocument();
+  it('shows the default avatar of a deleted account, whose picture may still be cached', async () => {
+    expect(await findPicture({ status: 'deleted' })).toHaveAttribute(
+      'src',
+      expect.stringMatching(/^\/userbook\/avatar\/no-avatar\b/),
+    );
   });
 });

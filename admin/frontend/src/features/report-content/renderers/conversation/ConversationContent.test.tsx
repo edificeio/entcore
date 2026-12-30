@@ -67,22 +67,35 @@ describe('ConversationContent', () => {
     mockDirectory();
   });
 
-  it('names a deleted sender "Compte supprimé"', async () => {
-    mockDirectory({ 'u-001': null });
-    renderContent();
+  it.each([
+    ['a deleted sender', buildCase(buildBody()), { 'u-001': null }],
+    [
+      'a sender without any id',
+      {
+        ...buildCase(
+          buildBody({ from: { id: '', displayName: 'MOREL Alex' } }),
+        ),
+        authorId: null,
+      },
+      {},
+    ],
+  ])(
+    'keeps the copied name of %s, with the default avatar',
+    async (_, reportCase, people) => {
+      mockDirectory(people);
+      renderContent(reportCase);
 
-    expect(await screen.findByText('Compte supprimé')).toBeVisible();
-    expect(screen.queryByText('MOREL Alex')).not.toBeInTheDocument();
-  });
-
-  it('names a sender without any id "Compte supprimé"', async () => {
-    renderContent({
-      ...buildCase(buildBody({ from: { id: '', displayName: 'MOREL Alex' } })),
-      authorId: null,
-    });
-
-    expect(await screen.findByText('Compte supprimé')).toBeVisible();
-  });
+      const avatar = await screen.findByTestId('reports-content-sender-avatar');
+      expect(avatar.querySelector('img')).toHaveAttribute(
+        'src',
+        expect.stringContaining('/no-avatar'),
+      );
+      expect(screen.getByTestId('reports-content-sender')).toHaveTextContent(
+        /^MOREL Alex$/,
+      );
+      expect(screen.queryByText('Compte supprimé')).not.toBeInTheDocument();
+    },
+  );
 
   it('shows the subject, sender and recipients', async () => {
     renderContent();
@@ -153,10 +166,11 @@ describe('ConversationContent', () => {
       buildCase(buildBody({ from: { id: '', displayName: 'MOREL Alex' } })),
     );
 
-    await screen.findByText('MOREL Alex');
-    expect(
-      screen.getByTestId('reports-content-sender-avatar').querySelector('img'),
-    ).toHaveAttribute('src', expect.stringContaining('u-001'));
+    const avatar = await screen.findByTestId('reports-content-sender-avatar');
+    expect(avatar.querySelector('img')).toHaveAttribute(
+      'src',
+      expect.stringContaining('u-001'),
+    );
   });
 
   it('names an unknown sender without avatar picture', async () => {

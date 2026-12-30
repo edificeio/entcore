@@ -5,7 +5,7 @@ import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
-import { UserAvatar, UserName } from '~/components/UserIdentity';
+import { UserAvatar } from '~/components/UserIdentity';
 import { useI18n } from '~/hooks/useI18n';
 import { useUserAccount } from '~/hooks/useUserAccount';
 import { ContentAttachments } from '../attachments';
@@ -92,13 +92,9 @@ export const ConversationContent = ({ reportCase }: ContentRendererProps) => {
             }}
           >
             <Typography variant="body1" data-testid="reports-content-sender">
-              <UserName
-                account={senderAccount}
-                displayName={senderName}
-                fallback={t(
-                  'reports.detail.content.conversation.unknownSender',
-                )}
-              />
+              {/* As copied, like the recipients, even once the account is deleted */}
+              {senderName ||
+                t('reports.detail.content.conversation.unknownSender')}
             </Typography>
             {sentAt ? (
               <Typography
