@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { ActivatedRouteSnapshot, CanActivate, CanDeactivate, Router, UrlTree } from '@angular/router';
+import { ActivatedRouteSnapshot, CanActivate, CanDeactivate, Router, RouterStateSnapshot, UrlTree } from '@angular/router';
 import { BundlesService } from 'ngx-ode-sijil';
 import { routing } from '../../core/services/routing.service';
 import { ReportedContentsComponent } from './reported-contents.component';
@@ -45,7 +45,12 @@ export class UnsavedReportGuardService implements CanDeactivate<ReportedContents
 
     constructor(private readonly bundles: BundlesService) {}
 
-    public canDeactivate(component: ReportedContentsComponent): boolean {
+    public canDeactivate(component: ReportedContentsComponent, _route: ActivatedRouteSnapshot,
+                         _state: RouterStateSnapshot, nextState?: RouterStateSnapshot): boolean {
+        // /alertes only redirects to a tab : this guard runs again, if needed, with the final url
+        if (nextState?.url.split('?')[0].endsWith('/alertes')) {
+            return true;
+        }
         return !component.hasUnsavedDecision() || window.confirm(
             `${this.bundles.translate('reports.process.leave.title')}\n\n${this.bundles.translate('reports.process.leave.text')}`);
     }

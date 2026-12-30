@@ -4,8 +4,10 @@ import { Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { COMPONENT_LIFECYCLE_DEBUG_MODE } from 'ngx-ode-core';
 import { BundlesService } from 'ngx-ode-sijil';
+import { Session } from '../../core/store/mappings/session';
+import { SessionModel } from '../../core/store/models/session.model';
+import { routes } from '../alertes-routing.module';
 import { ReportedContentsComponent } from './reported-contents.component';
-import { UnsavedReportGuardService } from './reported-contents.guards';
 
 @Component({ template: '<router-outlet></router-outlet>' })
 class OutletComponent {}
@@ -28,11 +30,14 @@ describe('ReportedContentsComponent', () => {
     const iframeSrc = () => iframe().getAttribute('src');
 
     beforeEach(() => {
+        const session = new Session();
+        spyOn(session, 'isADMC').and.returnValue(true);
+        spyOn(SessionModel, 'getSession').and.resolveTo(session);
         TestBed.configureTestingModule({
             declarations: [OutletComponent, ReportedContentsComponent, TranslateStubPipe],
             imports: [
                 // Same nesting as the console: the structureId param is held by an ancestor route,
-                // and is not inherited by the route of the tested component.
+                // and is not inherited by the route of the tested component. The tabs are the real routes.
                 RouterTestingModule.withRoutes([{
                     path: 'admin/:structureId',
                     children: [{
@@ -41,13 +46,7 @@ describe('ReportedContentsComponent', () => {
                             path: 'alertes',
                             children: [{
                                 path: '', component: OutletComponent,
-                                children: [
-                                    {
-                                        path: 'contenus', component: ReportedContentsComponent,
-                                        canDeactivate: [UnsavedReportGuardService]
-                                    },
-                                    { path: 'signalements', component: OutletComponent }
-                                ]
+                                children: routes[0].children
                             }]
                         }]
                     }]
@@ -97,10 +96,14 @@ describe('ReportedContentsComponent', () => {
             event.returnValue = '';
         });
 
+        const openAndWaitForLoad = async (url: string) => {
+            await navigate(url);
+            await new Promise(resolve => iframe().addEventListener('load', resolve, { once: true }));
+        };
+
         beforeEach(async () => {
             document.body.appendChild(fixture.nativeElement);
-            await navigate('/admin/structure-a/alertes/contenus');
-            await new Promise(resolve => iframe().addEventListener('load', resolve, { once: true }));
+            await openAndWaitForLoad('/admin/structure-a/alertes/contenus');
         });
 
         it('should not ask for a confirmation without any unsaved decision', async () => {
@@ -128,6 +131,35 @@ describe('ReportedContentsComponent', () => {
             await navigate('/admin/structure-b/alertes/contenus');
             expect(confirm).toHaveBeenCalledTimes(1);
             expect(iframeSrc()).toBe('/admin/reports/structure-b');
+        });
+
+        it('should ask for a confirmation when only the linked case changes', async () => {
+            await openAndWaitForLoad('/admin/structure-a/alertes/contenus?case=case-1');
+            const confirm = spyOn(window, 'confirm').and.returnValue(false);
+            holdUnsavedDecision();
+            const currentIframe = iframe();
+            await navigate('/admin/structure-a/alertes/contenus');
+            expect(confirm).toHaveBeenCalledTimes(1);
+            expect(iframe()).toBe(currentIframe);
+        });
+
+        it('should not ask for a confirmation when /alertes redirects to the current page', async () => {
+            const confirm = spyOn(window, 'confirm').and.returnValue(true);
+            holdUnsavedDecision();
+            const currentIframe = iframe();
+            await navigate('/admin/structure-a/alertes');
+            expect(TestBed.inject(Router).url).toBe('/admin/structure-a/alertes/contenus');
+            expect(confirm).not.toHaveBeenCalled();
+            expect(iframe()).toBe(currentIframe);
+        });
+
+        it('should ask for a single confirmation when /alertes redirects to another page', async () => {
+            await openAndWaitForLoad('/admin/structure-a/alertes/contenus?case=case-1');
+            const confirm = spyOn(window, 'confirm').and.returnValue(true);
+            holdUnsavedDecision();
+            await navigate('/admin/structure-a/alertes');
+            expect(confirm).toHaveBeenCalledTimes(1);
+            expect(iframeSrc()).toBe('/admin/reports/structure-a');
         });
     });
 });

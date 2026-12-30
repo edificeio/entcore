@@ -7,7 +7,7 @@ import { AlertesDefaultTabGuardService, ReportedContentsGuardService, UnsavedRep
 import { CONTENTS_TAB_PATH, NOTIFICATIONS_TAB_PATH } from './reported-contents/reported-contents.access';
 
 
-const routes: Routes = [
+export const routes: Routes = [
   {
     path: '', component: AlertesComponent,
     children: [
@@ -17,7 +17,10 @@ const routes: Routes = [
       },
       {
           path: CONTENTS_TAB_PATH, component: ReportedContentsComponent,
-          canActivate: [ReportedContentsGuardService], canDeactivate: [UnsavedReportGuardService]
+          canActivate: [ReportedContentsGuardService], canDeactivate: [UnsavedReportGuardService],
+          // Also run the guards when only ?case= changes : the iframe is replaced in this case too.
+          // Not 'pathParamsOrQueryParamsChange', which ignores the structureId held by an ancestor route.
+          runGuardsAndResolvers: 'paramsOrQueryParamsChange'
       },
       {
           path: NOTIFICATIONS_TAB_PATH, component: AlertesListComponent
