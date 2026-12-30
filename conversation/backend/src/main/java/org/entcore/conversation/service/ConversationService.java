@@ -73,12 +73,14 @@ public interface ConversationService {
 	 *
 	 * @param parentMessageId L'identifiant du message parent, ou {@code null} si ce message n'est pas une réponse.
 	 * @param threadId        L'identifiant du fil de discussion, ou {@code null} pour en créer un nouveau.
+	 * @param forward         {@code true} if the draft forwards the parent message, {@code false} if it replies to it.
+	 *                        Ignored when there is no parent message.
 	 * @param message         Le contenu du message à enregistrer (sous forme de {@link JsonObject}).
 	 * @param user            Les informations de l'utilisateur courant.
 	 * @param result          Le handler appelé en retour, contenant soit le message sauvegardé, soit une erreur.
 	 * @param request         La requête HTTP associée (pour la gestion du contexte ou des permissions).
 	 */
-	void saveDraft(String parentMessageId, String threadId, JsonObject message, UserInfos user,
+	void saveDraft(String parentMessageId, String threadId, boolean forward, JsonObject message, UserInfos user,
 			Handler<Either<String, JsonObject>> result, HttpServerRequest request);
 
 	/**
@@ -210,6 +212,11 @@ public interface ConversationService {
 	void getAttachment(String messageId, String attachmentId, UserInfos user, Handler<Either<String, JsonObject>> result);
 	void getAllAttachments(String messageId, UserInfos user, Handler<Either<String, JsonArray>> result);
 	void removeAttachment(String messageId, String attachmentId, UserInfos user, final Handler<Either<String, JsonObject>> result);
+	/**
+	 * Link the attachments of a forwarded message to the draft that forwards it, and flag this draft as a forward.
+	 * @param forwardId ID of the original message
+	 * @param messageId ID of the draft
+	 */
 	void forwardAttachments(String forwardId, String messageId, UserInfos user, Handler<Either<String, JsonObject>> result);
 
 	// Message d'absence

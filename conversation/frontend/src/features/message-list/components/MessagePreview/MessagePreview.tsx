@@ -2,6 +2,7 @@ import { useDate } from '@edifice.io/react';
 import {
   IconMailRecall,
   IconPaperclip,
+  IconRedo,
   IconUndo,
 } from '@edifice.io/react/icons';
 import { useTranslation } from 'react-i18next';
@@ -47,6 +48,17 @@ export function MessagePreview({ message }: MessagePreviewProps) {
           height={16}
           role="img"
           title={t('message.replied')}
+          width={16}
+        />
+      )}
+
+      {message.forwarded && (
+        <IconRedo
+          aria-hidden={false}
+          className="gray-800"
+          height={16}
+          role="img"
+          title={t('message.forwarded')}
           width={16}
         />
       )}

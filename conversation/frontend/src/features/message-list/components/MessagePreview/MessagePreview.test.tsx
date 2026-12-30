@@ -131,6 +131,24 @@ describe('Message preview header component', () => {
     expect(messageHasAttachements).not.toBeInTheDocument();
   });
 
+  it('should display only the forwarded icon when the message was only forwarded', async () => {
+    render(<MessagePreview message={{ ...inboxMessage, forwarded: true }} />);
+
+    expect(await screen.findByTitle('message.forwarded')).toBeInTheDocument();
+    expect(screen.queryByTitle('message.replied')).not.toBeInTheDocument();
+  });
+
+  it('should display both icons when the message was replied and forwarded', async () => {
+    render(
+      <MessagePreview
+        message={{ ...inboxMessage, response: true, forwarded: true }}
+      />,
+    );
+
+    expect(await screen.findByTitle('message.replied')).toBeInTheDocument();
+    expect(screen.getByTitle('message.forwarded')).toBeInTheDocument();
+  });
+
   it('should display "to" label and recipient name when in outbox', async () => {
     mocks.useSelectedFolder.mockReturnValue({ folderId: 'outbox' });
 

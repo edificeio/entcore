@@ -153,10 +153,13 @@ export const createMessageService = (baseURL: string) => ({
       cci?: string[];
     },
     inReplyToId?: string,
+    /** Whether the draft forwards the `inReplyToId` message, rather than replying to it. */
+    isForward = false,
   ) {
     let postUrl = `${baseURL}/draft`;
     if (inReplyToId) {
       postUrl += '?In-Reply-To=' + inReplyToId;
+      if (isForward) postUrl += '&forward=true';
     }
     return odeServices.http().post<{
       id: string;

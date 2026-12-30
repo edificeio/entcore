@@ -12,6 +12,7 @@ import {
   useMarkUnread,
   useMoveMessage,
   useRestoreMessage,
+  useSendDraft,
   useTrashMessage,
 } from './message';
 
@@ -129,6 +130,61 @@ describe('Message Queries', () => {
 
     await waitFor(() => {
       expect(messageServiceSpy).toHaveBeenCalledWith(variables.id);
+    });
+  });
+
+  describe('useSendDraft', () => {
+    const inboxKey = folderQueryKeys.messages('inbox', {});
+    const customFolderKey = folderQueryKeys.messages('folder_A', {});
+    const isInvalidated = (queryKey: string[]) =>
+      queryClient.getQueryState(queryKey)?.isInvalidated;
+
+    beforeEach(() => {
+      vi.spyOn(messageService, 'send').mockResolvedValue({
+        id: 'draft',
+      } as Awaited<ReturnType<typeof messageService.send>>);
+
+      // Always loaded by the menu in the app, decremented when the draft is sent
+      queryClient.setQueryData(folderQueryKeys.count('draft'), { count: 1 });
+      // The original message is on the second page of the inbox only
+      queryClient.setQueryData(inboxKey, {
+        pages: [[{ id: 'other' }], [{ id: 'original' }]],
+        pageParams: [0, 1],
+      });
+      queryClient.setQueryData(customFolderKey, {
+        pages: [[{ id: 'another' }]],
+        pageParams: [0],
+      });
+    });
+
+    afterEach(() => {
+      queryClient.removeQueries({ queryKey: folderQueryKeys.messages() });
+      queryClient.removeQueries({ queryKey: folderQueryKeys.count('draft') });
+      vi.restoreAllMocks();
+    });
+
+    test('invalidates only the lists containing the original message', async () => {
+      const { result } = renderHook(() => useSendDraft(), { wrapper });
+
+      act(() => {
+        result.current.mutate({ draftId: 'draft', inReplyToId: 'original' });
+      });
+
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+      expect(isInvalidated(inboxKey)).toBe(true);
+      expect(isInvalidated(customFolderKey)).toBe(false);
+    });
+
+    test('does not invalidate these lists when there is no original message', async () => {
+      const { result } = renderHook(() => useSendDraft(), { wrapper });
+
+      act(() => {
+        result.current.mutate({ draftId: 'draft' });
+      });
+
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+      expect(isInvalidated(inboxKey)).toBe(false);
+      expect(isInvalidated(customFolderKey)).toBe(false);
     });
   });
 });

@@ -234,6 +234,7 @@ public class ConversationController extends BaseController {
 			public void handle(final UserInfos user) {
 				if (user != null) {
 					final String parentMessageId = request.params().get("In-Reply-To");
+					final boolean forward = Boolean.parseBoolean(request.params().get("forward"));
 					bodyToJson(request, new Handler<JsonObject>() {
 						@Override
 						public void handle(final JsonObject message) {
@@ -253,7 +254,7 @@ public class ConversationController extends BaseController {
 											: parent != null ? parent.getString("thread_id") : null;
 									userService.addDisplayNames(message, parent, new Handler<JsonObject>() {
 										public void handle(JsonObject message) {
-											conversationService.saveDraft(parentMessageId, threadId, message, user, defaultResponseHandler(request, 201), request);
+											conversationService.saveDraft(parentMessageId, threadId, forward, message, user, defaultResponseHandler(request, 201), request);
 										}
 									});
 								}
