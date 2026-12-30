@@ -1,5 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
+import {
+  mockDirectory,
+  mockDirectoryFailure,
+  scrollCardsIntoView,
+} from '~/mocks/directory';
 import { render, screen } from '~/mocks/setup';
 import { type Reason, type Report } from '~/models';
 import { ReportCard } from './ReportCard';
@@ -14,9 +19,20 @@ const buildReport = (overrides: Partial<Report> = {}): Report => ({
   ...overrides,
 });
 
+/** Render the card on screen: its directory lookup starts. */
+const renderVisible = async (report: Report = buildReport()) => {
+  render(<ReportCard report={report} />);
+  await screen.findByTestId('reports-report-card');
+  scrollCardsIntoView();
+};
+
 describe('ReportCard', () => {
+  beforeEach(() => {
+    mockDirectory();
+  });
+
   it('links the reporter name to the directory', async () => {
-    render(<ReportCard report={buildReport()} />);
+    await renderVisible();
 
     const link = await screen.findByRole('link', { name: 'MARTIN Léa' });
     expect(link.getAttribute('href')).toContain('u1');
@@ -50,11 +66,12 @@ describe('ReportCard', () => {
   });
 
   it('shows a dash without link for a reporter without name', async () => {
-    render(<ReportCard report={buildReport({ displayName: '' })} />);
+    await renderVisible(buildReport({ displayName: '' }));
 
-    expect(
-      await screen.findByTestId('reports-report-reporter'),
-    ).toHaveTextContent('—');
+    expect(await screen.findByText('Enseignant')).toBeVisible();
+    expect(screen.getByTestId('reports-report-reporter')).toHaveTextContent(
+      '—',
+    );
     expect(
       screen.queryByTestId('reports-report-reporter-link'),
     ).not.toBeInTheDocument();
@@ -87,5 +104,64 @@ describe('ReportCard', () => {
     expect(await screen.findByTestId('reports-report-card')).toHaveTextContent(
       'Motif du signalement : SPAM',
     );
+  });
+
+  it('shows the profile of the reporter under their name', async () => {
+    mockDirectory({ u1: 'Student' });
+    await renderVisible();
+
+    expect(await screen.findByText('Élève')).toHaveAttribute(
+      'data-testid',
+      'reports-report-reporter-profile',
+    );
+  });
+
+  it('names a deleted reporter "Compte supprimé", without link nor profile', async () => {
+    mockDirectory({ u1: null });
+    await renderVisible();
+
+    expect(await screen.findByText('Compte supprimé')).toBeVisible();
+    expect(screen.queryByText('MARTIN Léa')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('reports-report-reporter-profile'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows skeletons, and asks nothing, until the card gets close to the screen', async () => {
+    const requestedIds = mockDirectory();
+    render(<ReportCard report={buildReport()} />);
+
+    expect(
+      await screen.findByTestId('reports-user-name-skeleton'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByTestId('reports-user-avatar-skeleton'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('MARTIN Léa')).not.toBeInTheDocument();
+    expect(requestedIds).toEqual([]);
+
+    scrollCardsIntoView();
+
+    expect(await screen.findByText('MARTIN Léa')).toBeVisible();
+    expect(
+      screen.queryByTestId('reports-user-name-skeleton'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('reports-user-avatar-skeleton'),
+    ).not.toBeInTheDocument();
+    expect(requestedIds).toEqual(['u1']);
+  });
+
+  it('keeps the name and link of the reporter when the directory fails', async () => {
+    mockDirectoryFailure();
+    await renderVisible();
+
+    expect(
+      await screen.findByRole('link', { name: 'MARTIN Léa' }),
+    ).toBeVisible();
+    expect(
+      screen.queryByTestId('reports-report-reporter-profile'),
+    ).not.toBeInTheDocument();
   });
 });

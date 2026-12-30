@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { render, screen } from '~/mocks/setup';
+import { mockDirectory, scrollCardsIntoView } from '~/mocks/directory';
+import { render, screen, waitFor } from '~/mocks/setup';
 import { type Report } from '~/models';
 import { ReportList } from './ReportList';
 
@@ -19,6 +20,7 @@ const report = (
 
 describe('ReportList', () => {
   it('lists the reports from the most recent', async () => {
+    mockDirectory();
     render(
       <ReportList
         reports={[
@@ -29,8 +31,16 @@ describe('ReportList', () => {
       />,
     );
 
-    const links = await screen.findAllByTestId('reports-report-reporter-link');
-    expect(links.map((link) => link.textContent)).toEqual(['B', 'C', 'A']);
+    await screen.findByRole('list');
+    scrollCardsIntoView();
+
+    await waitFor(() =>
+      expect(
+        screen
+          .getAllByTestId('reports-report-reporter-link')
+          .map((link) => link.textContent),
+      ).toEqual(['B', 'C', 'A']),
+    );
     expect(screen.getAllByRole('listitem')).toHaveLength(3);
   });
 

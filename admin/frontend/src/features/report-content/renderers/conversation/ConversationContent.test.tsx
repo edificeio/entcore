@@ -1,5 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { mockDirectory } from '~/mocks/directory';
 import { render, screen } from '~/mocks/setup';
 import { type Case, type JsonObject } from '~/models';
 import { ConversationContent } from './ConversationContent';
@@ -62,6 +63,27 @@ const renderContent = (reportCase: Case = buildCase()) =>
   render(<ConversationContent reportCase={reportCase} />);
 
 describe('ConversationContent', () => {
+  beforeEach(() => {
+    mockDirectory();
+  });
+
+  it('names a deleted sender "Compte supprimé"', async () => {
+    mockDirectory({ 'u-001': null });
+    renderContent();
+
+    expect(await screen.findByText('Compte supprimé')).toBeVisible();
+    expect(screen.queryByText('MOREL Alex')).not.toBeInTheDocument();
+  });
+
+  it('names a sender without any id "Compte supprimé"', async () => {
+    renderContent({
+      ...buildCase(buildBody({ from: { id: '', displayName: 'MOREL Alex' } })),
+      authorId: null,
+    });
+
+    expect(await screen.findByText('Compte supprimé')).toBeVisible();
+  });
+
   it('shows the subject, sender and recipients', async () => {
     renderContent();
 
@@ -71,8 +93,9 @@ describe('ConversationContent', () => {
     expect(
       screen.getByRole('heading', { level: 2, name: 'Re : Travail de groupe' }),
     ).toBeVisible();
-    expect(screen.getByTestId('reports-content-sender')).toHaveTextContent(
-      'MOREL Alex',
+    expect(await screen.findByText('MOREL Alex')).toHaveAttribute(
+      'data-testid',
+      'reports-content-sender',
     );
   });
 
@@ -118,9 +141,10 @@ describe('ConversationContent', () => {
       buildCase(buildBody({ from: { id: 'u-001', displayName: null } })),
     );
 
-    expect(
-      await screen.findByTestId('reports-content-sender'),
-    ).toHaveTextContent('argus rusard');
+    expect(await screen.findByText('argus rusard')).toHaveAttribute(
+      'data-testid',
+      'reports-content-sender',
+    );
   });
 
   it('uses the case author avatar when the sender id is empty', async () => {
@@ -268,8 +292,9 @@ describe('ConversationContent', () => {
       'touloulou',
     );
     // Without sender in the copy, the case author is shown
-    expect(screen.getByTestId('reports-content-sender')).toHaveTextContent(
-      'argus rusard',
+    expect(await screen.findByText('argus rusard')).toHaveAttribute(
+      'data-testid',
+      'reports-content-sender',
     );
     expect(screen.queryByTestId('reports-content-to')).not.toBeInTheDocument();
   });
