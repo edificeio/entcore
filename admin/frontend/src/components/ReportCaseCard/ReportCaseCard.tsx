@@ -61,6 +61,12 @@ export const ReportCaseCard = ({
   const { formatRawDate, formatRawDateTime } = useDate();
   const { getAvatarURL, getUserbookURL } = useDirectory();
 
+  // A message may be sent without a subject
+  const contentTitle =
+    !reportCase.title && reportCase.module === 'conversation'
+      ? t('reports.detail.content.conversation.noSubject')
+      : reportCase.title;
+
   const reasons = [
     ...new Set(reportCase.reports.map((report) => report.reason)),
   ]
@@ -97,7 +103,7 @@ export const ReportCaseCard = ({
       <CardHeader
         title={t('reports.case.title', {
           app: common_t(reportCase.module),
-          title: reportCase.title,
+          title: contentTitle,
         })}
         slotProps={{
           title: { id: titleId, variant: 'h3', component: titleComponent },
@@ -147,7 +153,7 @@ export const ReportCaseCard = ({
                   })}
                 </InfoRow>
                 <InfoRow label={t('reports.case.content.title')}>
-                  {reportCase.title}
+                  {contentTitle}
                 </InfoRow>
                 <InfoRow label={t('reports.case.author')}>
                   <Link
